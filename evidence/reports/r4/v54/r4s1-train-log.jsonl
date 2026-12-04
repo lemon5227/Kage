@@ -1,0 +1,11 @@
+{"epoch": 2, "step": 410, "train_loss": 0.064813, "val_loss": null}
+{"epoch": 2, "step": 420, "train_loss": 0.064252, "val_loss": null}
+{"epoch": 2, "step": 430, "train_loss": 0.065804, "val_loss": null}
+{"epoch": 2, "step": 440, "train_loss": 0.051401, "val_loss": null}
+{"epoch": 2, "step": 450, "train_loss": 0.060608, "val_loss": null}
+{"epoch": 2, "step": 460, "train_loss": 0.061743, "val_loss": null}
+{"epoch": 2, "step": 470, "train_loss": 0.060747, "val_loss": null}
+{"epoch": 2, "step": 480, "train_loss": 0.060987, "val_loss": null}
+{"epoch": 2, "step": 490, "train_loss": 0.062828, "val_loss": null}
+{"epoch": 2, "step": 490, "train_loss": 0.065004, "val_loss": 0.108662}
+{"epoch": 3, "step": 491, "train_loss": 0.028789, "val_loss": 0.108677}

@@ -17,8 +17,12 @@ names = open('/content/names.txt').read().split()
 mode = 'quick' if os.path.exists('/content/mode.txt') and open('/content/mode.txt').read().strip() == 'quick' else ''
 for n in names:
     print(n, join(f'/content/{n}.a*', f'/content/input/e1/{n}-adapter/adapter.gguf'))
-print('llama-bin', join('/content/lb.a*', '/content/lb.tgz'))         # the Kaggle build (sm75, CUDA 12)
-tarfile.open('/content/lb.tgz').extractall('/content/input', filter='data')
+gpu = open('/content/gpu.txt').read().strip() if os.path.exists('/content/gpu.txt') else 'T4'
+prebuilt = join('/content/lb.a*', '/content/lb.tgz')                  # the Kaggle build (sm75, CUDA 12); T4 only
+print('llama-bin', prebuilt, gpu)
+if prebuilt:
+    tarfile.open('/content/lb.tgz').extractall('/content/input', filter='data')
+extra = '' if gpu == 'T4' else 'KAGE_CUDA_ARCHS=80 KAGE_MAX_PARALLEL=6 '   # A100: compile here, more servers at once
 b = join('/content/bakout.a*', '/content/bak.tgz')
 if b:                                                                  # stream_run resumes per task
     os.makedirs('/content/work', exist_ok=True)
@@ -29,6 +33,6 @@ ld = ':'.join(sorted({os.path.dirname(p) for p in glob.glob(site.getsitepackages
 subprocess.run('rm -rf /content/Kage /content/tools; git clone -q -b dev --depth 1 '
                'https://github.com/lemon5227/Kage.git /content/Kage', shell=True)
 subprocess.Popen(f'cd /content/Kage && LD_LIBRARY_PATH={ld}:$LD_LIBRARY_PATH KAGE_WORK=/content/work '
-                 f'KAGE_TOOLS=/content/tools KAGE_INPUT=/content/input KAGE_PHASE="adapter-eval {mode} {" ".join(names)}" '
+                 f'{extra}KAGE_TOOLS=/content/tools KAGE_INPUT=/content/input KAGE_PHASE="adapter-eval {mode} {" ".join(names)}" '
                  'nohup python scripts/experiments/kaggle_e1.py >> /content/eval.out 2>&1 &', shell=True, start_new_session=True)
 print('started', subprocess.run('git -C /content/Kage log --oneline -1', shell=True, capture_output=True, text=True).stdout)

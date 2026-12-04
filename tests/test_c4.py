@@ -68,7 +68,7 @@ def test_adapter_eval_finds_final_and_epoch_adapters_and_builds_jobs(tmp_path, m
     assert set(adapters) == {'r3b', 'r3be1'}
     jobs, general = kaggle_e1.adapter_eval_jobs(adapters)
     names = [name for name, _, _ in jobs]
-    assert len(jobs) == 2 * (3 + 3 + 1) and 'file-A0-r1' in names and 'web-r3be1-r3' in names
+    assert len(jobs) == 3 * (3 + 3 + 1) and 'file-A0-r1' in names and 'web-r3be1-r3' in names and 'code-r3b-r2' in names
     assert len({argv[-1] for _, argv, _ in jobs + general}) == len(jobs) + len(general)
     assert [g[0] for g in general] == ['general-r3b']
     env = {name: e for name, _, e in jobs}

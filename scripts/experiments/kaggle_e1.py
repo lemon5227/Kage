@@ -40,7 +40,7 @@ MODEL_REVISION = 'd92b02e27074b27542384f72bc0e72203c970f0f'
 MODEL_FILE = 'Agents-A1-4B-Q4_K_M.gguf'
 MODEL_SHA256 = 'd93c393a9bd5139a4b5cfe24d31ef553c5a497bfb8afec178a354ecbf508f062'
 LLAMA_COMMIT = 'b29c606e2'              # = Homebrew llama.cpp 0.4.1 build 10964 used on the Mac
-CUDA_ARCHS = '75'                       # T4. The notebook only offers T4 x2 (no P100; checked 10-18).
+CUDA_ARCHS = os.environ.get('KAGE_CUDA_ARCHS', '75')   # T4 (Kaggle only offers T4 x2); Colab A100: KAGE_CUDA_ARCHS=80
 BUILD_STAMP = LLAMA_COMMIT              # if another GPU is ever added: build '60;75' and change the stamp
 TEACHER = {'provider_type': 'openai', 'base_url': 'https://api.deepseek.com', 'model_name': 'deepseek-flash',
            'timeout_sec': 120}
@@ -215,7 +215,7 @@ def job_env(info: dict, gpu: int, extra: dict | None = None) -> dict:
     return {**env, **(extra or {})}
 
 
-MAX_PARALLEL = 4            # v5: six concurrent servers -> three were killed mid-run (likely memory)
+MAX_PARALLEL = int(os.environ.get('KAGE_MAX_PARALLEL', 4))  # v5: six servers on T4x2 -> three killed (memory); A100: 6
 MAX_ATTEMPTS = 6            # a job that exits non-zero (infrastructure crash) resumes per task
 
 
@@ -1069,7 +1069,9 @@ def adapter_eval_jobs(adapters: dict[str, Path], n: int = R3_RUNS):
     """n runs per adapter per eval set + one A0 anchor per set; general check for each final adapter and A0."""
     script, jobs, port = 'scripts/experiments/stream_run.py', [], 19000
     arms = [(arm, {'KAGE_LORA': str(path)}, n) for arm, path in adapters.items()] + [('A0', {}, 1)]
-    for kind, manifest in (('file', ROOT / 'eval' / 'stream_v1'), ('web', ROOT / 'eval' / 'stream_web_v1')):
+    # 'code' (R4, 11-16): the round-2 families, eval/stream_code_v1 — last, so earlier results keep their ports
+    for kind, manifest in (('file', ROOT / 'eval' / 'stream_v1'), ('web', ROOT / 'eval' / 'stream_web_v1'),
+                           ('code', ROOT / 'eval' / 'stream_code_v1')):
         for arm, env, runs in arms:
             for index in range(1, runs + 1):
                 jobs.append((f'{kind}-{arm}-r{index}', [

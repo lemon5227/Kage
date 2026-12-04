@@ -1,0 +1,125 @@
+{
+ "new": {
+  "path": "/kaggle/tmp/Kage/evidence/reports/r4/sft-r3fg1.jsonl.gz",
+  "sha256": "da7ffd1539d2cae43d3cc4c08156203e57b3f50ee1e309e43bb5a26181fbe045",
+  "stats": {
+   "inputs": [
+    {
+     "path": "/kaggle/tmp/Kage/evidence/reports/r4/sft-r3fg1.jsonl.gz",
+     "sha256": "da7ffd1539d2cae43d3cc4c08156203e57b3f50ee1e309e43bb5a26181fbe045",
+     "rows": 1165
+    }
+   ],
+   "replay_inputs": [],
+   "require_reasoning": false,
+   "readback": {
+    "rows_added": 33
+   },
+   "cap": 300,
+   "val_frac": 0.1,
+   "cap_seed": 0,
+   "rows_in": 1198,
+   "dropped": {
+    "guidance_remnant": 0,
+    "duplicate": 0,
+    "cap": 157
+   },
+   "rows_out": {
+    "train": 937,
+    "val": 104
+   },
+   "rows": {
+    "train": {
+     "duration_parse": 272,
+     "grid_rotate": 175,
+     "spiral_walk": 216,
+     "version_sort": 274
+    },
+    "val": {
+     "duration_parse": 28,
+     "grid_rotate": 17,
+     "spiral_walk": 33,
+     "version_sort": 26
+    }
+   },
+   "tasks": {
+    "train": 72,
+    "val": 7
+   },
+   "sha256": {
+    "train.jsonl": "d3609d8ceb5eda2fc4d0016904b9c15e80dced5bf2ab0ab55a79cdaea14833d7",
+    "val.jsonl": "793444311894eeaa1a13fd5defa632568718df167fc9d1fa478c03ce9118cca7"
+   }
+  }
+ },
+ "round1": {
+  "train": "b270f552021c3a510a63cc3977e2672810211978d1282c13ba2ef201d5acc541",
+  "val": "75ddf1bb864ead394fcb3ce0cca1c8733c55dbca6b1041d00755faa04c512d3f"
+ },
+ "cap": 300,
+ "lookalike_repeat": 4,
+ "sample_seed": 20261115,
+ "rows_out": {
+  "train": 1962,
+  "val": 400
+ },
+ "parts": {
+  "new": 937,
+  "replay": 937,
+  "negatives": 46,
+  "lookalike_extra": 42
+ },
+ "rows": {
+  "train": {
+   "csv_transform": 98,
+   "duration_parse": 272,
+   "grid_rotate": 175,
+   "inspect_question": 12,
+   "interval_merge": 135,
+   "log_aggregation": 98,
+   "lookalike_readonly": 56,
+   "read_preserve": 13,
+   "rpn_eval": 63,
+   "run_length": 64,
+   "spiral_walk": 216,
+   "subset_selection": 131,
+   "version_sort": 299,
+   "web_catalog": 151,
+   "web_invoice": 106,
+   "web_lookup": 7,
+   "web_prefs": 66
+  },
+  "val": {
+   "csv_transform": 34,
+   "duration_parse": 28,
+   "grid_rotate": 17,
+   "inspect_question": 16,
+   "interval_merge": 33,
+   "log_aggregation": 33,
+   "lookalike_readonly": 16,
+   "read_preserve": 11,
+   "rpn_eval": 17,
+   "run_length": 17,
+   "spiral_walk": 33,
+   "subset_selection": 30,
+   "version_sort": 35,
+   "web_catalog": 40,
+   "web_invoice": 20,
+   "web_lookup": 4,
+   "web_prefs": 16
+  }
+ },
+ "dropped": {
+  "guidance_remnant": 0,
+  "duplicate": 0,
+  "cap": 157
+ },
+ "tasks": {
+  "train": 220,
+  "val": 27
+ },
+ "sha256": {
+  "train.jsonl": "2b1d8fefd53834bd9a04d6f53ff40ab1a5e7f79f258d6bfe7760d6970e3ba963",
+  "val.jsonl": "a17d4494e92a59b79552a075091833309ebe950bd79665b4f4f2a3563c5cd609"
+ }
+}

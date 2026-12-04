@@ -1,0 +1,511 @@
+{"examples": 1815, "skipped_too_long": 0, "max_len": 7658, "sample_target": "<tool_call>\n<function=skill_search>\n<parameter=query>\nparse_duration duration text seconds\n</parameter>\n<parameter=limit>\n5\n</parameter>\n</function>\n</tool_call><|im_end|>\n"}
+Loading weights:   0%|          | 0/426 [00:00<?, ?it/s]Loading weights:   0%|          | 1/426 [00:01<12:52,  1.82s/it]Loading weights:  28%|██▊       | 120/426 [00:01<00:03, 87.03it/s]Loading weights:  44%|████▍     | 188/426 [00:02<00:02, 101.66it/s]Loading weights:  54%|█████▍    | 231/426 [00:02<00:01, 109.14it/s]Loading weights:  62%|██████▏   | 263/426 [00:03<00:01, 103.70it/s]Loading weights:  67%|██████▋   | 287/426 [00:03<00:01, 103.51it/s]Loading weights:  72%|███████▏  | 306/426 [00:03<00:01, 107.16it/s]Loading weights:  76%|███████▌  | 323/426 [00:03<00:00, 107.82it/s]Loading weights:  79%|███████▉  | 338/426 [00:03<00:00, 113.16it/s]Loading weights:  83%|████████▎ | 353/426 [00:03<00:00, 112.62it/s]Loading weights:  86%|████████▌ | 367/426 [00:04<00:00, 98.30it/s] Loading weights:  89%|████████▉ | 379/426 [00:04<00:00, 101.26it/s]Loading weights:  92%|█████████▏| 393/426 [00:04<00:00, 108.18it/s]Loading weights:  96%|█████████▋| 411/426 [00:04<00:00, 105.43it/s]Loading weights: 100%|█████████▉| 424/426 [00:04<00:00, 107.94it/s]Loading weights: 100%|██████████| 426/426 [00:04<00:00, 92.27it/s] 
+/usr/local/lib/python3.13/dist-packages/transformers/modeling_utils.py:3195: FutureWarning: `gradient_checkpointing_enable` is deprecated and will be removed in v6. Use `activation_checkpointing_enable` instead.
+  warnings.warn(
+/usr/local/lib/python3.13/dist-packages/transformers/modeling_utils.py:3303: FutureWarning: `is_gradient_checkpointing` is deprecated and will be removed in v6. Use `is_activation_checkpointing` instead.
+  warnings.warn(
+{"loader": "AutoModelForCausalLM", "trainable_params": 18939904, "targets": "safe", "gpu_mb_after_load": [8094], "device_map": []}
+{"init_params": "/kaggle/input/datasets/lemon5227/kage-r3fg-init/r3fg0-init.pt", "tensors": 208}
+[transformers] `use_cache=True` is incompatible with gradient checkpointing. Setting `use_cache=False`.
+[transformers] `causal_conv1d_fn` is falling back to its reference PyTorch implementation because `causal_conv1d` is not installed. This is correct but much slower; install `causal_conv1d` for the optimized kernel.
+/kaggle/tmp/Kage/scripts/experiments/lora_train.py:335: UserWarning: Detected call of `lr_scheduler.step()` before `optimizer.step()`. In PyTorch 1.1.0 and later, you should call them in the opposite order: `optimizer.step()` before `lr_scheduler.step()`.  Failure to do this will result in PyTorch skipping the first value of the learning rate schedule. See more details at https://pytorch.org/docs/stable/optim.html#how-to-adjust-learning-rate
+  sched.step()
+{"step": 1, "of": 454, "loss": 0.1163, "lr": 4.434654919236418e-06, "grad_norm": NaN, "scale": 32768.0, "seconds": 348.6, "gpu_mb": 10410, "rss_mb": 2735, "host_free_mb": 26572}
+{"step": 2, "of": 454, "loss": 0.1544, "lr": 6.6372980910425845e-06, "grad_norm": NaN, "scale": 16384.0, "seconds": 409.0, "gpu_mb": 10410, "rss_mb": 2891, "host_free_mb": 26203}
+{"step": 3, "of": 454, "loss": 0.1196, "lr": 8.830151737640726e-06, "grad_norm": NaN, "scale": 8192.0, "seconds": 469.1, "gpu_mb": 10410, "rss_mb": 3038, "host_free_mb": 25966}
+{"step": 4, "of": 454, "loss": 0.1063, "lr": 1.1013215859030838e-05, "grad_norm": 0.4478, "scale": 8192.0, "seconds": 552.4, "gpu_mb": 10714, "rss_mb": 3239, "host_free_mb": 25654}
+{"step": 5, "of": 454, "loss": 0.0512, "lr": 1.3186490455212923e-05, "grad_norm": 0.3688, "scale": 8192.0, "seconds": 630.7, "gpu_mb": 11133, "rss_mb": 3403, "host_free_mb": 25371}
+{"step": 6, "of": 454, "loss": 0.2005, "lr": 1.534997552618698e-05, "grad_norm": NaN, "scale": 4096.0, "seconds": 683.9, "gpu_mb": 11133, "rss_mb": 3523, "host_free_mb": 25156}
+{"step": 7, "of": 454, "loss": 0.107, "lr": 1.7503671071953013e-05, "grad_norm": 0.3932, "scale": 4096.0, "seconds": 758.7, "gpu_mb": 11133, "rss_mb": 3688, "host_free_mb": 24771}
+{"step": 8, "of": 454, "loss": 0.1058, "lr": 1.9647577092511016e-05, "grad_norm": 0.327, "scale": 4096.0, "seconds": 877.5, "gpu_mb": 11765, "rss_mb": 3834, "host_free_mb": 24341}
+{"step": 9, "of": 454, "loss": 0.1153, "lr": 2.1781693587860987e-05, "grad_norm": NaN, "scale": 2048.0, "seconds": 947.6, "gpu_mb": 11765, "rss_mb": 3997, "host_free_mb": 24054}
+{"step": 10, "of": 454, "loss": 0.144, "lr": 2.390602055800294e-05, "grad_norm": 0.5878, "scale": 2048.0, "seconds": 1042.6, "gpu_mb": 11932, "rss_mb": 4170, "host_free_mb": 23745}
+{"step": 11, "of": 454, "loss": 0.167, "lr": 2.6020558002936858e-05, "grad_norm": 0.579, "scale": 2048.0, "seconds": 1099.3, "gpu_mb": 11932, "rss_mb": 4277, "host_free_mb": 23594}
+{"step": 12, "of": 454, "loss": 0.1238, "lr": 2.8125305922662747e-05, "grad_norm": 0.4843, "scale": 2048.0, "seconds": 1164.3, "gpu_mb": 11932, "rss_mb": 4435, "host_free_mb": 23225}
+{"step": 13, "of": 454, "loss": 0.1465, "lr": 3.022026431718062e-05, "grad_norm": 0.4231, "scale": 2048.0, "seconds": 1227.6, "gpu_mb": 11932, "rss_mb": 4600, "host_free_mb": 22977}
+{"step": 14, "of": 454, "loss": 0.0827, "lr": 3.230543318649045e-05, "grad_norm": 0.3199, "scale": 2048.0, "seconds": 1296.3, "gpu_mb": 11932, "rss_mb": 4763, "host_free_mb": 22699}
+{"step": 15, "of": 454, "loss": 0.1308, "lr": 3.438081253059227e-05, "grad_norm": 0.4394, "scale": 2048.0, "seconds": 1348.5, "gpu_mb": 11932, "rss_mb": 4892, "host_free_mb": 22490}
+{"step": 16, "of": 454, "loss": 0.0766, "lr": 3.644640234948605e-05, "grad_norm": 0.277, "scale": 2048.0, "seconds": 1421.9, "gpu_mb": 11932, "rss_mb": 4998, "host_free_mb": 22202}
+{"step": 17, "of": 454, "loss": 0.141, "lr": 3.850220264317181e-05, "grad_norm": 0.4563, "scale": 2048.0, "seconds": 1497.7, "gpu_mb": 11980, "rss_mb": 5101, "host_free_mb": 21943}
+{"step": 18, "of": 454, "loss": 0.2324, "lr": 4.054821341164954e-05, "grad_norm": 0.7755, "scale": 2048.0, "seconds": 1556.7, "gpu_mb": 11980, "rss_mb": 5260, "host_free_mb": 21640}
+{"step": 19, "of": 454, "loss": 0.0808, "lr": 4.258443465491924e-05, "grad_norm": 0.4212, "scale": 2048.0, "seconds": 1634.3, "gpu_mb": 11980, "rss_mb": 5390, "host_free_mb": 21376}
+{"step": 20, "of": 454, "loss": 0.1283, "lr": 4.461086637298091e-05, "grad_norm": 0.4482, "scale": 2048.0, "seconds": 1694.0, "gpu_mb": 11980, "rss_mb": 5541, "host_free_mb": 21124}
+{"step": 21, "of": 454, "loss": 0.1214, "lr": 4.662750856583455e-05, "grad_norm": 0.534, "scale": 2048.0, "seconds": 1775.0, "gpu_mb": 11980, "rss_mb": 5660, "host_free_mb": 20896}
+{"step": 22, "of": 454, "loss": 0.0297, "lr": 4.8634361233480176e-05, "grad_norm": 0.2058, "scale": 2048.0, "seconds": 1840.6, "gpu_mb": 11980, "rss_mb": 5781, "host_free_mb": 20669}
+{"step": 23, "of": 454, "loss": 0.0757, "lr": 5.0631424375917766e-05, "grad_norm": 0.3297, "scale": 2048.0, "seconds": 1900.2, "gpu_mb": 11980, "rss_mb": 5922, "host_free_mb": 20442}
+{"step": 24, "of": 454, "loss": 0.1863, "lr": 5.2618697993147333e-05, "grad_norm": 0.4609, "scale": 2048.0, "seconds": 1947.5, "gpu_mb": 11980, "rss_mb": 6016, "host_free_mb": 20278}
+{"step": 25, "of": 454, "loss": 0.1218, "lr": 5.4596182085168866e-05, "grad_norm": 0.5065, "scale": 2048.0, "seconds": 2027.0, "gpu_mb": 11980, "rss_mb": 6093, "host_free_mb": 20079}
+{"step": 26, "of": 454, "loss": 0.1383, "lr": 5.6563876651982384e-05, "grad_norm": 0.507, "scale": 2048.0, "seconds": 2113.2, "gpu_mb": 11980, "rss_mb": 6216, "host_free_mb": 19870}
+{"step": 27, "of": 454, "loss": 0.1675, "lr": 5.852178169358786e-05, "grad_norm": NaN, "scale": 1024.0, "seconds": 2202.2, "gpu_mb": 11980, "rss_mb": 6341, "host_free_mb": 19597}
+{"step": 28, "of": 454, "loss": 0.1558, "lr": 6.0469897209985316e-05, "grad_norm": 0.4314, "scale": 1024.0, "seconds": 2265.7, "gpu_mb": 11980, "rss_mb": 6451, "host_free_mb": 19420}
+{"step": 29, "of": 454, "loss": 0.0784, "lr": 6.240822320117474e-05, "grad_norm": 0.4232, "scale": 1024.0, "seconds": 2346.9, "gpu_mb": 11980, "rss_mb": 6586, "host_free_mb": 19094}
+{"step": 30, "of": 454, "loss": 0.089, "lr": 6.433675966715614e-05, "grad_norm": 0.4921, "scale": 1024.0, "seconds": 2416.0, "gpu_mb": 11980, "rss_mb": 6719, "host_free_mb": 18825}
+{"step": 31, "of": 454, "loss": 0.1477, "lr": 6.625550660792952e-05, "grad_norm": 0.5624, "scale": 1024.0, "seconds": 2479.1, "gpu_mb": 11980, "rss_mb": 6792, "host_free_mb": 18595}
+{"step": 32, "of": 454, "loss": 0.0499, "lr": 6.816446402349486e-05, "grad_norm": 0.3402, "scale": 1024.0, "seconds": 2533.1, "gpu_mb": 11980, "rss_mb": 6884, "host_free_mb": 18390}
+{"step": 33, "of": 454, "loss": 0.1161, "lr": 7.006363191385217e-05, "grad_norm": 0.3521, "scale": 1024.0, "seconds": 2591.5, "gpu_mb": 11980, "rss_mb": 7038, "host_free_mb": 18114}
+{"step": 34, "of": 454, "loss": 0.1157, "lr": 7.195301027900148e-05, "grad_norm": 0.4321, "scale": 1024.0, "seconds": 2657.7, "gpu_mb": 11980, "rss_mb": 7113, "host_free_mb": 17938}
+{"step": 35, "of": 454, "loss": 0.2265, "lr": 7.383259911894274e-05, "grad_norm": 1.061, "scale": 1024.0, "seconds": 2746.2, "gpu_mb": 11980, "rss_mb": 7232, "host_free_mb": 17638}
+{"step": 36, "of": 454, "loss": 0.0607, "lr": 7.570239843367597e-05, "grad_norm": 0.3472, "scale": 1024.0, "seconds": 2799.0, "gpu_mb": 11980, "rss_mb": 7320, "host_free_mb": 17402}
+{"step": 37, "of": 454, "loss": 0.0644, "lr": 7.756240822320117e-05, "grad_norm": 0.4117, "scale": 1024.0, "seconds": 2873.4, "gpu_mb": 11980, "rss_mb": 7415, "host_free_mb": 17175}
+{"step": 38, "of": 454, "loss": 0.1131, "lr": 7.941262848751835e-05, "grad_norm": 0.4442, "scale": 1024.0, "seconds": 2946.0, "gpu_mb": 11980, "rss_mb": 7486, "host_free_mb": 16924}
+{"step": 39, "of": 454, "loss": 0.1129, "lr": 8.12530592266275e-05, "grad_norm": 0.5869, "scale": 1024.0, "seconds": 3033.0, "gpu_mb": 11980, "rss_mb": 7592, "host_free_mb": 16658}
+{"step": 40, "of": 454, "loss": 0.1381, "lr": 8.308370044052863e-05, "grad_norm": 0.6054, "scale": 1024.0, "seconds": 3118.0, "gpu_mb": 11980, "rss_mb": 7748, "host_free_mb": 16273}
+{"step": 41, "of": 454, "loss": 0.0919, "lr": 8.490455212922174e-05, "grad_norm": 0.4302, "scale": 1024.0, "seconds": 3196.5, "gpu_mb": 11980, "rss_mb": 7830, "host_free_mb": 16022}
+{"step": 42, "of": 454, "loss": 0.107, "lr": 8.67156142927068e-05, "grad_norm": 0.5952, "scale": 1024.0, "seconds": 3263.5, "gpu_mb": 11980, "rss_mb": 7996, "host_free_mb": 15728}
+{"step": 43, "of": 454, "loss": 0.1039, "lr": 8.851688693098386e-05, "grad_norm": 0.5802, "scale": 1024.0, "seconds": 3327.5, "gpu_mb": 11980, "rss_mb": 8125, "host_free_mb": 15498}
+{"step": 44, "of": 454, "loss": 0.0878, "lr": 9.030837004405287e-05, "grad_norm": 0.4495, "scale": 1024.0, "seconds": 3376.9, "gpu_mb": 11980, "rss_mb": 8239, "host_free_mb": 15342}
+{"step": 45, "of": 454, "loss": 0.1529, "lr": 9.008810572687225e-05, "grad_norm": 0.8378, "scale": 1024.0, "seconds": 3430.7, "gpu_mb": 11980, "rss_mb": 8341, "host_free_mb": 15183}
+{"step": 46, "of": 454, "loss": 0.1028, "lr": 8.986784140969163e-05, "grad_norm": 0.6793, "scale": 1024.0, "seconds": 3488.7, "gpu_mb": 11980, "rss_mb": 8432, "host_free_mb": 14994}
+{"step": 47, "of": 454, "loss": 0.0924, "lr": 8.964757709251102e-05, "grad_norm": 0.4292, "scale": 1024.0, "seconds": 3554.1, "gpu_mb": 11980, "rss_mb": 8556, "host_free_mb": 14758}
+{"step": 48, "of": 454, "loss": 0.0794, "lr": 8.94273127753304e-05, "grad_norm": 0.5386, "scale": 1024.0, "seconds": 3633.3, "gpu_mb": 11991, "rss_mb": 8639, "host_free_mb": 14590}
+{"step": 49, "of": 454, "loss": 0.1092, "lr": 8.920704845814978e-05, "grad_norm": 0.5424, "scale": 1024.0, "seconds": 3693.6, "gpu_mb": 11991, "rss_mb": 8721, "host_free_mb": 14411}
+{"step": 50, "of": 454, "loss": 0.045, "lr": 8.898678414096918e-05, "grad_norm": 0.3056, "scale": 1024.0, "seconds": 3791.0, "gpu_mb": 11991, "rss_mb": 8882, "host_free_mb": 14025}
+{"step": 51, "of": 454, "loss": 0.1246, "lr": 8.876651982378856e-05, "grad_norm": 0.4914, "scale": 1024.0, "seconds": 3839.2, "gpu_mb": 11991, "rss_mb": 8957, "host_free_mb": 13887}
+{"step": 52, "of": 454, "loss": 0.0758, "lr": 8.854625550660794e-05, "grad_norm": 0.5129, "scale": 1024.0, "seconds": 3915.7, "gpu_mb": 11991, "rss_mb": 9047, "host_free_mb": 13711}
+{"step": 53, "of": 454, "loss": 0.1235, "lr": 8.832599118942732e-05, "grad_norm": 0.5064, "scale": 1024.0, "seconds": 3971.9, "gpu_mb": 11991, "rss_mb": 9109, "host_free_mb": 13571}
+{"step": 54, "of": 454, "loss": 0.2043, "lr": 8.81057268722467e-05, "grad_norm": 0.6546, "scale": 1024.0, "seconds": 4048.2, "gpu_mb": 11991, "rss_mb": 9144, "host_free_mb": 13415}
+{"step": 55, "of": 454, "loss": 0.114, "lr": 8.788546255506608e-05, "grad_norm": 0.4628, "scale": 1024.0, "seconds": 4132.1, "gpu_mb": 11991, "rss_mb": 9280, "host_free_mb": 13178}
+{"step": 56, "of": 454, "loss": 0.0966, "lr": 8.766519823788547e-05, "grad_norm": 0.48, "scale": 1024.0, "seconds": 4242.7, "gpu_mb": 11991, "rss_mb": 9377, "host_free_mb": 12908}
+{"step": 57, "of": 454, "loss": 0.0356, "lr": 8.744493392070485e-05, "grad_norm": 0.2493, "scale": 1024.0, "seconds": 4327.6, "gpu_mb": 11991, "rss_mb": 9475, "host_free_mb": 12729}
+{"step": 58, "of": 454, "loss": 0.1273, "lr": 8.722466960352423e-05, "grad_norm": 0.3612, "scale": 1024.0, "seconds": 4377.3, "gpu_mb": 11991, "rss_mb": 9583, "host_free_mb": 12553}
+{"step": 59, "of": 454, "loss": 0.134, "lr": 8.700440528634361e-05, "grad_norm": 0.619, "scale": 1024.0, "seconds": 4440.8, "gpu_mb": 11991, "rss_mb": 9642, "host_free_mb": 12351}
+{"step": 60, "of": 454, "loss": 0.0867, "lr": 8.6784140969163e-05, "grad_norm": 0.456, "scale": 1024.0, "seconds": 4508.1, "gpu_mb": 11991, "rss_mb": 9696, "host_free_mb": 12171}
+{"step": 61, "of": 454, "loss": 0.1225, "lr": 8.656387665198238e-05, "grad_norm": 0.6518, "scale": 1024.0, "seconds": 4558.6, "gpu_mb": 11991, "rss_mb": 9744, "host_free_mb": 12026}
+{"step": 62, "of": 454, "loss": 0.0567, "lr": 8.634361233480177e-05, "grad_norm": 0.3375, "scale": 1024.0, "seconds": 4660.5, "gpu_mb": 11991, "rss_mb": 9870, "host_free_mb": 11810}
+{"step": 63, "of": 454, "loss": 0.0715, "lr": 8.612334801762115e-05, "grad_norm": 0.3893, "scale": 1024.0, "seconds": 4739.9, "gpu_mb": 11991, "rss_mb": 9948, "host_free_mb": 11650}
+{"step": 64, "of": 454, "loss": 0.1066, "lr": 8.590308370044053e-05, "grad_norm": 0.5813, "scale": 1024.0, "seconds": 4807.4, "gpu_mb": 11991, "rss_mb": 10022, "host_free_mb": 11517}
+{"step": 65, "of": 454, "loss": 0.0983, "lr": 8.568281938325992e-05, "grad_norm": 0.6801, "scale": 1024.0, "seconds": 4860.7, "gpu_mb": 11991, "rss_mb": 10126, "host_free_mb": 11353}
+{"step": 66, "of": 454, "loss": 0.098, "lr": 8.54625550660793e-05, "grad_norm": 0.5096, "scale": 1024.0, "seconds": 4909.6, "gpu_mb": 11991, "rss_mb": 10216, "host_free_mb": 11250}
+{"step": 67, "of": 454, "loss": 0.0972, "lr": 8.524229074889868e-05, "grad_norm": 0.366, "scale": 1024.0, "seconds": 4969.7, "gpu_mb": 11991, "rss_mb": 10316, "host_free_mb": 11076}
+{"step": 68, "of": 454, "loss": 0.1122, "lr": 8.502202643171806e-05, "grad_norm": 0.5173, "scale": 1024.0, "seconds": 5022.2, "gpu_mb": 11991, "rss_mb": 10369, "host_free_mb": 11002}
+{"step": 69, "of": 454, "loss": 0.0855, "lr": 8.480176211453746e-05, "grad_norm": 0.4129, "scale": 1024.0, "seconds": 5117.3, "gpu_mb": 11991, "rss_mb": 10475, "host_free_mb": 10802}
+{"step": 70, "of": 454, "loss": 0.1015, "lr": 8.458149779735684e-05, "grad_norm": 0.425, "scale": 1024.0, "seconds": 5183.8, "gpu_mb": 11991, "rss_mb": 10576, "host_free_mb": 10637}
+{"step": 71, "of": 454, "loss": 0.1782, "lr": 8.436123348017622e-05, "grad_norm": 0.6973, "scale": 1024.0, "seconds": 5242.1, "gpu_mb": 11991, "rss_mb": 10638, "host_free_mb": 10485}
+{"step": 72, "of": 454, "loss": 0.1277, "lr": 8.41409691629956e-05, "grad_norm": 0.487, "scale": 1024.0, "seconds": 5300.2, "gpu_mb": 11991, "rss_mb": 10719, "host_free_mb": 10321}
+{"step": 73, "of": 454, "loss": 0.0578, "lr": 8.392070484581498e-05, "grad_norm": 0.3353, "scale": 1024.0, "seconds": 5411.8, "gpu_mb": 11991, "rss_mb": 10783, "host_free_mb": 10097}
+{"step": 74, "of": 454, "loss": 0.0665, "lr": 8.370044052863437e-05, "grad_norm": 0.3216, "scale": 1024.0, "seconds": 5462.2, "gpu_mb": 11991, "rss_mb": 10844, "host_free_mb": 9970}
+{"step": 75, "of": 454, "loss": 0.1341, "lr": 8.348017621145375e-05, "grad_norm": 0.5852, "scale": 1024.0, "seconds": 5520.8, "gpu_mb": 11991, "rss_mb": 10898, "host_free_mb": 9869}
+{"step": 76, "of": 454, "loss": 0.0662, "lr": 8.325991189427313e-05, "grad_norm": 0.3563, "scale": 1024.0, "seconds": 5588.1, "gpu_mb": 11991, "rss_mb": 11037, "host_free_mb": 9642}
+{"step": 77, "of": 454, "loss": 0.1311, "lr": 8.303964757709251e-05, "grad_norm": 0.5106, "scale": 1024.0, "seconds": 5653.5, "gpu_mb": 11991, "rss_mb": 11079, "host_free_mb": 9539}
+{"step": 78, "of": 454, "loss": 0.1137, "lr": 8.281938325991189e-05, "grad_norm": 0.5485, "scale": 1024.0, "seconds": 5730.9, "gpu_mb": 11991, "rss_mb": 11146, "host_free_mb": 9395}
+{"step": 79, "of": 454, "loss": 0.0865, "lr": 8.259911894273127e-05, "grad_norm": 0.4017, "scale": 1024.0, "seconds": 5785.4, "gpu_mb": 11991, "rss_mb": 11211, "host_free_mb": 9259}
+{"step": 80, "of": 454, "loss": 0.0946, "lr": 8.237885462555066e-05, "grad_norm": 0.4647, "scale": 1024.0, "seconds": 5841.0, "gpu_mb": 11991, "rss_mb": 11254, "host_free_mb": 9175}
+{"step": 81, "of": 454, "loss": 0.138, "lr": 8.215859030837005e-05, "grad_norm": 0.649, "scale": 1024.0, "seconds": 5909.8, "gpu_mb": 11991, "rss_mb": 11319, "host_free_mb": 9054}
+{"step": 82, "of": 454, "loss": 0.0914, "lr": 8.193832599118943e-05, "grad_norm": 0.4564, "scale": 1024.0, "seconds": 5958.6, "gpu_mb": 11991, "rss_mb": 11358, "host_free_mb": 8992}
+{"step": 83, "of": 454, "loss": 0.1248, "lr": 8.171806167400882e-05, "grad_norm": 0.7109, "scale": 1024.0, "seconds": 6031.2, "gpu_mb": 11991, "rss_mb": 11455, "host_free_mb": 8796}
+{"step": 84, "of": 454, "loss": 0.1016, "lr": 8.14977973568282e-05, "grad_norm": 0.3578, "scale": 1024.0, "seconds": 6087.7, "gpu_mb": 11991, "rss_mb": 11494, "host_free_mb": 8724}
+{"step": 85, "of": 454, "loss": 0.0927, "lr": 8.127753303964758e-05, "grad_norm": 0.3575, "scale": 1024.0, "seconds": 6180.8, "gpu_mb": 11991, "rss_mb": 11573, "host_free_mb": 8551}
+{"step": 86, "of": 454, "loss": 0.0505, "lr": 8.105726872246696e-05, "grad_norm": 0.3004, "scale": 1024.0, "seconds": 6289.7, "gpu_mb": 11991, "rss_mb": 11638, "host_free_mb": 8385}
+{"step": 87, "of": 454, "loss": 0.1305, "lr": 8.083700440528634e-05, "grad_norm": 0.5453, "scale": 1024.0, "seconds": 6344.2, "gpu_mb": 11991, "rss_mb": 11670, "host_free_mb": 8307}
+{"step": 88, "of": 454, "loss": 0.1714, "lr": 8.061674008810574e-05, "grad_norm": 0.6726, "scale": 1024.0, "seconds": 6425.7, "gpu_mb": 11991, "rss_mb": 11709, "host_free_mb": 8179}
+{"step": 89, "of": 454, "loss": 0.0817, "lr": 8.039647577092512e-05, "grad_norm": 0.3802, "scale": 1024.0, "seconds": 6496.9, "gpu_mb": 11991, "rss_mb": 11778, "host_free_mb": 8060}
+{"step": 90, "of": 454, "loss": 0.2038, "lr": 8.01762114537445e-05, "grad_norm": 0.8019, "scale": 1024.0, "seconds": 6558.3, "gpu_mb": 11991, "rss_mb": 11843, "host_free_mb": 7940}
+{"step": 91, "of": 454, "loss": 0.0815, "lr": 7.995594713656388e-05, "grad_norm": 0.4788, "scale": 1024.0, "seconds": 6650.7, "gpu_mb": 11991, "rss_mb": 11918, "host_free_mb": 7788}
+{"step": 92, "of": 454, "loss": 0.1492, "lr": 7.973568281938326e-05, "grad_norm": 0.5704, "scale": 1024.0, "seconds": 6762.4, "gpu_mb": 11991, "rss_mb": 12014, "host_free_mb": 7597}
+{"step": 93, "of": 454, "loss": 0.1206, "lr": 7.951541850220265e-05, "grad_norm": 0.5077, "scale": 1024.0, "seconds": 6816.6, "gpu_mb": 11991, "rss_mb": 12046, "host_free_mb": 7494}
+{"step": 94, "of": 454, "loss": 0.0848, "lr": 7.929515418502203e-05, "grad_norm": 0.3494, "scale": 1024.0, "seconds": 6865.9, "gpu_mb": 11991, "rss_mb": 12100, "host_free_mb": 7384}
+{"step": 95, "of": 454, "loss": 0.0841, "lr": 7.907488986784142e-05, "grad_norm": 0.5151, "scale": 1024.0, "seconds": 6922.6, "gpu_mb": 11991, "rss_mb": 12167, "host_free_mb": 18867}
+{"step": 96, "of": 454, "loss": 0.1016, "lr": 7.88546255506608e-05, "grad_norm": 0.4481, "scale": 1024.0, "seconds": 6975.4, "gpu_mb": 11991, "rss_mb": 12210, "host_free_mb": 17540}
+{"step": 97, "of": 454, "loss": 0.0562, "lr": 7.863436123348019e-05, "grad_norm": 0.3944, "scale": 1024.0, "seconds": 7027.3, "gpu_mb": 11991, "rss_mb": 12231, "host_free_mb": 16923}
+{"step": 98, "of": 454, "loss": 0.1597, "lr": 7.841409691629956e-05, "grad_norm": 0.663, "scale": 1024.0, "seconds": 7076.2, "gpu_mb": 11991, "rss_mb": 12271, "host_free_mb": 16674}
+{"step": 99, "of": 454, "loss": 0.048, "lr": 7.819383259911894e-05, "grad_norm": 0.3295, "scale": 1024.0, "seconds": 7158.5, "gpu_mb": 11991, "rss_mb": 12343, "host_free_mb": 16438}
+{"step": 100, "of": 454, "loss": 0.1825, "lr": 7.797356828193833e-05, "grad_norm": 0.5346, "scale": 1024.0, "seconds": 7214.4, "gpu_mb": 11991, "rss_mb": 12397, "host_free_mb": 16265}
+{"paused_at": 100, "restart": "resume from checkpoint"}
+{"examples": 1815, "skipped_too_long": 0, "max_len": 7658, "sample_target": "<tool_call>\n<function=skill_search>\n<parameter=query>\nparse_duration duration text seconds\n</parameter>\n<parameter=limit>\n5\n</parameter>\n</function>\n</tool_call><|im_end|>\n"}
+Loading weights:   0%|          | 0/426 [00:00<?, ?it/s]Loading weights:   0%|          | 1/426 [00:01<09:42,  1.37s/it]Loading weights:  11%|█         | 46/426 [00:01<00:09, 41.28it/s]Loading weights:  15%|█▌        | 64/426 [00:01<00:06, 55.80it/s]Loading weights:  19%|█▉        | 81/426 [00:01<00:05, 61.73it/s]Loading weights:  22%|██▏       | 95/426 [00:02<00:05, 65.50it/s]Loading weights:  25%|██▌       | 107/426 [00:02<00:04, 69.98it/s]Loading weights:  28%|██▊       | 120/426 [00:02<00:03, 79.80it/s]Loading weights:  31%|███       | 132/426 [00:02<00:03, 86.20it/s]Loading weights:  34%|███▍      | 146/426 [00:02<00:03, 87.88it/s]Loading weights:  37%|███▋      | 157/426 [00:02<00:02, 92.40it/s]Loading weights:  39%|███▉      | 168/426 [00:02<00:02, 90.57it/s]Loading weights:  42%|████▏     | 181/426 [00:02<00:02, 96.20it/s]Loading weights:  45%|████▌     | 192/426 [00:03<00:02, 92.57it/s]Loading weights:  47%|████▋     | 202/426 [00:03<00:02, 83.90it/s]Loading weights:  52%|█████▏    | 223/426 [00:03<00:01, 110.91it/s]Loading weights:  55%|█████▌    | 235/426 [00:03<00:01, 112.29it/s]Loading weights:  58%|█████▊    | 247/426 [00:03<00:01, 103.44it/s]Loading weights:  61%|██████    | 258/426 [00:03<00:02, 74.62it/s] Loading weights:  64%|██████▍   | 273/426 [00:03<00:01, 84.62it/s]Loading weights:  68%|██████▊   | 291/426 [00:04<00:01, 90.18it/s]Loading weights:  72%|███████▏  | 305/426 [00:04<00:01, 86.68it/s]Loading weights:  77%|███████▋  | 326/426 [00:04<00:01, 98.58it/s]Loading weights:  81%|████████  | 343/426 [00:04<00:00, 110.66it/s]Loading weights:  83%|████████▎ | 355/426 [00:04<00:00, 107.54it/s]Loading weights:  86%|████████▌ | 367/426 [00:04<00:00, 82.43it/s] Loading weights:  90%|████████▉ | 383/426 [00:05<00:00, 91.26it/s]Loading weights:  93%|█████████▎| 397/426 [00:05<00:00, 91.28it/s]Loading weights:  96%|█████████▋| 411/426 [00:05<00:00, 83.51it/s]Loading weights: 100%|██████████| 426/426 [00:05<00:00, 77.92it/s]
+/usr/local/lib/python3.13/dist-packages/transformers/modeling_utils.py:3195: FutureWarning: `gradient_checkpointing_enable` is deprecated and will be removed in v6. Use `activation_checkpointing_enable` instead.
+  warnings.warn(
+/usr/local/lib/python3.13/dist-packages/transformers/modeling_utils.py:3303: FutureWarning: `is_gradient_checkpointing` is deprecated and will be removed in v6. Use `is_activation_checkpointing` instead.
+  warnings.warn(
+{"loader": "AutoModelForCausalLM", "trainable_params": 18939904, "targets": "safe", "gpu_mb_after_load": [8094], "device_map": []}
+{"resumed_from": "/kaggle/working/e1/r4s0-adapter/adapter-ckpt.pt", "step": 100, "epoch": 1}
+[transformers] `use_cache=True` is incompatible with gradient checkpointing. Setting `use_cache=False`.
+[transformers] `causal_conv1d_fn` is falling back to its reference PyTorch implementation because `causal_conv1d` is not installed. This is correct but much slower; install `causal_conv1d` for the optimized kernel.
+{"step": 101, "of": 454, "loss": 0.044, "lr": 7.77533039647577e-05, "grad_norm": 0.1639, "scale": 1024.0, "seconds": 62.5, "gpu_mb": 11756, "rss_mb": 2529, "host_free_mb": 25955}
+{"step": 102, "of": 454, "loss": 0.0632, "lr": 7.75330396475771e-05, "grad_norm": 0.4366, "scale": 1024.0, "seconds": 125.5, "gpu_mb": 11756, "rss_mb": 2659, "host_free_mb": 25695}
+{"step": 103, "of": 454, "loss": 0.0617, "lr": 7.731277533039648e-05, "grad_norm": 0.3486, "scale": 1024.0, "seconds": 209.4, "gpu_mb": 11756, "rss_mb": 2776, "host_free_mb": 25412}
+{"step": 104, "of": 454, "loss": 0.1645, "lr": 7.709251101321586e-05, "grad_norm": 0.5732, "scale": 1024.0, "seconds": 304.5, "gpu_mb": 11756, "rss_mb": 2949, "host_free_mb": 25110}
+{"step": 105, "of": 454, "loss": 0.0681, "lr": 7.687224669603524e-05, "grad_norm": 0.4571, "scale": 1024.0, "seconds": 363.5, "gpu_mb": 11756, "rss_mb": 3115, "host_free_mb": 24815}
+{"step": 106, "of": 454, "loss": 0.0255, "lr": 7.665198237885462e-05, "grad_norm": 0.2022, "scale": 1024.0, "seconds": 414.3, "gpu_mb": 11756, "rss_mb": 3282, "host_free_mb": 24554}
+{"step": 107, "of": 454, "loss": 0.1421, "lr": 7.643171806167402e-05, "grad_norm": 0.6661, "scale": 1024.0, "seconds": 482.3, "gpu_mb": 11756, "rss_mb": 3440, "host_free_mb": 24194}
+{"step": 108, "of": 454, "loss": 0.0989, "lr": 7.62114537444934e-05, "grad_norm": 0.4643, "scale": 1024.0, "seconds": 568.2, "gpu_mb": 11756, "rss_mb": 3610, "host_free_mb": 23822}
+{"step": 109, "of": 454, "loss": 0.0779, "lr": 7.599118942731278e-05, "grad_norm": 0.4217, "scale": 1024.0, "seconds": 625.2, "gpu_mb": 11756, "rss_mb": 3732, "host_free_mb": 23570}
+{"step": 110, "of": 454, "loss": 0.0822, "lr": 7.577092511013216e-05, "grad_norm": 0.4765, "scale": 1024.0, "seconds": 708.2, "gpu_mb": 11756, "rss_mb": 3833, "host_free_mb": 23264}
+{"step": 111, "of": 454, "loss": 0.1079, "lr": 7.555066079295155e-05, "grad_norm": 0.4187, "scale": 1024.0, "seconds": 766.9, "gpu_mb": 11756, "rss_mb": 3939, "host_free_mb": 23029}
+{"step": 112, "of": 454, "loss": 0.1359, "lr": 7.533039647577093e-05, "grad_norm": 0.6356, "scale": 1024.0, "seconds": 821.7, "gpu_mb": 11756, "rss_mb": 4075, "host_free_mb": 22797}
+{"step": 113, "of": 454, "loss": 0.0971, "lr": 7.511013215859031e-05, "grad_norm": 0.3939, "scale": 1024.0, "seconds": 893.3, "gpu_mb": 11756, "rss_mb": 4200, "host_free_mb": 22467}
+{"step": 114, "of": 454, "loss": 0.0753, "lr": 7.48898678414097e-05, "grad_norm": 0.4025, "scale": 1024.0, "seconds": 990.7, "gpu_mb": 11756, "rss_mb": 4326, "host_free_mb": 22218}
+{"step": 115, "of": 454, "loss": 0.0932, "lr": 7.466960352422907e-05, "grad_norm": 0.5386, "scale": 1024.0, "seconds": 1066.4, "gpu_mb": 11756, "rss_mb": 4477, "host_free_mb": 21969}
+{"step": 116, "of": 454, "loss": 0.0511, "lr": 7.444933920704847e-05, "grad_norm": 0.2851, "scale": 1024.0, "seconds": 1142.9, "gpu_mb": 11950, "rss_mb": 4607, "host_free_mb": 21667}
+{"step": 117, "of": 454, "loss": 0.1252, "lr": 7.422907488986785e-05, "grad_norm": 0.4838, "scale": 1024.0, "seconds": 1245.1, "gpu_mb": 11994, "rss_mb": 4752, "host_free_mb": 21343}
+{"step": 118, "of": 454, "loss": 0.0763, "lr": 7.400881057268723e-05, "grad_norm": 0.4291, "scale": 1024.0, "seconds": 1319.7, "gpu_mb": 11994, "rss_mb": 4895, "host_free_mb": 21039}
+{"step": 119, "of": 454, "loss": 0.1002, "lr": 7.378854625550661e-05, "grad_norm": 0.4771, "scale": 1024.0, "seconds": 1383.6, "gpu_mb": 11994, "rss_mb": 4979, "host_free_mb": 20791}
+{"step": 120, "of": 454, "loss": 0.0994, "lr": 7.3568281938326e-05, "grad_norm": 0.4667, "scale": 1024.0, "seconds": 1440.2, "gpu_mb": 11994, "rss_mb": 5117, "host_free_mb": 20580}
+{"step": 121, "of": 454, "loss": 0.0881, "lr": 7.334801762114538e-05, "grad_norm": 0.4982, "scale": 1024.0, "seconds": 1512.5, "gpu_mb": 11994, "rss_mb": 5253, "host_free_mb": 20353}
+{"step": 122, "of": 454, "loss": 0.106, "lr": 7.312775330396476e-05, "grad_norm": 0.366, "scale": 1024.0, "seconds": 1565.8, "gpu_mb": 11994, "rss_mb": 5378, "host_free_mb": 20142}
+{"step": 123, "of": 454, "loss": 0.0873, "lr": 7.290748898678414e-05, "grad_norm": 0.4008, "scale": 1024.0, "seconds": 1647.7, "gpu_mb": 11994, "rss_mb": 5538, "host_free_mb": 19861}
+{"step": 124, "of": 454, "loss": 0.1967, "lr": 7.268722466960352e-05, "grad_norm": 1.0546, "scale": 1024.0, "seconds": 1703.1, "gpu_mb": 11994, "rss_mb": 5682, "host_free_mb": 19637}
+{"step": 125, "of": 454, "loss": 0.1425, "lr": 7.24669603524229e-05, "grad_norm": 0.5637, "scale": 1024.0, "seconds": 1776.5, "gpu_mb": 11994, "rss_mb": 5822, "host_free_mb": 19365}
+{"step": 126, "of": 454, "loss": 0.1613, "lr": 7.22466960352423e-05, "grad_norm": 0.474, "scale": 1024.0, "seconds": 1826.7, "gpu_mb": 11994, "rss_mb": 5930, "host_free_mb": 19127}
+{"step": 127, "of": 454, "loss": 0.1707, "lr": 7.202643171806167e-05, "grad_norm": 0.611, "scale": 1024.0, "seconds": 1887.2, "gpu_mb": 11994, "rss_mb": 6051, "host_free_mb": 18917}
+{"step": 128, "of": 454, "loss": 0.0955, "lr": 7.180616740088106e-05, "grad_norm": 0.4067, "scale": 1024.0, "seconds": 1952.8, "gpu_mb": 11994, "rss_mb": 6204, "host_free_mb": 18671}
+{"step": 129, "of": 454, "loss": 0.1206, "lr": 7.158590308370045e-05, "grad_norm": 0.4948, "scale": 1024.0, "seconds": 2032.2, "gpu_mb": 11994, "rss_mb": 6287, "host_free_mb": 18485}
+{"step": 130, "of": 454, "loss": 0.0714, "lr": 7.136563876651983e-05, "grad_norm": 0.3997, "scale": 1024.0, "seconds": 2105.3, "gpu_mb": 11994, "rss_mb": 6412, "host_free_mb": 18210}
+{"step": 131, "of": 454, "loss": 0.0747, "lr": 7.114537444933921e-05, "grad_norm": 0.3706, "scale": 1024.0, "seconds": 2191.9, "gpu_mb": 11994, "rss_mb": 6518, "host_free_mb": 17952}
+{"step": 132, "of": 454, "loss": 0.0928, "lr": 7.092511013215859e-05, "grad_norm": 0.393, "scale": 1024.0, "seconds": 2252.2, "gpu_mb": 11994, "rss_mb": 6633, "host_free_mb": 17717}
+{"step": 133, "of": 454, "loss": 0.0996, "lr": 7.070484581497799e-05, "grad_norm": 0.3972, "scale": 1024.0, "seconds": 2324.3, "gpu_mb": 11994, "rss_mb": 6751, "host_free_mb": 17487}
+{"step": 134, "of": 454, "loss": 0.1185, "lr": 7.048458149779735e-05, "grad_norm": 0.4997, "scale": 1024.0, "seconds": 2393.2, "gpu_mb": 11994, "rss_mb": 6837, "host_free_mb": 17328}
+{"step": 135, "of": 454, "loss": 0.1207, "lr": 7.026431718061675e-05, "grad_norm": 0.559, "scale": 1024.0, "seconds": 2446.8, "gpu_mb": 11994, "rss_mb": 6939, "host_free_mb": 17171}
+{"step": 136, "of": 454, "loss": 0.0921, "lr": 7.004405286343613e-05, "grad_norm": 0.4623, "scale": 1024.0, "seconds": 2497.2, "gpu_mb": 11994, "rss_mb": 7014, "host_free_mb": 17009}
+{"step": 137, "of": 454, "loss": 0.1265, "lr": 6.982378854625551e-05, "grad_norm": 0.4553, "scale": 1024.0, "seconds": 2559.4, "gpu_mb": 11994, "rss_mb": 7137, "host_free_mb": 16822}
+{"step": 138, "of": 454, "loss": 0.128, "lr": 6.96035242290749e-05, "grad_norm": 0.5343, "scale": 1024.0, "seconds": 2626.9, "gpu_mb": 11994, "rss_mb": 7241, "host_free_mb": 16632}
+{"step": 139, "of": 454, "loss": 0.0741, "lr": 6.938325991189428e-05, "grad_norm": 0.4928, "scale": 1024.0, "seconds": 2695.4, "gpu_mb": 11994, "rss_mb": 7388, "host_free_mb": 16399}
+{"step": 140, "of": 454, "loss": 0.0589, "lr": 6.916299559471366e-05, "grad_norm": 0.355, "scale": 1024.0, "seconds": 2741.5, "gpu_mb": 11994, "rss_mb": 7499, "host_free_mb": 16173}
+{"step": 141, "of": 454, "loss": 0.0486, "lr": 6.894273127753304e-05, "grad_norm": 0.2921, "scale": 1024.0, "seconds": 2868.9, "gpu_mb": 11994, "rss_mb": 7621, "host_free_mb": 15837}
+{"step": 142, "of": 454, "loss": 0.0602, "lr": 6.872246696035242e-05, "grad_norm": 0.3026, "scale": 1024.0, "seconds": 2939.1, "gpu_mb": 11994, "rss_mb": 7691, "host_free_mb": 15674}
+{"step": 143, "of": 454, "loss": 0.1204, "lr": 6.85022026431718e-05, "grad_norm": 0.4394, "scale": 1024.0, "seconds": 2989.7, "gpu_mb": 11994, "rss_mb": 7763, "host_free_mb": 15535}
+{"step": 144, "of": 454, "loss": 0.0746, "lr": 6.828193832599119e-05, "grad_norm": 0.3249, "scale": 1024.0, "seconds": 3061.6, "gpu_mb": 11994, "rss_mb": 7870, "host_free_mb": 15322}
+{"step": 145, "of": 454, "loss": 0.0587, "lr": 6.806167400881058e-05, "grad_norm": 0.3323, "scale": 1024.0, "seconds": 3139.3, "gpu_mb": 11994, "rss_mb": 7957, "host_free_mb": 15139}
+{"step": 146, "of": 454, "loss": 0.0732, "lr": 6.784140969162995e-05, "grad_norm": 0.3683, "scale": 1024.0, "seconds": 3261.9, "gpu_mb": 11994, "rss_mb": 8051, "host_free_mb": 14906}
+{"step": 147, "of": 454, "loss": 0.0937, "lr": 6.762114537444934e-05, "grad_norm": 0.5744, "scale": 1024.0, "seconds": 3338.3, "gpu_mb": 11994, "rss_mb": 8157, "host_free_mb": 14650}
+{"step": 148, "of": 454, "loss": 0.1143, "lr": 6.740088105726873e-05, "grad_norm": 0.4642, "scale": 1024.0, "seconds": 3409.3, "gpu_mb": 11994, "rss_mb": 8280, "host_free_mb": 14366}
+{"step": 149, "of": 454, "loss": 0.1449, "lr": 6.718061674008811e-05, "grad_norm": 0.5395, "scale": 1024.0, "seconds": 3465.1, "gpu_mb": 11994, "rss_mb": 8390, "host_free_mb": 14160}
+{"step": 150, "of": 454, "loss": 0.1695, "lr": 6.696035242290749e-05, "grad_norm": 0.5561, "scale": 1024.0, "seconds": 3543.4, "gpu_mb": 11994, "rss_mb": 8472, "host_free_mb": 13968}
+{"step": 151, "of": 454, "loss": 0.0411, "lr": 6.674008810572687e-05, "grad_norm": 0.3704, "scale": 1024.0, "seconds": 3614.1, "gpu_mb": 11994, "rss_mb": 8560, "host_free_mb": 13770}
+{"step": 152, "of": 454, "loss": 0.1183, "lr": 6.651982378854627e-05, "grad_norm": 0.4891, "scale": 1024.0, "seconds": 3707.5, "gpu_mb": 11994, "rss_mb": 8642, "host_free_mb": 13560}
+{"step": 153, "of": 454, "loss": 0.1058, "lr": 6.629955947136563e-05, "grad_norm": 0.5337, "scale": 1024.0, "seconds": 3768.0, "gpu_mb": 11994, "rss_mb": 8720, "host_free_mb": 13354}
+{"step": 154, "of": 454, "loss": 0.0804, "lr": 6.607929515418503e-05, "grad_norm": 0.4581, "scale": 1024.0, "seconds": 3850.8, "gpu_mb": 11994, "rss_mb": 8835, "host_free_mb": 13116}
+{"step": 155, "of": 454, "loss": 0.1461, "lr": 6.585903083700441e-05, "grad_norm": 0.5264, "scale": 1024.0, "seconds": 3942.9, "gpu_mb": 11994, "rss_mb": 8943, "host_free_mb": 12825}
+{"step": 156, "of": 454, "loss": 0.1386, "lr": 6.56387665198238e-05, "grad_norm": 0.5835, "scale": 1024.0, "seconds": 4034.7, "gpu_mb": 11994, "rss_mb": 9018, "host_free_mb": 12646}
+{"step": 157, "of": 454, "loss": 0.0695, "lr": 6.541850220264318e-05, "grad_norm": 0.45, "scale": 1024.0, "seconds": 4098.8, "gpu_mb": 11994, "rss_mb": 9094, "host_free_mb": 12506}
+{"step": 158, "of": 454, "loss": 0.0812, "lr": 6.519823788546256e-05, "grad_norm": 0.4048, "scale": 1024.0, "seconds": 4159.2, "gpu_mb": 11994, "rss_mb": 9253, "host_free_mb": 12292}
+{"step": 159, "of": 454, "loss": 0.1306, "lr": 6.497797356828195e-05, "grad_norm": 0.6136, "scale": 1024.0, "seconds": 4207.7, "gpu_mb": 11994, "rss_mb": 9342, "host_free_mb": 12155}
+{"step": 160, "of": 454, "loss": 0.0787, "lr": 6.475770925110132e-05, "grad_norm": 0.4048, "scale": 1024.0, "seconds": 4295.1, "gpu_mb": 11994, "rss_mb": 9418, "host_free_mb": 11993}
+{"step": 161, "of": 454, "loss": 0.1115, "lr": 6.453744493392072e-05, "grad_norm": 0.5519, "scale": 1024.0, "seconds": 4380.9, "gpu_mb": 11994, "rss_mb": 9532, "host_free_mb": 11828}
+{"step": 162, "of": 454, "loss": 0.1655, "lr": 6.43171806167401e-05, "grad_norm": 0.571, "scale": 1024.0, "seconds": 4452.3, "gpu_mb": 11994, "rss_mb": 9596, "host_free_mb": 11701}
+{"step": 163, "of": 454, "loss": 0.1467, "lr": 6.409691629955947e-05, "grad_norm": 0.6261, "scale": 1024.0, "seconds": 4533.7, "gpu_mb": 11994, "rss_mb": 9650, "host_free_mb": 11543}
+{"step": 164, "of": 454, "loss": 0.0916, "lr": 6.387665198237886e-05, "grad_norm": 0.3817, "scale": 1024.0, "seconds": 4606.0, "gpu_mb": 11994, "rss_mb": 9736, "host_free_mb": 11367}
+{"step": 165, "of": 454, "loss": 0.0259, "lr": 6.365638766519823e-05, "grad_norm": 0.2136, "scale": 1024.0, "seconds": 4657.9, "gpu_mb": 11994, "rss_mb": 9847, "host_free_mb": 11150}
+{"step": 166, "of": 454, "loss": 0.0564, "lr": 6.343612334801763e-05, "grad_norm": 0.3237, "scale": 1024.0, "seconds": 4712.7, "gpu_mb": 11994, "rss_mb": 9884, "host_free_mb": 11064}
+{"step": 167, "of": 454, "loss": 0.0645, "lr": 6.3215859030837e-05, "grad_norm": 0.3875, "scale": 1024.0, "seconds": 4780.8, "gpu_mb": 11994, "rss_mb": 9969, "host_free_mb": 10935}
+{"step": 168, "of": 454, "loss": 0.0683, "lr": 6.299559471365639e-05, "grad_norm": 0.4213, "scale": 1024.0, "seconds": 4838.0, "gpu_mb": 11994, "rss_mb": 10060, "host_free_mb": 10781}
+{"step": 169, "of": 454, "loss": 0.1059, "lr": 6.277533039647577e-05, "grad_norm": 0.5216, "scale": 1024.0, "seconds": 4901.2, "gpu_mb": 11994, "rss_mb": 10153, "host_free_mb": 10626}
+{"step": 170, "of": 454, "loss": 0.1271, "lr": 6.255506607929515e-05, "grad_norm": 0.5602, "scale": 1024.0, "seconds": 4983.7, "gpu_mb": 11994, "rss_mb": 10233, "host_free_mb": 10481}
+{"step": 171, "of": 454, "loss": 0.1524, "lr": 6.233480176211455e-05, "grad_norm": 0.5526, "scale": 1024.0, "seconds": 5049.2, "gpu_mb": 11994, "rss_mb": 10294, "host_free_mb": 10290}
+{"step": 172, "of": 454, "loss": 0.0882, "lr": 6.211453744493392e-05, "grad_norm": 0.3622, "scale": 1024.0, "seconds": 5100.0, "gpu_mb": 11994, "rss_mb": 10357, "host_free_mb": 10171}
+{"step": 173, "of": 454, "loss": 0.0676, "lr": 6.189427312775331e-05, "grad_norm": 0.3888, "scale": 1024.0, "seconds": 5156.2, "gpu_mb": 11994, "rss_mb": 10431, "host_free_mb": 10066}
+{"step": 174, "of": 454, "loss": 0.0985, "lr": 6.167400881057269e-05, "grad_norm": 0.4691, "scale": 1024.0, "seconds": 5240.1, "gpu_mb": 11994, "rss_mb": 10534, "host_free_mb": 9863}
+{"step": 175, "of": 454, "loss": 0.0768, "lr": 6.145374449339207e-05, "grad_norm": 0.3695, "scale": 1024.0, "seconds": 5297.2, "gpu_mb": 11994, "rss_mb": 10616, "host_free_mb": 9696}
+{"step": 176, "of": 454, "loss": 0.2754, "lr": 6.123348017621146e-05, "grad_norm": 1.1596, "scale": 1024.0, "seconds": 5359.6, "gpu_mb": 11994, "rss_mb": 10787, "host_free_mb": 9447}
+{"step": 177, "of": 454, "loss": 0.0528, "lr": 6.101321585903084e-05, "grad_norm": 0.3338, "scale": 1024.0, "seconds": 5429.0, "gpu_mb": 11994, "rss_mb": 10851, "host_free_mb": 9316}
+{"step": 178, "of": 454, "loss": 0.0981, "lr": 6.079295154185023e-05, "grad_norm": 0.5804, "scale": 1024.0, "seconds": 5483.8, "gpu_mb": 11994, "rss_mb": 10929, "host_free_mb": 9198}
+{"step": 179, "of": 454, "loss": 0.0688, "lr": 6.05726872246696e-05, "grad_norm": 0.4541, "scale": 1024.0, "seconds": 5540.2, "gpu_mb": 11994, "rss_mb": 10983, "host_free_mb": 9068}
+{"step": 180, "of": 454, "loss": 0.111, "lr": 6.035242290748899e-05, "grad_norm": 0.8185, "scale": 1024.0, "seconds": 5612.4, "gpu_mb": 11994, "rss_mb": 11068, "host_free_mb": 8929}
+{"step": 181, "of": 454, "loss": 0.0614, "lr": 6.013215859030837e-05, "grad_norm": 0.3625, "scale": 1024.0, "seconds": 5681.8, "gpu_mb": 11994, "rss_mb": 11150, "host_free_mb": 8809}
+{"step": 182, "of": 454, "loss": 0.1467, "lr": 5.9911894273127754e-05, "grad_norm": 0.5711, "scale": 1024.0, "seconds": 5758.5, "gpu_mb": 11994, "rss_mb": 11243, "host_free_mb": 8658}
+{"step": 183, "of": 454, "loss": 0.0769, "lr": 5.9691629955947136e-05, "grad_norm": 0.3714, "scale": 1024.0, "seconds": 5814.5, "gpu_mb": 11994, "rss_mb": 11275, "host_free_mb": 8546}
+{"step": 184, "of": 454, "loss": 0.0816, "lr": 5.947136563876652e-05, "grad_norm": 0.3956, "scale": 1024.0, "seconds": 5868.3, "gpu_mb": 11994, "rss_mb": 11351, "host_free_mb": 8426}
+{"step": 185, "of": 454, "loss": 0.1178, "lr": 5.925110132158591e-05, "grad_norm": 0.4258, "scale": 1024.0, "seconds": 5929.6, "gpu_mb": 11994, "rss_mb": 11449, "host_free_mb": 8295}
+{"step": 186, "of": 454, "loss": 0.0595, "lr": 5.903083700440528e-05, "grad_norm": 0.2672, "scale": 1024.0, "seconds": 5999.4, "gpu_mb": 11994, "rss_mb": 11540, "host_free_mb": 8133}
+{"step": 187, "of": 454, "loss": 0.1049, "lr": 5.881057268722468e-05, "grad_norm": 0.3913, "scale": 1024.0, "seconds": 6053.8, "gpu_mb": 11994, "rss_mb": 11583, "host_free_mb": 8024}
+{"step": 188, "of": 454, "loss": 0.1441, "lr": 5.859030837004406e-05, "grad_norm": 0.5883, "scale": 1024.0, "seconds": 6110.9, "gpu_mb": 11994, "rss_mb": 11680, "host_free_mb": 7882}
+{"step": 189, "of": 454, "loss": 0.1166, "lr": 5.837004405286344e-05, "grad_norm": 0.5411, "scale": 1024.0, "seconds": 6177.1, "gpu_mb": 11994, "rss_mb": 11723, "host_free_mb": 7758}
+{"step": 190, "of": 454, "loss": 0.1055, "lr": 5.814977973568283e-05, "grad_norm": 0.4485, "scale": 1024.0, "seconds": 6233.7, "gpu_mb": 11994, "rss_mb": 11766, "host_free_mb": 7651}
+{"step": 191, "of": 454, "loss": 0.0635, "lr": 5.79295154185022e-05, "grad_norm": 0.3632, "scale": 1024.0, "seconds": 6286.4, "gpu_mb": 11994, "rss_mb": 11809, "host_free_mb": 7575}
+{"step": 192, "of": 454, "loss": 0.0918, "lr": 5.770925110132159e-05, "grad_norm": 0.3843, "scale": 1024.0, "seconds": 6337.9, "gpu_mb": 11994, "rss_mb": 11863, "host_free_mb": 18533}
+{"step": 193, "of": 454, "loss": 0.0291, "lr": 5.7488986784140974e-05, "grad_norm": 0.2937, "scale": 1024.0, "seconds": 6424.9, "gpu_mb": 11994, "rss_mb": 11928, "host_free_mb": 17209}
+{"step": 194, "of": 454, "loss": 0.0891, "lr": 5.7268722466960356e-05, "grad_norm": 0.459, "scale": 1024.0, "seconds": 6482.4, "gpu_mb": 11994, "rss_mb": 11971, "host_free_mb": 16976}
+{"step": 195, "of": 454, "loss": 0.119, "lr": 5.704845814977974e-05, "grad_norm": 0.4899, "scale": 1024.0, "seconds": 6540.1, "gpu_mb": 11994, "rss_mb": 11992, "host_free_mb": 16826}
+{"step": 196, "of": 454, "loss": 0.0553, "lr": 5.682819383259912e-05, "grad_norm": 0.3633, "scale": 1024.0, "seconds": 6632.7, "gpu_mb": 12029, "rss_mb": 12069, "host_free_mb": 16581}
+{"step": 197, "of": 454, "loss": 0.1502, "lr": 5.6607929515418515e-05, "grad_norm": 0.521, "scale": 1024.0, "seconds": 6694.6, "gpu_mb": 12029, "rss_mb": 12153, "host_free_mb": 16327}
+{"step": 198, "of": 454, "loss": 0.0943, "lr": 5.638766519823788e-05, "grad_norm": 0.3497, "scale": 1024.0, "seconds": 6739.9, "gpu_mb": 12029, "rss_mb": 12179, "host_free_mb": 16167}
+{"step": 199, "of": 454, "loss": 0.1313, "lr": 5.616740088105727e-05, "grad_norm": 0.5286, "scale": 1024.0, "seconds": 6800.6, "gpu_mb": 12029, "rss_mb": 12201, "host_free_mb": 16015}
+{"step": 200, "of": 454, "loss": 0.096, "lr": 5.5947136563876653e-05, "grad_norm": 0.5007, "scale": 1024.0, "seconds": 6871.3, "gpu_mb": 12029, "rss_mb": 12256, "host_free_mb": 15819}
+{"paused_at": 200, "restart": "resume from checkpoint"}
+{"examples": 1815, "skipped_too_long": 0, "max_len": 7658, "sample_target": "<tool_call>\n<function=skill_search>\n<parameter=query>\nparse_duration duration text seconds\n</parameter>\n<parameter=limit>\n5\n</parameter>\n</function>\n</tool_call><|im_end|>\n"}
+Loading weights:   0%|          | 0/426 [00:00<?, ?it/s]Loading weights:   0%|          | 1/426 [00:01<13:34,  1.92s/it]Loading weights:  28%|██▊       | 118/426 [00:02<00:03, 79.79it/s]Loading weights:  40%|███▉      | 170/426 [00:02<00:02, 85.91it/s]Loading weights:  48%|████▊     | 203/426 [00:02<00:02, 85.58it/s]Loading weights:  53%|█████▎    | 226/426 [00:03<00:02, 84.96it/s]Loading weights:  57%|█████▋    | 244/426 [00:03<00:02, 89.14it/s]Loading weights:  61%|██████    | 260/426 [00:03<00:02, 82.16it/s]Loading weights:  65%|██████▌   | 277/426 [00:03<00:01, 91.55it/s]Loading weights:  68%|██████▊   | 291/426 [00:04<00:01, 82.90it/s]Loading weights:  72%|███████▏  | 306/426 [00:04<00:01, 88.73it/s]Loading weights:  75%|███████▍  | 318/426 [00:04<00:01, 87.99it/s]Loading weights:  77%|███████▋  | 329/426 [00:04<00:01, 91.18it/s]Loading weights:  80%|███████▉  | 340/426 [00:04<00:00, 86.43it/s]Loading weights:  83%|████████▎ | 354/426 [00:04<00:00, 88.33it/s]Loading weights:  85%|████████▌ | 364/426 [00:04<00:00, 85.42it/s]Loading weights:  89%|████████▉ | 379/426 [00:04<00:00, 94.79it/s]Loading weights:  92%|█████████▏| 393/426 [00:05<00:00, 103.57it/s]Loading weights:  95%|█████████▍| 404/426 [00:05<00:00, 95.14it/s] Loading weights:  97%|█████████▋| 414/426 [00:05<00:00, 87.42it/s]Loading weights: 100%|██████████| 426/426 [00:05<00:00, 78.57it/s]
+/usr/local/lib/python3.13/dist-packages/transformers/modeling_utils.py:3195: FutureWarning: `gradient_checkpointing_enable` is deprecated and will be removed in v6. Use `activation_checkpointing_enable` instead.
+  warnings.warn(
+/usr/local/lib/python3.13/dist-packages/transformers/modeling_utils.py:3303: FutureWarning: `is_gradient_checkpointing` is deprecated and will be removed in v6. Use `is_activation_checkpointing` instead.
+  warnings.warn(
+{"loader": "AutoModelForCausalLM", "trainable_params": 18939904, "targets": "safe", "gpu_mb_after_load": [8094], "device_map": []}
+{"resumed_from": "/kaggle/working/e1/r4s0-adapter/adapter-ckpt.pt", "step": 200, "epoch": 1}
+[transformers] `use_cache=True` is incompatible with gradient checkpointing. Setting `use_cache=False`.
+[transformers] `causal_conv1d_fn` is falling back to its reference PyTorch implementation because `causal_conv1d` is not installed. This is correct but much slower; install `causal_conv1d` for the optimized kernel.
+{"step": 201, "of": 454, "loss": 0.1416, "lr": 5.5726872246696035e-05, "grad_norm": 0.5417, "scale": 1024.0, "seconds": 55.4, "gpu_mb": 10912, "rss_mb": 2546, "host_free_mb": 25313}
+{"step": 202, "of": 454, "loss": 0.0887, "lr": 5.550660792951542e-05, "grad_norm": 0.3775, "scale": 1024.0, "seconds": 106.5, "gpu_mb": 10912, "rss_mb": 2694, "host_free_mb": 25018}
+{"step": 203, "of": 454, "loss": 0.0848, "lr": 5.52863436123348e-05, "grad_norm": 0.5059, "scale": 1024.0, "seconds": 210.4, "gpu_mb": 11080, "rss_mb": 2816, "host_free_mb": 24739}
+{"step": 204, "of": 454, "loss": 0.1334, "lr": 5.5066079295154194e-05, "grad_norm": 0.5382, "scale": 1024.0, "seconds": 289.1, "gpu_mb": 11197, "rss_mb": 2964, "host_free_mb": 24439}
+{"step": 205, "of": 454, "loss": 0.1262, "lr": 5.484581497797356e-05, "grad_norm": 0.6546, "scale": 1024.0, "seconds": 354.2, "gpu_mb": 11197, "rss_mb": 3131, "host_free_mb": 24163}
+{"step": 206, "of": 454, "loss": 0.0865, "lr": 5.462555066079296e-05, "grad_norm": 0.3726, "scale": 1024.0, "seconds": 411.3, "gpu_mb": 11197, "rss_mb": 3294, "host_free_mb": 23902}
+{"step": 207, "of": 454, "loss": 0.0826, "lr": 5.440528634361234e-05, "grad_norm": 0.432, "scale": 1024.0, "seconds": 464.5, "gpu_mb": 11197, "rss_mb": 3401, "host_free_mb": 23680}
+{"step": 208, "of": 454, "loss": 0.0628, "lr": 5.418502202643172e-05, "grad_norm": 0.3278, "scale": 1024.0, "seconds": 526.2, "gpu_mb": 11197, "rss_mb": 3509, "host_free_mb": 23470}
+{"step": 209, "of": 454, "loss": 0.0921, "lr": 5.39647577092511e-05, "grad_norm": 0.4535, "scale": 1024.0, "seconds": 581.4, "gpu_mb": 11197, "rss_mb": 3646, "host_free_mb": 23221}
+{"step": 210, "of": 454, "loss": 0.1058, "lr": 5.3744493392070485e-05, "grad_norm": 0.4786, "scale": 1024.0, "seconds": 649.3, "gpu_mb": 11197, "rss_mb": 3744, "host_free_mb": 23013}
+{"step": 211, "of": 454, "loss": 0.08, "lr": 5.3524229074889873e-05, "grad_norm": 0.4431, "scale": 1024.0, "seconds": 715.2, "gpu_mb": 11197, "rss_mb": 3888, "host_free_mb": 22822}
+{"step": 212, "of": 454, "loss": 0.0711, "lr": 5.330396475770925e-05, "grad_norm": 0.46, "scale": 1024.0, "seconds": 771.4, "gpu_mb": 11197, "rss_mb": 4031, "host_free_mb": 22570}
+{"step": 213, "of": 454, "loss": 0.0966, "lr": 5.308370044052864e-05, "grad_norm": 0.4688, "scale": 1024.0, "seconds": 857.8, "gpu_mb": 11197, "rss_mb": 4149, "host_free_mb": 22307}
+{"step": 214, "of": 454, "loss": 0.1491, "lr": 5.286343612334802e-05, "grad_norm": 0.7924, "scale": 1024.0, "seconds": 915.0, "gpu_mb": 11197, "rss_mb": 4263, "host_free_mb": 22040}
+{"step": 215, "of": 454, "loss": 0.0832, "lr": 5.26431718061674e-05, "grad_norm": 0.4111, "scale": 1024.0, "seconds": 993.2, "gpu_mb": 11197, "rss_mb": 4377, "host_free_mb": 21737}
+{"step": 216, "of": 454, "loss": 0.0731, "lr": 5.2422907488986796e-05, "grad_norm": 0.3539, "scale": 1024.0, "seconds": 1046.9, "gpu_mb": 11197, "rss_mb": 4505, "host_free_mb": 21505}
+{"step": 217, "of": 454, "loss": 0.0755, "lr": 5.2202643171806164e-05, "grad_norm": 0.4566, "scale": 1024.0, "seconds": 1151.0, "gpu_mb": 11984, "rss_mb": 4630, "host_free_mb": 21199}
+{"step": 218, "of": 454, "loss": 0.1741, "lr": 5.198237885462556e-05, "grad_norm": 0.6098, "scale": 1024.0, "seconds": 1221.7, "gpu_mb": 11984, "rss_mb": 4726, "host_free_mb": 20986}
+{"step": 219, "of": 454, "loss": 0.0587, "lr": 5.176211453744494e-05, "grad_norm": 0.3227, "scale": 1024.0, "seconds": 1287.6, "gpu_mb": 11984, "rss_mb": 4891, "host_free_mb": 20705}
+{"step": 220, "of": 454, "loss": 0.0951, "lr": 5.154185022026432e-05, "grad_norm": 0.4176, "scale": 1024.0, "seconds": 1407.6, "gpu_mb": 11984, "rss_mb": 5004, "host_free_mb": 20405}
+{"step": 221, "of": 454, "loss": 0.066, "lr": 5.1321585903083705e-05, "grad_norm": 0.3454, "scale": 1024.0, "seconds": 1474.6, "gpu_mb": 11984, "rss_mb": 5090, "host_free_mb": 20229}
+{"step": 222, "of": 454, "loss": 0.1445, "lr": 5.110132158590309e-05, "grad_norm": 0.5462, "scale": 1024.0, "seconds": 1531.4, "gpu_mb": 11984, "rss_mb": 5210, "host_free_mb": 19993}
+{"step": 223, "of": 454, "loss": 0.1508, "lr": 5.0881057268722475e-05, "grad_norm": 0.8226, "scale": 1024.0, "seconds": 1587.6, "gpu_mb": 11984, "rss_mb": 5312, "host_free_mb": 19800}
+{"step": 224, "of": 454, "loss": 0.142, "lr": 5.0660792951541843e-05, "grad_norm": 0.4961, "scale": 1024.0, "seconds": 1656.1, "gpu_mb": 11984, "rss_mb": 5412, "host_free_mb": 19593}
+{"step": 225, "of": 454, "loss": 0.0471, "lr": 5.044052863436124e-05, "grad_norm": 0.2355, "scale": 1024.0, "seconds": 1716.6, "gpu_mb": 11984, "rss_mb": 5510, "host_free_mb": 19386}
+{"step": 226, "of": 454, "loss": 0.0999, "lr": 5.022026431718062e-05, "grad_norm": 0.4872, "scale": 1024.0, "seconds": 1788.1, "gpu_mb": 11984, "rss_mb": 5644, "host_free_mb": 19150}
+{"step": 227, "of": 454, "loss": 0.0814, "lr": 5e-05, "grad_norm": 0.4183, "scale": 1024.0, "seconds": 2870.8, "gpu_mb": 11984, "rss_mb": 7834, "host_free_mb": 15258}
+{"step": 228, "of": 454, "loss": 0.0423, "lr": 4.9779735682819384e-05, "grad_norm": 0.2182, "scale": 1024.0, "seconds": 2944.4, "gpu_mb": 11984, "rss_mb": 7931, "host_free_mb": 14984}
+{"step": 229, "of": 454, "loss": 0.0383, "lr": 4.9559471365638766e-05, "grad_norm": 0.2844, "scale": 1024.0, "seconds": 3022.2, "gpu_mb": 11984, "rss_mb": 8028, "host_free_mb": 14679}
+{"step": 230, "of": 454, "loss": 0.098, "lr": 4.933920704845815e-05, "grad_norm": 0.4042, "scale": 1024.0, "seconds": 3070.0, "gpu_mb": 11984, "rss_mb": 8115, "host_free_mb": 14481}
+{"step": 231, "of": 454, "loss": 0.0367, "lr": 4.9118942731277536e-05, "grad_norm": 0.2741, "scale": 1024.0, "seconds": 3144.5, "gpu_mb": 11984, "rss_mb": 8204, "host_free_mb": 14191}
+{"step": 232, "of": 454, "loss": 0.0737, "lr": 4.889867841409692e-05, "grad_norm": 0.461, "scale": 1024.0, "seconds": 3232.0, "gpu_mb": 11984, "rss_mb": 8319, "host_free_mb": 13896}
+{"step": 233, "of": 454, "loss": 0.0507, "lr": 4.86784140969163e-05, "grad_norm": 0.256, "scale": 1024.0, "seconds": 3309.8, "gpu_mb": 11984, "rss_mb": 8421, "host_free_mb": 13652}
+{"step": 234, "of": 454, "loss": 0.0438, "lr": 4.845814977973568e-05, "grad_norm": 0.2915, "scale": 1024.0, "seconds": 3370.7, "gpu_mb": 11984, "rss_mb": 8550, "host_free_mb": 13455}
+{"step": 235, "of": 454, "loss": 0.0588, "lr": 4.8237885462555063e-05, "grad_norm": 0.2938, "scale": 1024.0, "seconds": 3442.8, "gpu_mb": 11984, "rss_mb": 8647, "host_free_mb": 13281}
+{"step": 236, "of": 454, "loss": 0.0441, "lr": 4.8017621145374445e-05, "grad_norm": 0.2991, "scale": 1024.0, "seconds": 3486.5, "gpu_mb": 11984, "rss_mb": 8749, "host_free_mb": 13121}
+{"step": 237, "of": 454, "loss": 0.0236, "lr": 4.779735682819384e-05, "grad_norm": 0.194, "scale": 1024.0, "seconds": 3572.4, "gpu_mb": 11984, "rss_mb": 8844, "host_free_mb": 12893}
+{"step": 238, "of": 454, "loss": 0.0738, "lr": 4.757709251101322e-05, "grad_norm": 0.4009, "scale": 1024.0, "seconds": 3646.8, "gpu_mb": 11984, "rss_mb": 8947, "host_free_mb": 12669}
+{"step": 239, "of": 454, "loss": 0.0826, "lr": 4.7356828193832604e-05, "grad_norm": 0.3763, "scale": 1024.0, "seconds": 3700.7, "gpu_mb": 11984, "rss_mb": 9038, "host_free_mb": 12486}
+{"step": 240, "of": 454, "loss": 0.0305, "lr": 4.7136563876651986e-05, "grad_norm": 0.26, "scale": 1024.0, "seconds": 3793.6, "gpu_mb": 11984, "rss_mb": 9140, "host_free_mb": 12290}
+{"step": 241, "of": 454, "loss": 0.0908, "lr": 4.691629955947137e-05, "grad_norm": 0.4078, "scale": 1024.0, "seconds": 3861.0, "gpu_mb": 11984, "rss_mb": 9205, "host_free_mb": 12198}
+{"step": 242, "of": 454, "loss": 0.0971, "lr": 4.669603524229075e-05, "grad_norm": 0.5736, "scale": 1024.0, "seconds": 3957.5, "gpu_mb": 11984, "rss_mb": 9313, "host_free_mb": 11986}
+{"step": 243, "of": 454, "loss": 0.0788, "lr": 4.647577092511013e-05, "grad_norm": 0.3459, "scale": 1024.0, "seconds": 4010.3, "gpu_mb": 11984, "rss_mb": 9363, "host_free_mb": 11815}
+{"step": 244, "of": 454, "loss": 0.0433, "lr": 4.625550660792952e-05, "grad_norm": 0.2981, "scale": 1024.0, "seconds": 4073.5, "gpu_mb": 11984, "rss_mb": 9421, "host_free_mb": 11702}
+{"step": 245, "of": 454, "loss": 0.0752, "lr": 4.60352422907489e-05, "grad_norm": 0.3795, "scale": 1024.0, "seconds": 4150.2, "gpu_mb": 11984, "rss_mb": 9486, "host_free_mb": 11565}
+{"step": 246, "of": 454, "loss": 0.1224, "lr": 4.5814977973568283e-05, "grad_norm": 0.5342, "scale": 1024.0, "seconds": 4202.4, "gpu_mb": 11984, "rss_mb": 9518, "host_free_mb": 11499}
+{"step": 247, "of": 454, "loss": 0.0681, "lr": 4.5594713656387665e-05, "grad_norm": 0.4094, "scale": 1024.0, "seconds": 4290.0, "gpu_mb": 11984, "rss_mb": 9572, "host_free_mb": 11312}
+{"step": 248, "of": 454, "loss": 0.0893, "lr": 4.537444933920705e-05, "grad_norm": 0.6021, "scale": 1024.0, "seconds": 4368.4, "gpu_mb": 11984, "rss_mb": 9662, "host_free_mb": 11134}
+{"step": 249, "of": 454, "loss": 0.1107, "lr": 4.515418502202643e-05, "grad_norm": 0.471, "scale": 1024.0, "seconds": 4426.2, "gpu_mb": 11984, "rss_mb": 9715, "host_free_mb": 11055}
+{"step": 250, "of": 454, "loss": 0.0851, "lr": 4.4933920704845824e-05, "grad_norm": 0.4969, "scale": 1024.0, "seconds": 4478.1, "gpu_mb": 11984, "rss_mb": 9797, "host_free_mb": 10947}
+{"step": 251, "of": 454, "loss": 0.0785, "lr": 4.4713656387665206e-05, "grad_norm": 0.4689, "scale": 1024.0, "seconds": 4556.8, "gpu_mb": 11984, "rss_mb": 9903, "host_free_mb": 10778}
+{"step": 252, "of": 454, "loss": 0.0587, "lr": 4.449339207048459e-05, "grad_norm": 0.4732, "scale": 1024.0, "seconds": 4625.5, "gpu_mb": 11984, "rss_mb": 9977, "host_free_mb": 10682}
+{"step": 253, "of": 454, "loss": 0.0557, "lr": 4.427312775330397e-05, "grad_norm": 0.3482, "scale": 1024.0, "seconds": 4677.9, "gpu_mb": 11984, "rss_mb": 10039, "host_free_mb": 10585}
+{"step": 254, "of": 454, "loss": 0.0552, "lr": 4.405286343612335e-05, "grad_norm": 0.3045, "scale": 1024.0, "seconds": 4732.4, "gpu_mb": 11984, "rss_mb": 10088, "host_free_mb": 10471}
+{"step": 255, "of": 454, "loss": 0.096, "lr": 4.383259911894273e-05, "grad_norm": 0.4764, "scale": 1024.0, "seconds": 4788.4, "gpu_mb": 11984, "rss_mb": 10143, "host_free_mb": 10328}
+{"step": 256, "of": 454, "loss": 0.0992, "lr": 4.361233480176211e-05, "grad_norm": 0.6416, "scale": 1024.0, "seconds": 4844.4, "gpu_mb": 11984, "rss_mb": 10244, "host_free_mb": 10190}
+{"step": 257, "of": 454, "loss": 0.0886, "lr": 4.3392070484581503e-05, "grad_norm": 0.4947, "scale": 1024.0, "seconds": 4899.1, "gpu_mb": 11984, "rss_mb": 10292, "host_free_mb": 10086}
+{"step": 258, "of": 454, "loss": 0.0718, "lr": 4.3171806167400885e-05, "grad_norm": 0.5558, "scale": 1024.0, "seconds": 4976.6, "gpu_mb": 11984, "rss_mb": 10377, "host_free_mb": 9961}
+{"step": 259, "of": 454, "loss": 0.1385, "lr": 4.295154185022027e-05, "grad_norm": 0.9542, "scale": 1024.0, "seconds": 5035.2, "gpu_mb": 11984, "rss_mb": 10457, "host_free_mb": 9808}
+{"step": 260, "of": 454, "loss": 0.118, "lr": 4.273127753303965e-05, "grad_norm": 0.6324, "scale": 1024.0, "seconds": 5092.1, "gpu_mb": 11984, "rss_mb": 10520, "host_free_mb": 9722}
+{"step": 261, "of": 454, "loss": 0.0566, "lr": 4.251101321585903e-05, "grad_norm": 0.4088, "scale": 1024.0, "seconds": 5189.4, "gpu_mb": 11989, "rss_mb": 10608, "host_free_mb": 9592}
+{"step": 262, "of": 454, "loss": 0.0658, "lr": 4.229074889867841e-05, "grad_norm": 0.4799, "scale": 1024.0, "seconds": 5241.5, "gpu_mb": 11989, "rss_mb": 10680, "host_free_mb": 9463}
+{"step": 263, "of": 454, "loss": 0.1153, "lr": 4.207048458149781e-05, "grad_norm": 0.5528, "scale": 1024.0, "seconds": 5309.8, "gpu_mb": 11989, "rss_mb": 10757, "host_free_mb": 9293}
+{"step": 264, "of": 454, "loss": 0.1134, "lr": 4.185022026431718e-05, "grad_norm": 0.4823, "scale": 1024.0, "seconds": 5389.4, "gpu_mb": 11989, "rss_mb": 10827, "host_free_mb": 9172}
+{"step": 265, "of": 454, "loss": 0.0613, "lr": 4.1629955947136564e-05, "grad_norm": 0.3436, "scale": 1024.0, "seconds": 5456.1, "gpu_mb": 11989, "rss_mb": 10877, "host_free_mb": 9075}
+{"step": 266, "of": 454, "loss": 0.0885, "lr": 4.1409691629955946e-05, "grad_norm": 0.4287, "scale": 1024.0, "seconds": 5508.3, "gpu_mb": 11989, "rss_mb": 10920, "host_free_mb": 8990}
+{"step": 267, "of": 454, "loss": 0.0639, "lr": 4.118942731277533e-05, "grad_norm": 0.3301, "scale": 1024.0, "seconds": 5589.1, "gpu_mb": 11989, "rss_mb": 10981, "host_free_mb": 8881}
+{"step": 268, "of": 454, "loss": 0.0894, "lr": 4.096916299559471e-05, "grad_norm": 0.4631, "scale": 1024.0, "seconds": 5688.3, "gpu_mb": 11989, "rss_mb": 11079, "host_free_mb": 8715}
+{"step": 269, "of": 454, "loss": 0.0931, "lr": 4.074889867841409e-05, "grad_norm": 0.4655, "scale": 1024.0, "seconds": 5745.0, "gpu_mb": 11989, "rss_mb": 11128, "host_free_mb": 8534}
+{"step": 270, "of": 454, "loss": 0.0564, "lr": 4.052863436123349e-05, "grad_norm": 0.3531, "scale": 1024.0, "seconds": 5813.1, "gpu_mb": 11989, "rss_mb": 11162, "host_free_mb": 8471}
+{"step": 271, "of": 454, "loss": 0.0649, "lr": 4.030837004405287e-05, "grad_norm": 0.3878, "scale": 1024.0, "seconds": 5887.6, "gpu_mb": 11989, "rss_mb": 11238, "host_free_mb": 8339}
+{"step": 272, "of": 454, "loss": 0.0791, "lr": 4.008810572687225e-05, "grad_norm": 0.387, "scale": 1024.0, "seconds": 5951.1, "gpu_mb": 11989, "rss_mb": 11303, "host_free_mb": 8247}
+{"step": 273, "of": 454, "loss": 0.0154, "lr": 3.986784140969163e-05, "grad_norm": 0.1786, "scale": 1024.0, "seconds": 6015.0, "gpu_mb": 11989, "rss_mb": 11366, "host_free_mb": 8111}
+{"step": 274, "of": 454, "loss": 0.0525, "lr": 3.9647577092511014e-05, "grad_norm": 0.3533, "scale": 1024.0, "seconds": 6093.3, "gpu_mb": 11989, "rss_mb": 11430, "host_free_mb": 7997}
+{"step": 275, "of": 454, "loss": 0.0551, "lr": 3.9427312775330396e-05, "grad_norm": 0.2742, "scale": 1024.0, "seconds": 6146.6, "gpu_mb": 11989, "rss_mb": 11510, "host_free_mb": 7840}
+{"step": 276, "of": 454, "loss": 0.0758, "lr": 3.9207048458149784e-05, "grad_norm": 0.3943, "scale": 1024.0, "seconds": 6228.7, "gpu_mb": 11989, "rss_mb": 11557, "host_free_mb": 7668}
+{"step": 277, "of": 454, "loss": 0.0315, "lr": 3.8986784140969166e-05, "grad_norm": 0.3404, "scale": 1024.0, "seconds": 6303.1, "gpu_mb": 11989, "rss_mb": 11517, "host_free_mb": 7561}
+{"step": 278, "of": 454, "loss": 0.0271, "lr": 3.876651982378855e-05, "grad_norm": 0.2745, "scale": 1024.0, "seconds": 6371.9, "gpu_mb": 11989, "rss_mb": 11550, "host_free_mb": 7439}
+{"step": 279, "of": 454, "loss": 0.0487, "lr": 3.854625550660793e-05, "grad_norm": 0.3753, "scale": 1024.0, "seconds": 6442.2, "gpu_mb": 11989, "rss_mb": 11606, "host_free_mb": 7360}
+{"step": 280, "of": 454, "loss": 0.0535, "lr": 3.832599118942731e-05, "grad_norm": 0.5051, "scale": 1024.0, "seconds": 6498.9, "gpu_mb": 11989, "rss_mb": 11675, "host_free_mb": 7204}
+{"step": 281, "of": 454, "loss": 0.0471, "lr": 3.8105726872246693e-05, "grad_norm": 0.2945, "scale": 1024.0, "seconds": 6548.6, "gpu_mb": 11989, "rss_mb": 11706, "host_free_mb": 7156}
+{"step": 282, "of": 454, "loss": 0.0635, "lr": 3.7885462555066075e-05, "grad_norm": 0.3991, "scale": 1024.0, "seconds": 6631.7, "gpu_mb": 11989, "rss_mb": 11769, "host_free_mb": 7019}
+{"step": 283, "of": 454, "loss": 0.0253, "lr": 3.766519823788547e-05, "grad_norm": 0.3106, "scale": 1024.0, "seconds": 6725.5, "gpu_mb": 11989, "rss_mb": 11821, "host_free_mb": 6941}
+{"step": 284, "of": 454, "loss": 0.0407, "lr": 3.744493392070485e-05, "grad_norm": 0.3019, "scale": 1024.0, "seconds": 6805.1, "gpu_mb": 12001, "rss_mb": 11879, "host_free_mb": 6832}
+{"step": 285, "of": 454, "loss": 0.0898, "lr": 3.7224669603524234e-05, "grad_norm": 0.5653, "scale": 1024.0, "seconds": 6875.2, "gpu_mb": 12001, "rss_mb": 11928, "host_free_mb": 6725}
+{"step": 286, "of": 454, "loss": 0.0853, "lr": 3.7004405286343616e-05, "grad_norm": 0.5074, "scale": 1024.0, "seconds": 6933.6, "gpu_mb": 12001, "rss_mb": 11979, "host_free_mb": 6614}
+{"step": 287, "of": 454, "loss": 0.066, "lr": 3.6784140969163e-05, "grad_norm": 0.3109, "scale": 1024.0, "seconds": 7028.3, "gpu_mb": 12001, "rss_mb": 12032, "host_free_mb": 6456}
+{"step": 288, "of": 454, "loss": 0.0259, "lr": 3.656387665198238e-05, "grad_norm": 0.3489, "scale": 1024.0, "seconds": 7086.3, "gpu_mb": 12001, "rss_mb": 12087, "host_free_mb": 6351}
+{"step": 289, "of": 454, "loss": 0.0829, "lr": 3.634361233480177e-05, "grad_norm": 0.529, "scale": 1024.0, "seconds": 7155.2, "gpu_mb": 12001, "rss_mb": 12119, "host_free_mb": 6216}
+{"step": 290, "of": 454, "loss": 0.0628, "lr": 3.612334801762115e-05, "grad_norm": 0.4641, "scale": 1024.0, "seconds": 7236.6, "gpu_mb": 12001, "rss_mb": 12158, "host_free_mb": 6121}
+{"step": 291, "of": 454, "loss": 0.087, "lr": 3.590308370044053e-05, "grad_norm": 0.4731, "scale": 1024.0, "seconds": 7290.9, "gpu_mb": 12001, "rss_mb": 12206, "host_free_mb": 6016}
+{"step": 292, "of": 454, "loss": 0.0578, "lr": 3.5682819383259913e-05, "grad_norm": 0.3489, "scale": 1024.0, "seconds": 7342.4, "gpu_mb": 12001, "rss_mb": 12249, "host_free_mb": 18845}
+{"step": 293, "of": 454, "loss": 0.0458, "lr": 3.5462555066079295e-05, "grad_norm": 0.3708, "scale": 1024.0, "seconds": 7418.6, "gpu_mb": 12001, "rss_mb": 12302, "host_free_mb": 16841}
+{"step": 294, "of": 454, "loss": 0.0514, "lr": 3.524229074889868e-05, "grad_norm": 0.3834, "scale": 1024.0, "seconds": 7486.1, "gpu_mb": 12001, "rss_mb": 12363, "host_free_mb": 16548}
+{"step": 295, "of": 454, "loss": 0.0183, "lr": 3.502202643171806e-05, "grad_norm": 0.1938, "scale": 1024.0, "seconds": 7544.3, "gpu_mb": 12001, "rss_mb": 12416, "host_free_mb": 16383}
+{"step": 296, "of": 454, "loss": 0.1296, "lr": 3.480176211453745e-05, "grad_norm": 0.7319, "scale": 1024.0, "seconds": 7610.7, "gpu_mb": 12001, "rss_mb": 12528, "host_free_mb": 16142}
+{"step": 297, "of": 454, "loss": 0.0468, "lr": 3.458149779735683e-05, "grad_norm": 0.3109, "scale": 1024.0, "seconds": 7669.4, "gpu_mb": 12001, "rss_mb": 12560, "host_free_mb": 15942}
+{"step": 298, "of": 454, "loss": 0.0567, "lr": 3.436123348017621e-05, "grad_norm": 0.3517, "scale": 1024.0, "seconds": 7721.6, "gpu_mb": 12001, "rss_mb": 12571, "host_free_mb": 15843}
+{"step": 299, "of": 454, "loss": 0.0278, "lr": 3.414096916299559e-05, "grad_norm": 0.2447, "scale": 1024.0, "seconds": 7783.6, "gpu_mb": 12001, "rss_mb": 12636, "host_free_mb": 15564}
+{"step": 300, "of": 454, "loss": 0.059, "lr": 3.3920704845814974e-05, "grad_norm": 0.4728, "scale": 1024.0, "seconds": 7843.2, "gpu_mb": 12001, "rss_mb": 12675, "host_free_mb": 15388}
+{"paused_at": 300, "restart": "resume from checkpoint"}
+{"examples": 1815, "skipped_too_long": 0, "max_len": 7658, "sample_target": "<tool_call>\n<function=skill_search>\n<parameter=query>\nparse_duration duration text seconds\n</parameter>\n<parameter=limit>\n5\n</parameter>\n</function>\n</tool_call><|im_end|>\n"}
+Loading weights:   0%|          | 0/426 [00:00<?, ?it/s]Loading weights:   0%|          | 1/426 [00:02<14:28,  2.04s/it]Loading weights:  30%|███       | 128/426 [00:02<00:03, 79.49it/s]Loading weights:  40%|████      | 171/426 [00:02<00:02, 87.13it/s]Loading weights:  47%|████▋     | 200/426 [00:02<00:02, 87.19it/s]Loading weights:  52%|█████▏    | 221/426 [00:03<00:02, 93.40it/s]Loading weights:  56%|█████▌    | 239/426 [00:03<00:02, 92.69it/s]Loading weights:  60%|█████▉    | 254/426 [00:03<00:01, 93.38it/s]Loading weights:  63%|██████▎   | 268/426 [00:03<00:01, 99.42it/s]Loading weights:  66%|██████▌   | 282/426 [00:03<00:01, 100.13it/s]Loading weights:  69%|██████▉   | 295/426 [00:03<00:01, 88.44it/s] Loading weights:  73%|███████▎  | 310/426 [00:04<00:01, 93.53it/s]Loading weights:  75%|███████▌  | 321/426 [00:04<00:01, 94.69it/s]Loading weights:  78%|███████▊  | 332/426 [00:04<00:01, 89.21it/s]Loading weights:  81%|████████  | 344/426 [00:04<00:00, 94.48it/s]Loading weights:  84%|████████▍ | 358/426 [00:04<00:00, 98.06it/s]Loading weights:  87%|████████▋ | 369/426 [00:04<00:00, 95.51it/s]Loading weights:  90%|████████▉ | 383/426 [00:04<00:00, 95.09it/s]Loading weights:  93%|█████████▎| 397/426 [00:04<00:00, 95.12it/s]Loading weights:  96%|█████████▋| 411/426 [00:05<00:00, 100.14it/s]Loading weights:  99%|█████████▉| 422/426 [00:05<00:00, 96.05it/s] Loading weights: 100%|██████████| 426/426 [00:05<00:00, 81.56it/s]
+/usr/local/lib/python3.13/dist-packages/transformers/modeling_utils.py:3195: FutureWarning: `gradient_checkpointing_enable` is deprecated and will be removed in v6. Use `activation_checkpointing_enable` instead.
+  warnings.warn(
+/usr/local/lib/python3.13/dist-packages/transformers/modeling_utils.py:3303: FutureWarning: `is_gradient_checkpointing` is deprecated and will be removed in v6. Use `is_activation_checkpointing` instead.
+  warnings.warn(
+{"loader": "AutoModelForCausalLM", "trainable_params": 18939904, "targets": "safe", "gpu_mb_after_load": [8094], "device_map": []}
+{"resumed_from": "/kaggle/working/e1/r4s0-adapter/adapter-ckpt.pt", "step": 300, "epoch": 2}
+[transformers] `use_cache=True` is incompatible with gradient checkpointing. Setting `use_cache=False`.
+[transformers] `causal_conv1d_fn` is falling back to its reference PyTorch implementation because `causal_conv1d` is not installed. This is correct but much slower; install `causal_conv1d` for the optimized kernel.
+{"step": 301, "of": 454, "loss": 0.0341, "lr": 3.3700440528634356e-05, "grad_norm": 0.3407, "scale": 1024.0, "seconds": 65.1, "gpu_mb": 10860, "rss_mb": 2516, "host_free_mb": 25488}
+{"step": 302, "of": 454, "loss": 0.0733, "lr": 3.348017621145375e-05, "grad_norm": 0.5426, "scale": 1024.0, "seconds": 149.7, "gpu_mb": 11980, "rss_mb": 2659, "host_free_mb": 25223}
+{"step": 303, "of": 454, "loss": 0.0551, "lr": 3.325991189427313e-05, "grad_norm": 0.3504, "scale": 1024.0, "seconds": 217.0, "gpu_mb": 11980, "rss_mb": 2782, "host_free_mb": 24974}
+{"step": 304, "of": 454, "loss": 0.0651, "lr": 3.3039647577092515e-05, "grad_norm": 0.4657, "scale": 1024.0, "seconds": 326.9, "gpu_mb": 11980, "rss_mb": 2925, "host_free_mb": 24616}
+{"step": 305, "of": 454, "loss": 0.1257, "lr": 3.28193832599119e-05, "grad_norm": 0.5957, "scale": 1024.0, "seconds": 384.0, "gpu_mb": 11980, "rss_mb": 3068, "host_free_mb": 24337}
+{"step": 306, "of": 454, "loss": 0.0863, "lr": 3.259911894273128e-05, "grad_norm": 0.5301, "scale": 1024.0, "seconds": 436.7, "gpu_mb": 11980, "rss_mb": 3248, "host_free_mb": 24034}
+{"step": 307, "of": 454, "loss": 0.0844, "lr": 3.237885462555066e-05, "grad_norm": NaN, "scale": 512.0, "seconds": 503.7, "gpu_mb": 11980, "rss_mb": 3366, "host_free_mb": 23796}
+{"step": 308, "of": 454, "loss": 0.0482, "lr": 3.215859030837004e-05, "grad_norm": 0.3329, "scale": 512.0, "seconds": 578.7, "gpu_mb": 11980, "rss_mb": 3514, "host_free_mb": 23527}
+{"step": 309, "of": 454, "loss": 0.1052, "lr": 3.193832599118943e-05, "grad_norm": 0.5862, "scale": 512.0, "seconds": 641.0, "gpu_mb": 11980, "rss_mb": 3641, "host_free_mb": 23259}
+{"step": 310, "of": 454, "loss": 0.0804, "lr": 3.171806167400881e-05, "grad_norm": 0.4351, "scale": 512.0, "seconds": 702.0, "gpu_mb": 11980, "rss_mb": 3783, "host_free_mb": 23055}
+{"step": 311, "of": 454, "loss": 0.0565, "lr": 3.1497797356828194e-05, "grad_norm": 0.2839, "scale": 512.0, "seconds": 752.9, "gpu_mb": 11980, "rss_mb": 3888, "host_free_mb": 22857}
+{"step": 312, "of": 454, "loss": 0.0347, "lr": 3.1277533039647576e-05, "grad_norm": 0.3577, "scale": 512.0, "seconds": 855.3, "gpu_mb": 11980, "rss_mb": 4000, "host_free_mb": 22567}
+{"step": 313, "of": 454, "loss": 0.0602, "lr": 3.105726872246696e-05, "grad_norm": 0.3446, "scale": 512.0, "seconds": 905.1, "gpu_mb": 11980, "rss_mb": 4120, "host_free_mb": 22382}
+{"step": 314, "of": 454, "loss": 0.1004, "lr": 3.083700440528634e-05, "grad_norm": 0.4602, "scale": 512.0, "seconds": 966.6, "gpu_mb": 11980, "rss_mb": 4245, "host_free_mb": 22157}
+{"step": 315, "of": 454, "loss": 0.0322, "lr": 3.0616740088105735e-05, "grad_norm": 0.3293, "scale": 512.0, "seconds": 1021.1, "gpu_mb": 11980, "rss_mb": 4357, "host_free_mb": 21994}
+{"step": 316, "of": 454, "loss": 0.0603, "lr": 3.0396475770925114e-05, "grad_norm": 0.4361, "scale": 512.0, "seconds": 1086.2, "gpu_mb": 11980, "rss_mb": 4502, "host_free_mb": 21763}
+{"step": 317, "of": 454, "loss": 0.0622, "lr": 3.0176211453744495e-05, "grad_norm": 0.4195, "scale": 512.0, "seconds": 1157.3, "gpu_mb": 11980, "rss_mb": 4625, "host_free_mb": 21491}
+{"step": 318, "of": 454, "loss": 0.0212, "lr": 2.9955947136563877e-05, "grad_norm": 0.2118, "scale": 512.0, "seconds": 1245.4, "gpu_mb": 11980, "rss_mb": 4743, "host_free_mb": 21236}
+{"step": 319, "of": 454, "loss": 0.0498, "lr": 2.973568281938326e-05, "grad_norm": 0.4045, "scale": 512.0, "seconds": 1321.7, "gpu_mb": 11980, "rss_mb": 4873, "host_free_mb": 20999}
+{"step": 320, "of": 454, "loss": 0.0516, "lr": 2.951541850220264e-05, "grad_norm": 0.373, "scale": 512.0, "seconds": 1374.7, "gpu_mb": 11980, "rss_mb": 4994, "host_free_mb": 20747}
+{"step": 321, "of": 454, "loss": 0.0512, "lr": 2.9295154185022022e-05, "grad_norm": 0.4023, "scale": 512.0, "seconds": 1427.5, "gpu_mb": 11980, "rss_mb": 5080, "host_free_mb": 20550}
+{"step": 322, "of": 454, "loss": 0.0507, "lr": 2.9074889867841414e-05, "grad_norm": 0.3875, "scale": 512.0, "seconds": 1490.1, "gpu_mb": 11980, "rss_mb": 5195, "host_free_mb": 20348}
+{"step": 323, "of": 454, "loss": 0.0685, "lr": 2.8854625550660796e-05, "grad_norm": 0.5134, "scale": 512.0, "seconds": 1549.4, "gpu_mb": 11980, "rss_mb": 5332, "host_free_mb": 20121}
+{"step": 324, "of": 454, "loss": 0.1089, "lr": 2.8634361233480178e-05, "grad_norm": 0.4905, "scale": 512.0, "seconds": 1643.6, "gpu_mb": 11980, "rss_mb": 5493, "host_free_mb": 19792}
+{"step": 325, "of": 454, "loss": 0.0602, "lr": 2.841409691629956e-05, "grad_norm": 0.4818, "scale": 512.0, "seconds": 1703.1, "gpu_mb": 11980, "rss_mb": 5599, "host_free_mb": 19617}
+{"step": 326, "of": 454, "loss": 0.0643, "lr": 2.819383259911894e-05, "grad_norm": 0.4608, "scale": 512.0, "seconds": 1779.3, "gpu_mb": 11980, "rss_mb": 5700, "host_free_mb": 19419}
+{"step": 327, "of": 454, "loss": 0.0556, "lr": 2.7973568281938323e-05, "grad_norm": 0.3685, "scale": 512.0, "seconds": 1845.7, "gpu_mb": 11980, "rss_mb": 5789, "host_free_mb": 19232}
+{"step": 328, "of": 454, "loss": 0.103, "lr": 2.7753303964757715e-05, "grad_norm": 0.586, "scale": 512.0, "seconds": 1929.7, "gpu_mb": 11980, "rss_mb": 5903, "host_free_mb": 18954}
+{"step": 329, "of": 454, "loss": 0.0696, "lr": 2.7533039647577097e-05, "grad_norm": 0.3917, "scale": 512.0, "seconds": 1986.6, "gpu_mb": 11980, "rss_mb": 6019, "host_free_mb": 18777}
+{"step": 330, "of": 454, "loss": 0.0337, "lr": 2.731277533039648e-05, "grad_norm": 0.3091, "scale": 512.0, "seconds": 2069.4, "gpu_mb": 11980, "rss_mb": 6175, "host_free_mb": 18563}
+{"step": 331, "of": 454, "loss": 0.1085, "lr": 2.709251101321586e-05, "grad_norm": 0.5393, "scale": 512.0, "seconds": 2144.4, "gpu_mb": 11980, "rss_mb": 6334, "host_free_mb": 18247}
+{"step": 332, "of": 454, "loss": 0.0454, "lr": 2.6872246696035242e-05, "grad_norm": 0.3861, "scale": 512.0, "seconds": 2219.9, "gpu_mb": 11980, "rss_mb": 6512, "host_free_mb": 17971}
+{"step": 333, "of": 454, "loss": 0.0677, "lr": 2.6651982378854624e-05, "grad_norm": 0.3853, "scale": 512.0, "seconds": 2293.8, "gpu_mb": 11980, "rss_mb": 6625, "host_free_mb": 17696}
+{"step": 334, "of": 454, "loss": 0.0474, "lr": 2.6431718061674006e-05, "grad_norm": 0.3969, "scale": 512.0, "seconds": 2366.5, "gpu_mb": 11980, "rss_mb": 6691, "host_free_mb": 17560}
+{"step": 335, "of": 454, "loss": 0.0354, "lr": 2.6211453744493398e-05, "grad_norm": 0.3715, "scale": 512.0, "seconds": 2466.7, "gpu_mb": 11980, "rss_mb": 6802, "host_free_mb": 17242}
+{"step": 336, "of": 454, "loss": 0.0627, "lr": 2.599118942731278e-05, "grad_norm": 0.4656, "scale": 512.0, "seconds": 2549.6, "gpu_mb": 11980, "rss_mb": 6922, "host_free_mb": 16920}
+{"step": 337, "of": 454, "loss": 0.0863, "lr": 2.577092511013216e-05, "grad_norm": 0.4151, "scale": 512.0, "seconds": 2629.9, "gpu_mb": 11980, "rss_mb": 7030, "host_free_mb": 16701}
+{"step": 338, "of": 454, "loss": 0.099, "lr": 2.5550660792951543e-05, "grad_norm": 0.486, "scale": 512.0, "seconds": 2681.5, "gpu_mb": 11980, "rss_mb": 7133, "host_free_mb": 16538}
+{"step": 339, "of": 454, "loss": 0.0369, "lr": 2.5330396475770922e-05, "grad_norm": 0.2715, "scale": 512.0, "seconds": 2733.5, "gpu_mb": 11980, "rss_mb": 7259, "host_free_mb": 16356}
+{"step": 340, "of": 454, "loss": 0.0885, "lr": 2.5110132158590304e-05, "grad_norm": 0.5047, "scale": 512.0, "seconds": 2803.8, "gpu_mb": 11980, "rss_mb": 7367, "host_free_mb": 16109}
+{"step": 341, "of": 454, "loss": 0.1052, "lr": 2.48898678414097e-05, "grad_norm": 0.5455, "scale": 512.0, "seconds": 2849.4, "gpu_mb": 11980, "rss_mb": 7407, "host_free_mb": 15986}
+{"step": 342, "of": 454, "loss": 0.0497, "lr": 2.466960352422908e-05, "grad_norm": 0.3475, "scale": 512.0, "seconds": 2901.9, "gpu_mb": 11980, "rss_mb": 7449, "host_free_mb": 15849}
+{"step": 343, "of": 454, "loss": 0.0485, "lr": 2.444933920704846e-05, "grad_norm": 0.3333, "scale": 512.0, "seconds": 2958.1, "gpu_mb": 11980, "rss_mb": 7555, "host_free_mb": 15643}
+{"step": 344, "of": 454, "loss": 0.0262, "lr": 2.422907488986784e-05, "grad_norm": 0.2427, "scale": 512.0, "seconds": 3008.6, "gpu_mb": 11980, "rss_mb": 7624, "host_free_mb": 15511}
+{"step": 345, "of": 454, "loss": 0.1287, "lr": 2.4008810572687223e-05, "grad_norm": 0.6652, "scale": 512.0, "seconds": 3067.8, "gpu_mb": 11980, "rss_mb": 7695, "host_free_mb": 15385}
+{"step": 346, "of": 454, "loss": 0.0866, "lr": 2.3788546255506604e-05, "grad_norm": 0.5368, "scale": 512.0, "seconds": 3150.6, "gpu_mb": 11980, "rss_mb": 7801, "host_free_mb": 15150}
+{"step": 347, "of": 454, "loss": 0.0664, "lr": 2.3568281938325996e-05, "grad_norm": 0.5109, "scale": 512.0, "seconds": 3243.4, "gpu_mb": 11980, "rss_mb": 7906, "host_free_mb": 14915}
+{"step": 348, "of": 454, "loss": 0.0835, "lr": 2.3348017621145378e-05, "grad_norm": 0.4273, "scale": 512.0, "seconds": 3298.9, "gpu_mb": 11980, "rss_mb": 8013, "host_free_mb": 14769}
+{"step": 349, "of": 454, "loss": 0.054, "lr": 2.312775330396476e-05, "grad_norm": 0.3593, "scale": 512.0, "seconds": 3382.9, "gpu_mb": 11980, "rss_mb": 8095, "host_free_mb": 14572}
+{"step": 350, "of": 454, "loss": 0.0537, "lr": 2.2907488986784142e-05, "grad_norm": 0.3889, "scale": 512.0, "seconds": 3478.1, "gpu_mb": 11980, "rss_mb": 8238, "host_free_mb": 14271}
+{"step": 351, "of": 454, "loss": 0.0445, "lr": 2.2687224669603524e-05, "grad_norm": 0.3531, "scale": 512.0, "seconds": 3560.9, "gpu_mb": 11981, "rss_mb": 8340, "host_free_mb": 14017}
+{"step": 352, "of": 454, "loss": 0.0743, "lr": 2.2466960352422905e-05, "grad_norm": 0.422, "scale": 512.0, "seconds": 3634.5, "gpu_mb": 11981, "rss_mb": 8451, "host_free_mb": 13821}
+{"step": 353, "of": 454, "loss": 0.0679, "lr": 2.2246696035242287e-05, "grad_norm": 0.3511, "scale": 512.0, "seconds": 3677.1, "gpu_mb": 11981, "rss_mb": 8510, "host_free_mb": 13688}
+{"step": 354, "of": 454, "loss": 0.0658, "lr": 2.202643171806168e-05, "grad_norm": 0.392, "scale": 512.0, "seconds": 3740.0, "gpu_mb": 11981, "rss_mb": 8592, "host_free_mb": 13551}
+{"step": 355, "of": 454, "loss": 0.0574, "lr": 2.180616740088106e-05, "grad_norm": 0.3924, "scale": 512.0, "seconds": 3822.3, "gpu_mb": 11981, "rss_mb": 8709, "host_free_mb": 13325}
+{"step": 356, "of": 454, "loss": 0.1171, "lr": 2.1585903083700443e-05, "grad_norm": 0.3969, "scale": 512.0, "seconds": 3875.5, "gpu_mb": 11981, "rss_mb": 8767, "host_free_mb": 13220}
+{"step": 357, "of": 454, "loss": 0.0214, "lr": 2.1365638766519824e-05, "grad_norm": 0.1884, "scale": 512.0, "seconds": 3932.0, "gpu_mb": 11981, "rss_mb": 8833, "host_free_mb": 13073}
+{"step": 358, "of": 454, "loss": 0.0703, "lr": 2.1145374449339206e-05, "grad_norm": 0.4497, "scale": 512.0, "seconds": 4004.6, "gpu_mb": 11981, "rss_mb": 8919, "host_free_mb": 12886}
+{"step": 359, "of": 454, "loss": 0.0813, "lr": 2.0925110132158588e-05, "grad_norm": 0.4781, "scale": 512.0, "seconds": 4068.8, "gpu_mb": 11981, "rss_mb": 8990, "host_free_mb": 12714}
+{"step": 360, "of": 454, "loss": 0.0736, "lr": 2.070484581497798e-05, "grad_norm": 0.4356, "scale": 512.0, "seconds": 4135.4, "gpu_mb": 11981, "rss_mb": 9047, "host_free_mb": 12544}
+{"step": 361, "of": 454, "loss": 0.0508, "lr": 2.0484581497797362e-05, "grad_norm": 0.4137, "scale": 512.0, "seconds": 4229.8, "gpu_mb": 11981, "rss_mb": 9150, "host_free_mb": 12397}
+{"step": 362, "of": 454, "loss": 0.0669, "lr": 2.0264317180616743e-05, "grad_norm": 0.4835, "scale": 512.0, "seconds": 4292.5, "gpu_mb": 11981, "rss_mb": 9265, "host_free_mb": 12244}
+{"step": 363, "of": 454, "loss": 0.0646, "lr": 2.0044052863436125e-05, "grad_norm": 0.3862, "scale": 512.0, "seconds": 4366.8, "gpu_mb": 11981, "rss_mb": 9386, "host_free_mb": 12109}
+{"step": 364, "of": 454, "loss": 0.1076, "lr": 1.9823788546255507e-05, "grad_norm": 0.6928, "scale": 512.0, "seconds": 4429.0, "gpu_mb": 11981, "rss_mb": 9476, "host_free_mb": 11945}
+{"step": 365, "of": 454, "loss": 0.0788, "lr": 1.960352422907489e-05, "grad_norm": 0.4099, "scale": 512.0, "seconds": 4480.6, "gpu_mb": 11981, "rss_mb": 9584, "host_free_mb": 11758}
+{"step": 366, "of": 454, "loss": 0.1185, "lr": 1.938325991189427e-05, "grad_norm": 0.7047, "scale": 512.0, "seconds": 4527.6, "gpu_mb": 11981, "rss_mb": 9625, "host_free_mb": 11667}
+{"step": 367, "of": 454, "loss": 0.0583, "lr": 1.9162995594713663e-05, "grad_norm": 0.3688, "scale": 512.0, "seconds": 4611.2, "gpu_mb": 12029, "rss_mb": 9770, "host_free_mb": 11439}
+{"step": 368, "of": 454, "loss": 0.1061, "lr": 1.8942731277533044e-05, "grad_norm": 0.6134, "scale": 512.0, "seconds": 4675.8, "gpu_mb": 12029, "rss_mb": 9895, "host_free_mb": 11268}
+{"step": 369, "of": 454, "loss": 0.0714, "lr": 1.8722466960352426e-05, "grad_norm": 0.4711, "scale": 512.0, "seconds": 4741.2, "gpu_mb": 12029, "rss_mb": 9990, "host_free_mb": 11054}
+{"step": 370, "of": 454, "loss": 0.054, "lr": 1.8502202643171808e-05, "grad_norm": 0.3584, "scale": 512.0, "seconds": 4823.7, "gpu_mb": 12029, "rss_mb": 10105, "host_free_mb": 10903}
+{"step": 371, "of": 454, "loss": 0.0709, "lr": 1.828193832599119e-05, "grad_norm": 0.4712, "scale": 512.0, "seconds": 4902.3, "gpu_mb": 12029, "rss_mb": 10174, "host_free_mb": 10756}
+{"step": 372, "of": 454, "loss": 0.0804, "lr": 1.8061674008810568e-05, "grad_norm": 0.4148, "scale": 512.0, "seconds": 4949.7, "gpu_mb": 12029, "rss_mb": 10246, "host_free_mb": 10654}
+{"step": 373, "of": 454, "loss": 0.0611, "lr": 1.7841409691629963e-05, "grad_norm": 0.3857, "scale": 512.0, "seconds": 5026.3, "gpu_mb": 12029, "rss_mb": 10336, "host_free_mb": 10489}
+{"step": 374, "of": 454, "loss": 0.0808, "lr": 1.7621145374449345e-05, "grad_norm": 0.4216, "scale": 512.0, "seconds": 5105.6, "gpu_mb": 12029, "rss_mb": 10395, "host_free_mb": 10369}
+{"step": 375, "of": 454, "loss": 0.0562, "lr": 1.7400881057268724e-05, "grad_norm": 0.4139, "scale": 512.0, "seconds": 5163.6, "gpu_mb": 12029, "rss_mb": 10460, "host_free_mb": 10232}
+{"step": 376, "of": 454, "loss": 0.0285, "lr": 1.7180616740088105e-05, "grad_norm": 0.232, "scale": 512.0, "seconds": 5224.3, "gpu_mb": 12029, "rss_mb": 10629, "host_free_mb": 10010}
+{"step": 377, "of": 454, "loss": 0.1131, "lr": 1.6960352422907487e-05, "grad_norm": 0.5725, "scale": 512.0, "seconds": 5274.6, "gpu_mb": 12029, "rss_mb": 10685, "host_free_mb": 9905}
+{"step": 378, "of": 454, "loss": 0.028, "lr": 1.674008810572687e-05, "grad_norm": 0.2813, "scale": 512.0, "seconds": 5333.4, "gpu_mb": 12029, "rss_mb": 10781, "host_free_mb": 9782}
+{"step": 379, "of": 454, "loss": 0.089, "lr": 1.651982378854625e-05, "grad_norm": 0.4295, "scale": 512.0, "seconds": 5385.9, "gpu_mb": 12029, "rss_mb": 10828, "host_free_mb": 9677}
+{"step": 380, "of": 454, "loss": 0.0647, "lr": 1.6299559471365643e-05, "grad_norm": 0.3701, "scale": 512.0, "seconds": 5441.3, "gpu_mb": 12029, "rss_mb": 10883, "host_free_mb": 9548}
+{"step": 381, "of": 454, "loss": 0.0972, "lr": 1.6079295154185025e-05, "grad_norm": 0.5368, "scale": 512.0, "seconds": 5491.5, "gpu_mb": 12029, "rss_mb": 10925, "host_free_mb": 9469}
+{"step": 382, "of": 454, "loss": 0.077, "lr": 1.5859030837004406e-05, "grad_norm": 0.6006, "scale": 512.0, "seconds": 5596.9, "gpu_mb": 12029, "rss_mb": 11007, "host_free_mb": 9265}
+{"step": 383, "of": 454, "loss": 0.0538, "lr": 1.5638766519823788e-05, "grad_norm": 0.4516, "scale": 512.0, "seconds": 5666.2, "gpu_mb": 12029, "rss_mb": 11087, "host_free_mb": 9106}
+{"step": 384, "of": 454, "loss": 0.0974, "lr": 1.541850220264317e-05, "grad_norm": 0.5965, "scale": 512.0, "seconds": 5738.0, "gpu_mb": 12029, "rss_mb": 11169, "host_free_mb": 8926}
+{"step": 385, "of": 454, "loss": 0.087, "lr": 1.5198237885462552e-05, "grad_norm": 0.6195, "scale": 512.0, "seconds": 5801.0, "gpu_mb": 12029, "rss_mb": 11223, "host_free_mb": 8826}
+{"step": 386, "of": 454, "loss": 0.0744, "lr": 1.4977973568281944e-05, "grad_norm": 0.4842, "scale": 512.0, "seconds": 5863.4, "gpu_mb": 12029, "rss_mb": 11255, "host_free_mb": 8697}
+{"step": 387, "of": 454, "loss": 0.0584, "lr": 1.4757709251101325e-05, "grad_norm": 0.4041, "scale": 512.0, "seconds": 5915.6, "gpu_mb": 12029, "rss_mb": 11288, "host_free_mb": 8600}
+{"step": 388, "of": 454, "loss": 0.0291, "lr": 1.4537444933920707e-05, "grad_norm": 0.3414, "scale": 512.0, "seconds": 5982.0, "gpu_mb": 12029, "rss_mb": 11377, "host_free_mb": 8458}
+{"step": 389, "of": 454, "loss": 0.0462, "lr": 1.4317180616740089e-05, "grad_norm": 0.3814, "scale": 512.0, "seconds": 6049.0, "gpu_mb": 12029, "rss_mb": 11441, "host_free_mb": 8307}
+{"step": 390, "of": 454, "loss": 0.064, "lr": 1.409691629955947e-05, "grad_norm": 0.4382, "scale": 512.0, "seconds": 6119.0, "gpu_mb": 12029, "rss_mb": 11484, "host_free_mb": 8210}
+{"step": 391, "of": 454, "loss": 0.0327, "lr": 1.3876651982378853e-05, "grad_norm": 0.3031, "scale": 512.0, "seconds": 6175.0, "gpu_mb": 12029, "rss_mb": 11527, "host_free_mb": 8120}
+{"step": 392, "of": 454, "loss": 0.0812, "lr": 1.3656387665198234e-05, "grad_norm": 0.5024, "scale": 512.0, "seconds": 6238.4, "gpu_mb": 12029, "rss_mb": 11591, "host_free_mb": 8014}
+{"step": 393, "of": 454, "loss": 0.0541, "lr": 1.3436123348017626e-05, "grad_norm": 0.3154, "scale": 512.0, "seconds": 6328.3, "gpu_mb": 12029, "rss_mb": 11573, "host_free_mb": 19452}
+{"step": 394, "of": 454, "loss": 0.0467, "lr": 1.3215859030837008e-05, "grad_norm": 0.4038, "scale": 512.0, "seconds": 6384.3, "gpu_mb": 12029, "rss_mb": 11627, "host_free_mb": 17531}
+{"step": 395, "of": 454, "loss": 0.0623, "lr": 1.299559471365639e-05, "grad_norm": 0.4807, "scale": 512.0, "seconds": 6493.4, "gpu_mb": 12029, "rss_mb": 11738, "host_free_mb": 17162}
+{"step": 396, "of": 454, "loss": 0.0795, "lr": 1.2775330396475772e-05, "grad_norm": 0.4378, "scale": 512.0, "seconds": 6583.6, "gpu_mb": 12029, "rss_mb": 11797, "host_free_mb": 16875}
+{"step": 397, "of": 454, "loss": 0.0557, "lr": 1.2555066079295152e-05, "grad_norm": 0.3816, "scale": 512.0, "seconds": 6632.3, "gpu_mb": 12029, "rss_mb": 11836, "host_free_mb": 16681}
+{"step": 398, "of": 454, "loss": 0.0857, "lr": 1.2334801762114534e-05, "grad_norm": 0.4994, "scale": 512.0, "seconds": 6699.9, "gpu_mb": 12029, "rss_mb": 11891, "host_free_mb": 16456}
+{"step": 399, "of": 454, "loss": 0.0564, "lr": 1.2114537444933927e-05, "grad_norm": 0.3869, "scale": 512.0, "seconds": 6789.4, "gpu_mb": 12029, "rss_mb": 11958, "host_free_mb": 16225}
+{"step": 400, "of": 454, "loss": 0.065, "lr": 1.1894273127753309e-05, "grad_norm": 0.5653, "scale": 512.0, "seconds": 6861.5, "gpu_mb": 12029, "rss_mb": 12026, "host_free_mb": 15976}
+{"paused_at": 400, "restart": "resume from checkpoint"}
+{"examples": 1815, "skipped_too_long": 0, "max_len": 7658, "sample_target": "<tool_call>\n<function=skill_search>\n<parameter=query>\nparse_duration duration text seconds\n</parameter>\n<parameter=limit>\n5\n</parameter>\n</function>\n</tool_call><|im_end|>\n"}
+Loading weights:   0%|          | 0/426 [00:00<?, ?it/s]Loading weights:   0%|          | 1/426 [00:01<13:52,  1.96s/it]Loading weights:  28%|██▊       | 118/426 [00:02<00:03, 78.25it/s]Loading weights:  40%|███▉      | 170/426 [00:02<00:03, 81.27it/s]Loading weights:  48%|████▊     | 203/426 [00:03<00:02, 84.54it/s]Loading weights:  53%|█████▎    | 227/426 [00:03<00:02, 86.47it/s]Loading weights:  58%|█████▊    | 246/426 [00:03<00:02, 89.72it/s]Loading weights:  62%|██████▏   | 262/426 [00:03<00:01, 86.12it/s]Loading weights:  65%|██████▍   | 275/426 [00:03<00:01, 88.80it/s]Loading weights:  68%|██████▊   | 288/426 [00:03<00:01, 93.28it/s]Loading weights:  71%|███████   | 302/426 [00:04<00:01, 100.80it/s]Loading weights:  74%|███████▍  | 315/426 [00:04<00:01, 80.73it/s] Loading weights:  77%|███████▋  | 330/426 [00:04<00:01, 83.77it/s]Loading weights:  81%|████████  | 344/426 [00:04<00:00, 91.25it/s]Loading weights:  84%|████████▍ | 358/426 [00:04<00:00, 90.33it/s]Loading weights:  86%|████████▋ | 368/426 [00:04<00:00, 77.33it/s]Loading weights:  90%|████████▉ | 383/426 [00:05<00:00, 87.71it/s]Loading weights:  93%|█████████▎| 397/426 [00:05<00:00, 88.33it/s]Loading weights:  96%|█████████▋| 411/426 [00:05<00:00, 91.00it/s]Loading weights:  99%|█████████▉| 421/426 [00:05<00:00, 89.65it/s]Loading weights: 100%|██████████| 426/426 [00:05<00:00, 77.76it/s]
+/usr/local/lib/python3.13/dist-packages/transformers/modeling_utils.py:3195: FutureWarning: `gradient_checkpointing_enable` is deprecated and will be removed in v6. Use `activation_checkpointing_enable` instead.
+  warnings.warn(
+/usr/local/lib/python3.13/dist-packages/transformers/modeling_utils.py:3303: FutureWarning: `is_gradient_checkpointing` is deprecated and will be removed in v6. Use `is_activation_checkpointing` instead.
+  warnings.warn(
+{"loader": "AutoModelForCausalLM", "trainable_params": 18939904, "targets": "safe", "gpu_mb_after_load": [8094], "device_map": []}
+{"resumed_from": "/kaggle/working/e1/r4s0-adapter/adapter-ckpt.pt", "step": 400, "epoch": 2}
+[transformers] `use_cache=True` is incompatible with gradient checkpointing. Setting `use_cache=False`.
+[transformers] `causal_conv1d_fn` is falling back to its reference PyTorch implementation because `causal_conv1d` is not installed. This is correct but much slower; install `causal_conv1d` for the optimized kernel.
+{"step": 401, "of": 454, "loss": 0.0327, "lr": 1.1674008810572689e-05, "grad_norm": 0.3126, "scale": 512.0, "seconds": 56.8, "gpu_mb": 10340, "rss_mb": 2521, "host_free_mb": 25389}
+{"step": 402, "of": 454, "loss": 0.0195, "lr": 1.1453744493392071e-05, "grad_norm": 0.2148, "scale": 512.0, "seconds": 140.2, "gpu_mb": 11171, "rss_mb": 2650, "host_free_mb": 25033}
+{"step": 403, "of": 454, "loss": 0.0832, "lr": 1.1233480176211453e-05, "grad_norm": 0.5066, "scale": 512.0, "seconds": 220.5, "gpu_mb": 11171, "rss_mb": 2767, "host_free_mb": 24707}
+{"step": 404, "of": 454, "loss": 0.0552, "lr": 1.1013215859030834e-05, "grad_norm": 0.37, "scale": 512.0, "seconds": 272.9, "gpu_mb": 11171, "rss_mb": 2893, "host_free_mb": 24483}
+{"step": 405, "of": 454, "loss": 0.0813, "lr": 1.0792951541850216e-05, "grad_norm": 0.3594, "scale": 512.0, "seconds": 340.6, "gpu_mb": 11171, "rss_mb": 3025, "host_free_mb": 24202}
+{"step": 406, "of": 454, "loss": 0.0614, "lr": 1.0572687224669608e-05, "grad_norm": 0.3429, "scale": 512.0, "seconds": 415.0, "gpu_mb": 11193, "rss_mb": 3141, "host_free_mb": 23903}
+{"step": 407, "of": 454, "loss": 0.0098, "lr": 1.035242290748899e-05, "grad_norm": 0.178, "scale": 512.0, "seconds": 474.0, "gpu_mb": 11193, "rss_mb": 3281, "host_free_mb": 23590}
+{"step": 408, "of": 454, "loss": 0.1272, "lr": 1.0132158590308372e-05, "grad_norm": 0.6535, "scale": 512.0, "seconds": 528.5, "gpu_mb": 11193, "rss_mb": 3428, "host_free_mb": 23342}
+{"step": 409, "of": 454, "loss": 0.0283, "lr": 9.911894273127754e-06, "grad_norm": 0.2389, "scale": 512.0, "seconds": 587.6, "gpu_mb": 11193, "rss_mb": 3555, "host_free_mb": 23094}
+{"step": 410, "of": 454, "loss": 0.061, "lr": 9.691629955947135e-06, "grad_norm": 0.3175, "scale": 512.0, "seconds": 635.6, "gpu_mb": 11193, "rss_mb": 3699, "host_free_mb": 22815}
+{"step": 411, "of": 454, "loss": 0.0362, "lr": 9.471365638766515e-06, "grad_norm": 0.332, "scale": 512.0, "seconds": 726.2, "gpu_mb": 11193, "rss_mb": 3809, "host_free_mb": 22513}
+{"step": 412, "of": 454, "loss": 0.1028, "lr": 9.251101321585909e-06, "grad_norm": 0.5252, "scale": 512.0, "seconds": 783.8, "gpu_mb": 11193, "rss_mb": 3904, "host_free_mb": 22307}
+{"step": 413, "of": 454, "loss": 0.0718, "lr": 9.03083700440529e-06, "grad_norm": 0.4588, "scale": 512.0, "seconds": 868.0, "gpu_mb": 11769, "rss_mb": 4021, "host_free_mb": 21986}
+{"step": 414, "of": 454, "loss": 0.0775, "lr": 8.810572687224673e-06, "grad_norm": 0.3875, "scale": 512.0, "seconds": 947.1, "gpu_mb": 11984, "rss_mb": 4183, "host_free_mb": 21730}
+{"step": 415, "of": 454, "loss": 0.0379, "lr": 8.590308370044053e-06, "grad_norm": 0.3168, "scale": 512.0, "seconds": 1031.7, "gpu_mb": 11984, "rss_mb": 4367, "host_free_mb": 21428}
+{"step": 416, "of": 454, "loss": 0.0699, "lr": 8.370044052863435e-06, "grad_norm": 0.6087, "scale": 512.0, "seconds": 1097.8, "gpu_mb": 11984, "rss_mb": 4480, "host_free_mb": 21228}
+{"step": 417, "of": 454, "loss": 0.0414, "lr": 8.149779735682816e-06, "grad_norm": 0.2752, "scale": 512.0, "seconds": 1175.1, "gpu_mb": 11984, "rss_mb": 4592, "host_free_mb": 20936}
+{"step": 418, "of": 454, "loss": 0.0385, "lr": 7.929515418502198e-06, "grad_norm": 0.2643, "scale": 512.0, "seconds": 1226.3, "gpu_mb": 11984, "rss_mb": 4677, "host_free_mb": 20780}
+{"step": 419, "of": 454, "loss": 0.0483, "lr": 7.70925110132159e-06, "grad_norm": 0.331, "scale": 512.0, "seconds": 1312.2, "gpu_mb": 11984, "rss_mb": 4809, "host_free_mb": 20470}
+{"step": 420, "of": 454, "loss": 0.0468, "lr": 7.488986784140972e-06, "grad_norm": 0.2356, "scale": 512.0, "seconds": 1388.6, "gpu_mb": 11984, "rss_mb": 4887, "host_free_mb": 20287}
+{"step": 421, "of": 454, "loss": 0.0719, "lr": 7.268722466960354e-06, "grad_norm": 0.4716, "scale": 512.0, "seconds": 1451.7, "gpu_mb": 11984, "rss_mb": 5053, "host_free_mb": 20023}
+{"step": 422, "of": 454, "loss": 0.0594, "lr": 7.048458149779735e-06, "grad_norm": 0.3792, "scale": 512.0, "seconds": 1528.6, "gpu_mb": 11984, "rss_mb": 5190, "host_free_mb": 19737}
+{"step": 423, "of": 454, "loss": 0.0257, "lr": 6.828193832599117e-06, "grad_norm": 0.2075, "scale": 512.0, "seconds": 1583.3, "gpu_mb": 11984, "rss_mb": 5354, "host_free_mb": 19488}
+{"step": 424, "of": 454, "loss": 0.0929, "lr": 6.607929515418498e-06, "grad_norm": 0.5848, "scale": 512.0, "seconds": 1649.2, "gpu_mb": 11984, "rss_mb": 5494, "host_free_mb": 19234}
+{"step": 425, "of": 454, "loss": 0.0681, "lr": 6.387665198237891e-06, "grad_norm": 0.3611, "scale": 512.0, "seconds": 1700.1, "gpu_mb": 11984, "rss_mb": 5636, "host_free_mb": 18990}
+{"step": 426, "of": 454, "loss": 0.0336, "lr": 6.167400881057273e-06, "grad_norm": 0.2179, "scale": 512.0, "seconds": 1768.1, "gpu_mb": 11984, "rss_mb": 5741, "host_free_mb": 18720}
+{"step": 427, "of": 454, "loss": 0.062, "lr": 5.9471365638766545e-06, "grad_norm": 0.421, "scale": 512.0, "seconds": 1844.9, "gpu_mb": 11984, "rss_mb": 5845, "host_free_mb": 18392}
+{"step": 428, "of": 454, "loss": 0.0695, "lr": 5.7268722466960354e-06, "grad_norm": 0.3752, "scale": 512.0, "seconds": 1922.0, "gpu_mb": 11984, "rss_mb": 5962, "host_free_mb": 18149}
+{"step": 429, "of": 454, "loss": 0.0677, "lr": 5.506607929515417e-06, "grad_norm": 0.4295, "scale": 512.0, "seconds": 1986.2, "gpu_mb": 11984, "rss_mb": 6087, "host_free_mb": 17922}
+{"step": 430, "of": 454, "loss": 0.0383, "lr": 5.286343612334799e-06, "grad_norm": 0.4816, "scale": 512.0, "seconds": 2077.2, "gpu_mb": 11984, "rss_mb": 6228, "host_free_mb": 17630}
+{"step": 431, "of": 454, "loss": 0.022, "lr": 5.06607929515418e-06, "grad_norm": 0.229, "scale": 512.0, "seconds": 2148.5, "gpu_mb": 11984, "rss_mb": 6356, "host_free_mb": 17410}
+{"step": 432, "of": 454, "loss": 0.077, "lr": 4.845814977973573e-06, "grad_norm": 0.386, "scale": 512.0, "seconds": 2226.5, "gpu_mb": 11984, "rss_mb": 6468, "host_free_mb": 17186}
+{"step": 433, "of": 454, "loss": 0.0749, "lr": 4.6255506607929545e-06, "grad_norm": 0.4518, "scale": 512.0, "seconds": 2291.4, "gpu_mb": 11984, "rss_mb": 6577, "host_free_mb": 16919}
+{"step": 434, "of": 454, "loss": 0.0643, "lr": 4.405286343612336e-06, "grad_norm": 0.3818, "scale": 512.0, "seconds": 2342.6, "gpu_mb": 11984, "rss_mb": 6703, "host_free_mb": 16717}
+{"step": 435, "of": 454, "loss": 0.016, "lr": 4.185022026431717e-06, "grad_norm": 0.134, "scale": 512.0, "seconds": 2398.3, "gpu_mb": 11984, "rss_mb": 6826, "host_free_mb": 16492}
+{"step": 436, "of": 454, "loss": 0.1205, "lr": 3.964757709251099e-06, "grad_norm": 0.5355, "scale": 512.0, "seconds": 2463.5, "gpu_mb": 11984, "rss_mb": 6990, "host_free_mb": 16187}
+{"step": 437, "of": 454, "loss": 0.0453, "lr": 3.7444933920704804e-06, "grad_norm": 0.4257, "scale": 512.0, "seconds": 2531.3, "gpu_mb": 11984, "rss_mb": 7088, "host_free_mb": 16022}
+{"step": 438, "of": 454, "loss": 0.0657, "lr": 3.524229074889873e-06, "grad_norm": 0.3658, "scale": 512.0, "seconds": 2586.0, "gpu_mb": 11984, "rss_mb": 7188, "host_free_mb": 15798}
+{"step": 439, "of": 454, "loss": 0.0518, "lr": 3.3039647577092546e-06, "grad_norm": 0.4352, "scale": 512.0, "seconds": 2657.2, "gpu_mb": 11984, "rss_mb": 7270, "host_free_mb": 15594}
+{"step": 440, "of": 454, "loss": 0.0745, "lr": 3.0837004405286364e-06, "grad_norm": 0.434, "scale": 512.0, "seconds": 2726.3, "gpu_mb": 11984, "rss_mb": 7380, "host_free_mb": 15410}
+{"step": 441, "of": 454, "loss": 0.1004, "lr": 2.8634361233480177e-06, "grad_norm": 0.5527, "scale": 512.0, "seconds": 2825.3, "gpu_mb": 11984, "rss_mb": 7507, "host_free_mb": 15160}
+{"step": 442, "of": 454, "loss": 0.0387, "lr": 2.6431718061673995e-06, "grad_norm": 0.3021, "scale": 512.0, "seconds": 2909.4, "gpu_mb": 11984, "rss_mb": 7626, "host_free_mb": 14888}
+{"step": 443, "of": 454, "loss": 0.0439, "lr": 2.422907488986781e-06, "grad_norm": 0.476, "scale": 512.0, "seconds": 2968.2, "gpu_mb": 11984, "rss_mb": 7776, "host_free_mb": 14615}
+{"step": 444, "of": 454, "loss": 0.0329, "lr": 2.2026431718061622e-06, "grad_norm": 0.2196, "scale": 512.0, "seconds": 3041.6, "gpu_mb": 11984, "rss_mb": 7850, "host_free_mb": 14438}
+{"step": 445, "of": 454, "loss": 0.0828, "lr": 1.982378854625555e-06, "grad_norm": 0.5739, "scale": 512.0, "seconds": 3095.0, "gpu_mb": 11984, "rss_mb": 7883, "host_free_mb": 14316}
+{"step": 446, "of": 454, "loss": 0.0373, "lr": 1.7621145374449366e-06, "grad_norm": 0.3451, "scale": 512.0, "seconds": 3165.5, "gpu_mb": 11984, "rss_mb": 8002, "host_free_mb": 14118}
+{"step": 447, "of": 454, "loss": 0.0572, "lr": 1.5418502202643182e-06, "grad_norm": 0.3442, "scale": 512.0, "seconds": 3228.6, "gpu_mb": 11984, "rss_mb": 8126, "host_free_mb": 13872}
+{"step": 448, "of": 454, "loss": 0.0613, "lr": 1.3215859030836998e-06, "grad_norm": 0.4486, "scale": 512.0, "seconds": 3361.0, "gpu_mb": 11991, "rss_mb": 8313, "host_free_mb": 13432}
+{"step": 449, "of": 454, "loss": 0.0418, "lr": 1.1013215859030811e-06, "grad_norm": 0.3151, "scale": 512.0, "seconds": 3416.6, "gpu_mb": 11991, "rss_mb": 8400, "host_free_mb": 13327}
+{"step": 450, "of": 454, "loss": 0.06, "lr": 8.810572687224628e-07, "grad_norm": 0.4403, "scale": 512.0, "seconds": 3480.2, "gpu_mb": 11991, "rss_mb": 8489, "host_free_mb": 13091}
+{"step": 451, "of": 454, "loss": 0.0571, "lr": 6.607929515418554e-07, "grad_norm": 0.3018, "scale": 512.0, "seconds": 3537.0, "gpu_mb": 11991, "rss_mb": 8575, "host_free_mb": 12943}
+{"step": 452, "of": 454, "loss": 0.0863, "lr": 4.405286343612369e-07, "grad_norm": 0.4784, "scale": 512.0, "seconds": 3662.7, "gpu_mb": 12019, "rss_mb": 8657, "host_free_mb": 12682}
+{"step": 453, "of": 454, "loss": 0.0694, "lr": 2.2026431718061845e-07, "grad_norm": 0.4729, "scale": 512.0, "seconds": 3713.3, "gpu_mb": 12019, "rss_mb": 8779, "host_free_mb": 12498}
+{"step": 454, "of": 454, "loss": 0.1201, "lr": 0.0, "grad_norm": 0.4773, "scale": 512.0, "seconds": 4730.4, "gpu_mb": 12019, "rss_mb": 9981, "host_free_mb": 10158}
+{"saved": "/kaggle/working/e1/r4s0-adapter/adapter", "lora_b_max_abs": 0.01680956594645977}
