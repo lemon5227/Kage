@@ -22,7 +22,8 @@ prebuilt = join('/content/lb.a*', '/content/lb.tgz')                  # the Kagg
 print('llama-bin', prebuilt, gpu)
 if prebuilt:
     tarfile.open('/content/lb.tgz').extractall('/content/input', filter='data')
-extra = '' if gpu == 'T4' else 'KAGE_CUDA_ARCHS=80 KAGE_MAX_PARALLEL=6 '   # A100: compile here, more servers at once
+ARCH = {'T4': '75', 'A100': '80', 'L4': '89', 'G4': '120', 'H100': '90'}
+extra = '' if prebuilt else f'KAGE_CUDA_ARCHS={ARCH.get(gpu, "80")} KAGE_MAX_PARALLEL=6 '   # compile here for this GPU
 b = join('/content/bakout.a*', '/content/bak.tgz')
 if b:                                                                  # stream_run resumes per task
     os.makedirs('/content/work', exist_ok=True)
