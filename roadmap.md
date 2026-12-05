@@ -60,7 +60,7 @@ S1 ✅；R4-0…R4-3 ✅（见 [R4 卡](docs/plans/cards/R4.md)）。
 | 3 | R4 收尾：README / insights / 两轮持续学习曲线进论文支撑包 | 每个数可由脚本重算 |
 | 4 | **S3** 适配器进应用、日常入口 | 见上 |
 
-**等用户决定（不擅自做）**：①D6 演示成片确认；②`dev` 合并 `main`；③论文 v0.9 正文与投稿；④是否装 Colab MCP 本地代理（评测主通道仍用 `colab` CLI）；⑤CLAUDE.md 的 Python 路径改为 miniconda。评测 11-08 起放 Colab，12-04 起有付费 GPU（A100/L4），Kaggle 只做训练。
+**等用户决定（不擅自做）**：①D6 演示成片确认；②`dev` 合并 `main`；③论文 v0.9 正文与投稿；④Colab MCP 本地代理 12-05 已装（用户同意；评测主通道仍用 `colab` CLI）；⑤CLAUDE.md 的 Python 路径改为 miniconda。评测 11-08 起放 Colab，12-04 起有付费 GPU（A100/L4），Kaggle 只做训练。
 
 10-15 至 11-12 的阶段计划、领取表和原始说明已移到 [存档](docs/plans/roadmap-archive-2026-11-15.md)。
 
