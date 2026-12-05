@@ -9,6 +9,7 @@
 # EVAL_GPU="A100 L4" (default T4) tries those GPUs in order; off T4 the server is compiled on the VM for that GPU (the
 # Kaggle build is sm_75 only) and six evaluations run at once (12-04: A100 'Service Unavailable', L4 assigned). EVAL_MODE=quick runs the quick gate (one run per adapter, no general check); a later full run in the same work dir
 # resumes from it (run 1 is reused).
+# Every colab call has an outer timeout: on 12-04 one 'colab exec' hung for 30 min and another for ~6 h.
 set -u
 W=$1; A=$2; shift 2; NAMES="$*"; S=${COLAB_SESSION:-kage-ev}; GPUS=${EVAL_GPU:-T4}; G=${GPUS%% *}; H=$(cd "$(dirname "$0")" && pwd)
 LLAMA_BIN=${LLAMA_BIN:-/Users/wenbo/Kage/artifacts/r3f-ckpt/v47/llama-bin}
@@ -21,13 +22,13 @@ if [ ! -f "$W/up/lb.done" ]; then
   done
   rm -f "$W/lb.tgz"; touch "$W/up/lb.done"
 fi
-ex() { colab exec -s $S -f "$1" --timeout "${2:-60}" 2>&1 | grep -v -i 'token\|new version\|colab update\|update_check'; }
-up() { for f in "$@"; do for t in 1 2 3; do colab upload -s $S "$f" "/content/$(basename "$f")" >/dev/null 2>&1 && break; [ $t = 3 ] && return 1; done; done; }
+ex() { timeout $(( ${2:-60} + 120 )) colab exec -s $S -f "$1" --timeout "${2:-60}" 2>&1 | grep -v -i 'token\|new version\|colab update\|update_check'; }
+up() { for f in "$@"; do for t in 1 2 3; do timeout 600 colab upload -s $S "$f" "/content/$(basename "$f")" >/dev/null 2>&1 && break; [ $t = 3 ] && return 1; done; done; }
 fetch() {  # $1 bak|res: pack on the VM, download the parts, check the sha, then replace $W/$1
   echo "$1" > "$W/pack.txt"; up "$W/pack.txt" || return 1
   out=$(ex "$H/pack.py" 600); sha=$(echo "$out" | sed -n 's/^SHA //p'); [ -n "$sha" ] || return 1
   rm -rf "$W/$1.new"; mkdir -p "$W/$1.new"
-  for p in $(echo "$out" | sed -n 's/^PART //p'); do colab download -s $S "$p" "$W/$1.new/$(basename "$p")" >/dev/null 2>&1 || return 1; done
+  for p in $(echo "$out" | sed -n 's/^PART //p'); do timeout 600 colab download -s $S "$p" "$W/$1.new/$(basename "$p")" >/dev/null 2>&1 || return 1; done
   [ "$(cat "$W/$1.new"/* | shasum -a 256 | cut -d' ' -f1)" = "$sha" ] || return 1
   rm -rf "$W/$1"; mv "$W/$1.new" "$W/$1"; echo "$(date '+%m-%d %H:%M') fetched $1 $(du -sh "$W/$1" | cut -f1)"
 }
