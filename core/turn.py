@@ -12,6 +12,7 @@ from dataclasses import dataclass, field, replace
 import logging
 import re
 import time
+from typing import Callable
 
 from core import intent as intents
 from core import quick_commands
@@ -34,6 +35,7 @@ class Turn:
     emotion: str = 'neutral'
     history: list[dict] = field(default_factory=list)
     intent: intents.Intent | None = None
+    on_text: Callable[[str], None] | None = None      # gets a talked answer piece by piece while it is written
 
 
 @dataclass

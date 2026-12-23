@@ -1,4 +1,3 @@
-import asyncio
 import edge_tts
 import pygame
 import os
@@ -58,8 +57,9 @@ class KageMouth:
     
     async def generate_speech_file(self, text, emotion="neutral"):
         """Generates audio file and returns the path. Does NOT play it."""
-        if not text: return None
-        
+        if not speakable(text):
+            return None
+        temp_path = None
         try:
             communicate = edge_tts.Communicate(speakable(text), self.voice, rate=EMOTION_RATE.get(emotion, BASE_RATE))
             with tempfile.NamedTemporaryFile(suffix=".mp3", delete=False) as tmp:
@@ -68,42 +68,44 @@ class KageMouth:
             self.temp_audio_file = temp_path
             await communicate.save(temp_path)
             return temp_path
-            
-        except Exception as e:
+        except BaseException as e:                       # also a cancelled one: its file must not stay behind
+            if temp_path:
+                self.discard(temp_path)
+            if not isinstance(e, Exception):
+                raise
             print(f"Error generating audio: {e}")
             return None
 
-    def play_audio_file(self, file_path):
-        """Play a generated audio file until completion or interruption."""
+    def play_audio_file(self, file_path, stopped=lambda: False):
+        """Play a generated file to its end, or until stop_playback() or `stopped` says so. The file is deleted."""
         if not file_path or not os.path.exists(file_path):
             return False
-
+        self._stop_event.clear()
         try:
-            self._stop_event.clear()
             pygame.mixer.music.load(file_path)
             pygame.mixer.music.play()
-
             while pygame.mixer.music.get_busy():
-                if self._stop_event.is_set():
+                if stopped() or self._stop_event.wait(0.03):
                     pygame.mixer.music.stop()
-                    break
-                pygame.time.Clock().tick(10)
-            
-            return not self._stop_event.is_set()
-        except Exception as e:
+                    return False
+            return True
+        except pygame.error as e:
             print(f"Error playing audio: {e}")
             return False
         finally:
             try:
                 pygame.mixer.music.unload()
-            except Exception:
+            except pygame.error:
                 pass
-            try:
-                if os.path.exists(file_path):
-                    os.remove(file_path)
-                self._active_temp_files.discard(file_path)
-            except OSError:
-                pass
+            self.discard(file_path)
+
+    def discard(self, file_path):
+        """Delete a sentence that was played or will not be."""
+        self._active_temp_files.discard(file_path)
+        try:
+            os.remove(file_path)
+        except OSError:
+            pass
 
     @staticmethod
     def chime():
@@ -130,9 +132,3 @@ class KageMouth:
         except Exception:
             pass
         return False
-    
-    # Legacy wrapper
-    def speak(self, text, emotion="neutral"):
-        path = asyncio.run(self.generate_speech_file(text, emotion))
-        if path:
-            self.play_audio_file(path)

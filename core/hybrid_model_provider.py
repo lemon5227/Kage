@@ -109,6 +109,7 @@ class HybridModelProvider(ModelProvider):
         tools: Optional[list[dict]] = None,
         max_tokens: int = 200,
         temperature: float = 0.7,
+        on_text=None,
     ) -> ModelResponse:
         # Pre-route: if the user signalled high-complexity intent and we have
         # a cloud provider, skip local entirely.
@@ -120,6 +121,7 @@ class HybridModelProvider(ModelProvider):
 
         local_resp = self._local.generate(
             messages, tools=tools, max_tokens=max_tokens, temperature=temperature,
+            **({'on_text': on_text} if on_text else {}),
         )
 
         # Happy path: local succeeded.

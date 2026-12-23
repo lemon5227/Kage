@@ -321,6 +321,7 @@ def test_one_request_is_said_remembered_and_logged_once(monkeypatch, tmp_path):
     from core.session_state import SessionState
     from core.turn import Reply
     server = object.__new__(KageServer)
+    server._text_only_mode = True
     said, sent, noted, logged = [], [], [], []
     server.session, server.assistant, server._active_turn_id = SessionState(), object(), 't1'
     server.facts = SimpleNamespace(note=lambda a, b: noted.append((a, b)))

@@ -105,6 +105,25 @@ class ModelResponse:
     usage: dict[str, int] = field(default_factory=dict)
 
 
+def _read_stream(resp, on_text) -> dict[str, Any]:
+    """Server-sent events -> the same body a plain request returns."""
+    text, usage, finish = [], None, None
+    for line in resp:
+        if not line.startswith(b"data:") or line[5:].strip() == b"[DONE]":
+            continue
+        event = json.loads(line[5:])
+        if event.get("error"):
+            raise RuntimeError(str(event["error"])[:300])
+        usage = event.get("usage") or usage
+        for choice in event.get("choices") or []:
+            finish = choice.get("finish_reason") or finish
+            piece = _coerce_message_text((choice.get("delta") or {}).get("content"))
+            if piece:
+                text.append(piece)
+                on_text(piece)
+    return {"choices": [{"message": {"content": "".join(text)}, "finish_reason": finish}], "usage": usage or {}}
+
+
 class ModelProvider:
     """统一的 LLM 调用接口（基类）"""
 
@@ -149,12 +168,16 @@ class OpenAICompatibleProvider(ModelProvider):
         tools: Optional[list[dict]] = None,
         max_tokens: int = 200,
         temperature: float = 0.7,
+        on_text=None,
     ) -> ModelResponse:
+        """`on_text` gets each piece of the answer as it is written (answers without tools only)."""
         import urllib.request
         import urllib.error
 
         url = f"{self.base_url}/chat/completions"
         payload = self._request_payload(messages,tools,max_tokens,temperature)
+        if on_text is not None and not tools:
+            payload |= {"stream": True, "stream_options": {"include_usage": True}}
 
         headers = {
             "Content-Type": "application/json",
@@ -167,7 +190,7 @@ class OpenAICompatibleProvider(ModelProvider):
             data = self._serialize_request(payload)
             req = urllib.request.Request(url, data=data, headers=headers, method="POST")
             with urllib.request.urlopen(req, timeout=self.timeout_sec) as resp:
-                body = json.loads(resp.read().decode("utf-8"))
+                body = _read_stream(resp, on_text) if payload.get("stream") else json.loads(resp.read().decode("utf-8"))
 
             log(
                 "model",

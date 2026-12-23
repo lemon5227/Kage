@@ -193,6 +193,7 @@ class AnthropicProvider(ModelProvider):
         tools: Optional[list[dict]] = None,
         max_tokens: int = 200,
         temperature: float = 0.7,
+        on_text=None,                    # not streamed: the whole answer is said when it is complete
     ) -> ModelResponse:
         import urllib.error
         import urllib.request

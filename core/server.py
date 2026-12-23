@@ -24,7 +24,7 @@ from core.dialog_state_machine import DialogStateMachine
 from core.job_store import InMemoryJobStore
 from core.local_model_runtime import LocalModelRuntime
 from core.model_broker import ModelBroker
-from core.speech_engine import mouth_speak as _mouth_speak_engine
+from core.speech_engine import Speech, mouth_speak as _mouth_speak_engine
 from core.trace import log
 from core.turn import Turn, handle_turn
 
@@ -739,6 +739,7 @@ class KageServer:
         self._main_loop_task: asyncio.Task | None = None
         self._ui_state = "IDLE"
         self._speech_revision = 0
+        self.talking = False                 # from the first sentence being synthesized to the last one played
         # Live2D animation config (extracted to independent module)
         self.avatar_animation = AvatarAnimation()
         self._last_motion_time = 0.0  # kept for backward compat during transition
@@ -1317,7 +1318,8 @@ class KageServer:
         """One request: decide and act (core.turn), then say, remember and log it, once."""
         started = time.monotonic()
         await self.send_state("THINKING")
-        reply = await handle_turn(Turn(text, id=str(self._active_turn_id or f"turn-{uuid4().hex[:8]}"), emotion=emotion,
+        speech = None if self._text_only_mode or self.mouth is None else Speech(self, emotion)
+        reply = await handle_turn(Turn(text, on_text=speech.feed if speech else None, id=str(self._active_turn_id or f"turn-{uuid4().hex[:8]}"), emotion=emotion,
                                        history=self.session.get_history() or []), self.assistant)
         self.session.pending_action = reply.pending
         if reply.background:
@@ -1327,7 +1329,7 @@ class KageServer:
             await self.send_message("turn_review", {"turn_id": reply.review["id"],
                                                     "auto_check": reply.review.get("auto_check", {})})
         spoken = time.monotonic()
-        await self.mouth_speak(reply.text, emotion)
+        await (speech.finish(reply.text) if speech else self.mouth_speak(reply.text, emotion))
         self._finish_turn(text, reply, elapsed_ms=int((spoken - started) * 1000))
 
     def _finish_turn(self, text: str, reply, *, elapsed_ms: int) -> None:
@@ -1381,7 +1383,7 @@ async def websocket_endpoint(websocket: WebSocket):
             try:
                 msg = json.loads(raw)
                 if msg.get("type") == "text_input" and msg.get("text", "").strip():
-                    if kage_server.audio_orchestrator.should_interrupt_for_text_input(getattr(kage_server, "_ui_state", "")):
+                    if kage_server.audio_orchestrator.should_interrupt_for_text_input(getattr(kage_server, "_ui_state", "")) or kage_server.talking:
                         try:
                             await kage_server.interrupt_speech(reason="text_input")
                         except Exception:
