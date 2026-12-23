@@ -6,7 +6,7 @@
 
 | 入口 | 走向 | 与主线关系 |
 |---|---|---|
-| `main.py`（85）→ `core/server.py`（2137） | 桌面陪伴产品：FastAPI + WebSocket，语音/Live2D/heartbeat/后台任务 | 交互外壳；W3-4 交互消息层接这里 |
+| `main.py` → `core/server.py`（约 1100）→ `core/turn.py`（一次请求的全过程）→ `core/skills/`、`core/agentic_loop.py` | 桌面陪伴产品：FastAPI + WebSocket，语音/Live2D/heartbeat/后台任务 | 交互外壳；W3-4 交互消息层接这里 |
 | `scripts/experiments/stream_run.py`（185） | 实验：学生 4B（llama-server）+ DeepSeek 教师，跑 A0/A4/A5 学习流 | **主线** |
 | `scripts/kage_evolve.py`（440） | EvoLab CLI：E1 技能搜索 `search`、smoke 等 | 被 T09 调度器以子进程调用 |
 | `scripts/kage_recover.py`（222） | G1 持久恢复单入口 | 历史 G1；保留作回归 |
@@ -15,7 +15,7 @@
 
 `core/agentic_loop.py`（1708）是产品和实验共用的多步工具循环。
 
-- 调用方：`core/server.py`、`core/realtime_lane.py`、`core/realtime_handlers.py`、`core/pending_handlers.py`；实验经 `core/evolution/agent_provider.KageChainProvider`。
+- 调用方：`core/skills/task.py`；实验经 `core/evolution/agent_provider.KageChainProvider`。
 - 依赖：`prompt_builder.PromptBuilder`（路由分类 + 工具呈现）、`tool_executor.ToolExecutor`（解析、安全分级、审计）、`tool_registry.ToolRegistry`、`model_provider`。
 - 类属性是实验旋钮：`MAX_STEPS`、`TOOL_MAX_TOKENS`（产品默认 300；`stream.chain_runner` 设 1024）。
 - 恢复钩子（10-14 新增上下文和 `request_help`）：每次结束时调用候选的 `core/evolvable/recovery.py` 策略。
@@ -99,7 +99,7 @@ W3-4 交互消息层应直接复用这些，不另建队列。
 ## 8. 10/29 后精简候选（现在不做）
 
 1. 从 `agentic_loop.py` 拆出陪伴产品逻辑（天气、info/command 兜底、远程技能安装、autosave）到产品层策略对象，循环只保留通用执行与恢复钩子。
-2. `core/server.py`（2137 行）按领域拆分：WebSocket 会话、语音、主动交互、后台任务。
+2. `core/server.py`（约 1100 行，2026-12-23 从 2583 行拆出 `turn.py`、`skills/`、`config.py`、`routes/models.py`）还可再分：WebSocket 会话、主动交互、后台任务。
 3. 归档历史实验脚本：`native_*`（W0-10 先做）、`browser_*` 中已结题的诊断脚本；`task_suite.RecordedLocalProvider` 移到 `core/evolution/`。
 4. 路由三处重复（`route_classifier.py`、`router.py`、`intent_router.py`）合并。
 5. `docs/` 根目录 40+ 历史日志/优化轮次文件移入 `docs/archive/`（与 T22 合并）。
