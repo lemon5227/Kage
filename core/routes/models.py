@@ -290,7 +290,7 @@ async def activate_model(payload: dict):
 
     if not base_url:
         st = srv._local_runtime.status()
-        if not st.get("running"):
+        if not st.get("running") and st.get("status") != "sleeping":
             return {"error": "base_url not provided and llama-server not running"}
         base_url = f"http://{st.get('host') or '127.0.0.1'}:{st.get('port') or 18080}/v1"
 

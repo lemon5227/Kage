@@ -14,6 +14,7 @@ from typing import Any
 from core.background_lane import BackgroundLane
 from core.background_worker import BackgroundWorker
 from core.computer_use.task_worker import ROOT, _model_config, task_catalog
+from core.local_model_runtime import wake_local_model
 
 
 class BrowserTaskService:
@@ -105,6 +106,7 @@ class BrowserTaskService:
                                   'workflow_digest': digest, 'config': config,
                                   'model_name': profiles['primary'].provider.model_name,
                                   'teacher_model_name': profiles['teacher'].provider.model_name if profiles['teacher'] else None}
+        await asyncio.to_thread(wake_local_model, profiles['primary'].provider.base_url)    # the worker is another process
         self._worker.ensure_started()
         return self.get(run_id)
 

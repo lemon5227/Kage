@@ -38,9 +38,9 @@ class Launcher:
 
     def state(self) -> dict:
         state = dict(self._state)
-        if state['status'] == 'idle' and self._runtime_state().get('status') == 'ready' and self._llama.is_running():
+        if state['status'] == 'idle' and self._runtime_state().get('status') == 'ready' and self._model_up():
             state['status'] = 'ready'
-        if state['status'] == 'ready' and self._local() and not self._llama.is_running():
+        if state['status'] == 'ready' and self._local() and not self._model_up():
             state.update(status='error', error='对话模型停了。点启动重新打开。')
         if state['status'] in ('idle', 'error'):
             state['missing'] = [{'name': name, 'size': size} for name, size, _ in self._missing()]
@@ -181,6 +181,9 @@ class Launcher:
         if not (self.user_dir / 'speech' / speech['folder']).is_dir():
             out.append(('语音识别', speech['size'], self._get_speech))
         return out
+
+    def _model_up(self) -> bool:
+        return self._llama.is_running() or self._llama.asleep       # asleep: unloaded while unused, back in a second
 
     def _local(self) -> bool:
         return 'local' in self._load_config()['model'].get('broker', {}).values()

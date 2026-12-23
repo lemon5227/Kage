@@ -657,6 +657,9 @@ class KageServer:
         self.agentic_loop, self.prompt_builder = self.assistant.loop, self.assistant.loop.prompt
         self.agentic_loop.model = RecordingProvider(self.agentic_loop.model, self.trajectories)
         self.facts = FactQueue(self.memory, memory_profile)
+        from core.intent import LOCAL_PROMPT
+        _local_runtime.prompts.register(0, "intent", lambda: ([{"role": "system", "content": LOCAL_PROMPT}], []))
+        _local_runtime.prompts.register(1, "tasks", self.prompt_builder.prefix)
 
         # --- Idle-time self-evolution (opt-in via evolution.auto) ---
         from core.evolution.scheduler import EvolutionScheduler
@@ -811,6 +814,8 @@ class KageServer:
         if getattr(self, "_learning", None) is None:
             self._learning = asyncio.create_task(self._learn_when_idle())
             self._weather = asyncio.create_task(self._keep_weather_ready())
+            self._resting = asyncio.create_task(self._rest_when_unused())
+            self._waking = asyncio.create_task(asyncio.to_thread(_local_runtime.wake))      # read the fixed prompts now
         if self._main_loop_task is not None and not self._main_loop_task.done():
             return
         self._main_loop_task = asyncio.create_task(self.run_loop())
@@ -825,6 +830,15 @@ class KageServer:
                     await asyncio.to_thread(self.facts.drain, self.background_model_provider)
             except Exception:
                 logger.warning("Learning from conversations failed", exc_info=True)
+
+    async def _rest_when_unused(self) -> None:
+        """Give the model's memory back while nobody talks to her. Hearing her name or a typed word brings it back."""
+        while True:
+            await asyncio.sleep(60)
+            try:
+                await asyncio.to_thread(_local_runtime.sleep_if_unused)
+            except Exception:
+                logger.warning("Unloading the model failed", exc_info=True)
 
     async def _keep_weather_ready(self) -> None:
         """Local weather, fetched before it is asked for while the user is around."""
@@ -1259,6 +1273,7 @@ class KageServer:
 
                             # Answer with a look and a short sound, not a sentence: the request is often already being
                             # said ("Hey Kage, 今天天气怎么样") and speaking now would talk over it.
+                            self._waking = asyncio.create_task(asyncio.to_thread(_local_runtime.wake))
                             await self.send_state("LISTENING")
                             await self.send_message("expression", {"name": "f02", "duration": 1.5})  # surprised
                             await asyncio.to_thread(self.mouth.chime)

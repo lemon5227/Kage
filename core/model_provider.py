@@ -13,10 +13,10 @@ import time
 from dataclasses import dataclass, field
 from typing import Any, Optional
 
+from core.local_model_runtime import wake_local_model
 from core.trace import log
 
 logger = logging.getLogger(__name__)
-
 
 
 class ModelCallLimitExceeded(RuntimeError):
@@ -162,6 +162,7 @@ class OpenAICompatibleProvider(ModelProvider):
         }
 
         try:
+            wake_local_model(self.base_url)
             t0 = time.monotonic()
             data = self._serialize_request(payload)
             req = urllib.request.Request(url, data=data, headers=headers, method="POST")

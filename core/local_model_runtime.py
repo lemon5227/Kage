@@ -1,13 +1,30 @@
 from __future__ import annotations
 
+import json
+import logging
 import os
 import shutil
 import signal
 import subprocess
 import threading
 import time
+import urllib.request
 from dataclasses import dataclass
 from typing import Any, Callable
+
+from core.prompt_store import PromptStore
+
+logger = logging.getLogger(__name__)
+SLOTS = 2                    # 0: short prompts (routing, chat), 1: tasks
+PROMPT_CACHE_MB = 512        # llama-server keeps every prompt it has seen, by default up to 8 GB
+SLEEP_AFTER_MIN = 10
+_active: "LocalModelRuntime | None" = None
+
+
+def wake_local_model(url: str) -> None:
+    """Called before a request to `url`: starts the local model again if it was unloaded while nobody needed it."""
+    if _active is not None and str(url or "").startswith(_active.url):
+        _active.wake()
 
 
 ManagedModelGetter = Callable[[str], dict | None]
@@ -22,8 +39,8 @@ class RuntimeStartResult:
 class LocalModelRuntime:
     """Manage a local llama.cpp-compatible inference server process.
 
-    This runtime intentionally owns only process lifecycle and command
-    construction. API handlers remain responsible for HTTP semantics.
+    Process lifecycle and command construction. The process is stopped after ten quiet minutes and comes back in
+    about a second when something needs it, with its fixed prompts restored from disk (`prompts`).
     """
 
     def __init__(
@@ -44,8 +61,13 @@ class LocalModelRuntime:
         self._lock = threading.Lock()
         self._proc: subprocess.Popen | None = None
         self._log_handle = None
+        self._payload: dict[str, Any] | None = None        # how to start it again
+        self._wake_lock = threading.Lock()
+        self._warm = False
+        self._last_task, self._last_used = -1, self._clock()
+        self.prompts = PromptStore(os.path.join(self.user_dir, "cache", "prompts"))
         self._state: dict[str, Any] = {
-            "status": "stopped",  # stopped|starting|running|error
+            "status": "stopped",  # stopped|starting|running|sleeping|error
             "pid": None,
             "host": "127.0.0.1",
             "port": 18080,
@@ -81,6 +103,72 @@ class LocalModelRuntime:
             os.kill(pid, signal.SIGKILL)
         except ProcessLookupError:
             pass
+
+    @property
+    def url(self) -> str:
+        return f"http://{self._state['host']}:{self._state['port']}"
+
+    @property
+    def asleep(self) -> bool:
+        return self._state["status"] == "sleeping"
+
+    def wake(self, timeout: float = 30) -> bool:
+        """Make the model answer: start it if it is asleep, wait until it is loaded, restore the fixed prompts."""
+        if self._warm and self.is_running():
+            self._last_used = self._clock()
+            return True
+        with self._wake_lock:
+            if self._payload is None or not (self.is_running() or self.asleep):
+                return False                                       # never started, or stopped by the user
+            if self._warm and self.is_running():
+                return True
+            started = time.monotonic()
+            if not self.is_running() and not self.start(self._payload).ok:
+                return False
+            while not self._healthy():
+                if time.monotonic() - started > timeout or not self.is_running():
+                    return False
+                time.sleep(0.05)
+            self.prompts.warm(self.url, self._engine_key())
+            self._warm, self._last_used = True, self._clock()
+            logger.info("local model ready in %.2f s", time.monotonic() - started)
+            return True
+
+    def sleep_if_unused(self) -> bool:
+        """Unload the model when no program has asked it anything for a while. Checked against the server's own request
+        counter, so programs that talk to it directly count too."""
+        minutes = float((self._payload or {}).get("sleep_after_minutes", SLEEP_AFTER_MIN))
+        if minutes <= 0 or not self._warm or not self.is_running():
+            return False
+        try:
+            with urllib.request.urlopen(self.url + "/slots", timeout=3) as reply:
+                slots = json.load(reply)
+        except (OSError, ValueError):
+            return False
+        task = max((int(s.get("id_task") or 0) for s in slots), default=0)
+        if any(s.get("is_processing") for s in slots) or task != self._last_task:
+            self._last_task, self._last_used = task, self._clock()
+        if self._clock() - self._last_used < minutes * 60:
+            return False
+        with self._wake_lock, self._lock:
+            if self._clock() - self._last_used < minutes * 60:          # asked in the meantime
+                return False
+            self._stop_locked()
+            self._state["status"] = "sleeping"
+        logger.info("local model unloaded after %g quiet minutes", minutes)
+        return True
+
+    def _healthy(self) -> bool:
+        try:
+            with urllib.request.urlopen(self.url + "/health", timeout=1) as reply:
+                return reply.status == 200
+        except OSError:
+            return False
+
+    def _engine_key(self) -> str:
+        cmd = self._state["cmd"] or []
+        files = [os.path.realpath(p) for p in (cmd[0], cmd[2])] if len(cmd) > 2 else []
+        return json.dumps([cmd[3:], [(p, os.path.getsize(p), int(os.path.getmtime(p))) for p in files if os.path.exists(p)]])
 
     def is_running(self) -> bool:
         proc = self._proc
@@ -179,10 +267,17 @@ class LocalModelRuntime:
             cache_type_k,
             "--cache-type-v",
             cache_type_v,
+            "-np",
+            str(SLOTS),
+            "--cache-ram",
+            str(int(payload.get("prompt_cache_mb") or PROMPT_CACHE_MB)),
+            "--slot-save-path",
+            str(self.prompts.folder) + os.sep,
         ]
         return cmd
 
     def start(self, payload: dict[str, Any]) -> RuntimeStartResult:
+        global _active
         host = str(payload.get("host") or "127.0.0.1").strip() or "127.0.0.1"
         port = int(payload.get("port") or 18080)
         force_restart = bool(payload.get("force_restart") or False)
@@ -214,6 +309,7 @@ class LocalModelRuntime:
             self._stop_orphan()
 
             os.makedirs(os.path.dirname(self._pid_path), exist_ok=True)
+            os.makedirs(self.prompts.folder, mode=0o700, exist_ok=True)
             log_path = str(self._state.get("log_path") or os.path.join(self.user_dir, "llama-server.log"))
             cmd = self.build_command(llama_bin, str(model_path), payload)
 
@@ -249,6 +345,9 @@ class LocalModelRuntime:
                         "log_path": log_path,
                     }
                 )
+                self._payload = {**payload, "force_restart": False}
+                self._last_task, self._last_used = -1, self._clock()
+                _active = self
                 return RuntimeStartResult(True, dict(self._state))
             except Exception as exc:
                 self._state.update(
@@ -268,6 +367,7 @@ class LocalModelRuntime:
             return dict(self._state)
 
     def _stop_locked(self) -> None:
+        self._warm = False
         proc = self._proc
         if proc is None or proc.poll() is not None:
             self._proc = None
