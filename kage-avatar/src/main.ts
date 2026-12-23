@@ -1,6 +1,6 @@
 import './style.css';
 import { getCurrentWindow } from '@tauri-apps/api/window';
-import { AVATAR_STORAGE_KEY, chosenAvatar, type AvatarView } from './avatar';
+import { AVATAR_STORAGE_KEY, DEFAULT_AVATAR, chosenAvatar, type AvatarView } from './avatar';
 import { handleProactive, initNotices, showTurnReview } from './notices';
 
 const canvas = document.createElement('canvas');
@@ -52,12 +52,16 @@ function showFatalError(title: string, error: any) {
 }
 
 async function main() {
-  const name = chosenAvatar();
+  let name = chosenAvatar();
   addLog(`📦 加载角色: ${name}`);
   try {
     const avatar = name === 'haru'
       ? await (await import('./haru')).startHaru(canvas, addLog)
-      : await (await import('./puppet/window')).startPuppet(canvas, name);
+      : await (await import('./puppet/window')).startPuppet(canvas, name).catch(async (error) => {
+        if (name === DEFAULT_AVATAR) throw error;
+        name = DEFAULT_AVATAR;                       // a deleted character must not leave an empty window
+        return (await import('./puppet/window')).startPuppet(canvas, name);
+      });
     addLog('✅ 角色加载完成');
     setupWebSocket(avatar);
   } catch (e) {

@@ -569,6 +569,10 @@ from core.routes.browser_demonstrations import router as browser_demonstrations_
 app.include_router(browser_demonstrations_router)
 from core.routes.trajectories import router as trajectories_router
 app.include_router(trajectories_router)
+from core.routes.characters import router as characters_router
+app.include_router(characters_router)
+from core.routes.launch import router as launch_router
+app.include_router(launch_router)
 
 # Re-exports for backward compatibility
 from core.routes.system import (
@@ -648,12 +652,6 @@ class KageServer:
 
         logger.info("Loading memory...")
         self.memory = MemorySystem()
-        # Warm up vector model asynchronously to avoid blocking startup
-        def _warmup():
-            self.memory.warmup_model()
-        threading.Thread(target=_warmup, daemon=True, name="memory-warmup").start()
-        logger.info("Vector search model warming up in background...")
-
         # --- Session persistence ---
         logger.info("Loading session manager...")
         self.session_manager = SessionManager()
@@ -676,6 +674,13 @@ class KageServer:
 
             logger.info("Loading ASR models...")
             self.ears = KageEars(model_id="paraformer-zh")
+
+        # In the background, but only after the speech models: transformers switches torch to its "meta" device while it
+        # loads, for every thread, so loading both at once fails at random ("Cannot copy out of meta tensor").
+        def _warmup():
+            self.memory.warmup_model()
+        threading.Thread(target=_warmup, daemon=True, name="memory-warmup").start()
+        logger.info("Vector search model warming up in background...")
 
         # --- Tool Registry ---
         logger.info("Loading tool registry...")

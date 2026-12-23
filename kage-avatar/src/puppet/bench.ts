@@ -1,5 +1,6 @@
 // Motion bench: every character on the page gets the same motion. Open /puppet.html?characters=a,b
 // ?still stops the clock; then step(seconds) in the console draws exact, repeatable frames for a recording.
+import { rigUrl } from '../avatar';
 import { ACTIONS, Puppet, STATES } from './puppet';
 
 const query = new URLSearchParams(location.search);
@@ -17,7 +18,7 @@ function seeded(seed: number): () => number {
 const puppets = await Promise.all(names.map(async (name, i) => {
   const canvas = stage.appendChild(document.createElement('canvas'));
   const puppet = new Puppet(canvas, still ? seeded(7 + i) : Math.random);
-  await puppet.load(`/characters/${encodeURIComponent(name)}/rig.json`);
+  await puppet.load(rigUrl(name));
   return puppet;
 }));
 const draw = (dt: number) => {

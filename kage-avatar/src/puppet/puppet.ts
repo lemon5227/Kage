@@ -66,6 +66,12 @@ export class Puppet {
   // `random` is a parameter so that a recording can be repeated exactly.
   constructor(private canvas: HTMLCanvasElement, private random: () => number = Math.random) {
     this.renderer = new Live2DWebGL2Renderer(canvas);
+    // The system takes the canvas away when the GPU is short of memory, e.g. while the language model loads.
+    canvas.addEventListener('webglcontextlost', (event) => event.preventDefault()); // = please give it back
+    canvas.addEventListener('webglcontextrestored', () => {
+      this.renderer = new Live2DWebGL2Renderer(canvas);
+      if (this.model) this.renderer.syncModel(this.model);
+    });
   }
 
   async load(rigUrl: string): Promise<void> {
@@ -77,6 +83,7 @@ export class Puppet {
     // Not image.decode(): it never settles while the page is not painting (hidden window).
     await Promise.all(model.parts.map((part) => new Promise<void>((resolve, reject) => {
       const image = new Image();
+      image.crossOrigin = 'anonymous';
       image.onload = () => resolve();
       image.onerror = () => reject(new Error(`cannot load ${part.imageUrl}`));
       image.src = part.imageUrl;

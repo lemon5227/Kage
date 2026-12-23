@@ -10,6 +10,10 @@ export default defineConfig(async () => ({
   //
   // 1. prevent Vite from obscuring rust errors
   clearScreen: false,
+  build: {
+    // index = the character's window, stage = the character inside the console (public/launcher.html)
+    rollupOptions: { input: ["index.html", "stage.html"] },
+  },
   // 2. tauri expects a fixed port, fail if that port is not available
   server: {
     port: 1420,

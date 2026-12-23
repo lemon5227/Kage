@@ -1082,10 +1082,10 @@ export class Live2DWebGL2Renderer {
 
     const puffPx = cheekPuff * 13 * scale;
     const jawDropPx = mouthOpenY * 6.5 * scale;
-    const centerYawPx = ax * 10.2 * scale; // Center facial zone moves more than contour ("目と口ほど大きく")
-    const edgeYawPx = ax * 3.4 * scale;
-    const farCompressL = Math.max(0, -ax) * 5.2 * scale; // Viewer-left cheek compresses when looking left
-    const farCompressR = Math.max(0, ax) * 5.2 * scale; // Viewer-right cheek compresses when looking right
+    const centerYawPx = 0; // Kage: the turn is in transformHeadPoint, for every layer alike
+    const edgeYawPx = 0;
+    const farCompressL = 0;
+    const farCompressR = 0;
     const pitchLiftPx = -ay * 5.5 * scale;
 
     // Row 0 (forehead / crown): stays locked near top, gentle spherical tilt & diagonal twist
@@ -1207,20 +1207,30 @@ export class Live2DWebGL2Renderer {
     );
     const totalHeadRot = neckBodyRot + azRad * 0.78;
 
+    const yawRad = (p.angleX * Math.PI) / 180;
+    const headDepthPx = faceRxPx * 1.05;
+    const chinY = headPivotY - headCenterY;
+    const headBulge = (dx: number, dy: number): number => {
+      const across = 1 - Math.min(1, (dx / (faceRxPx * 1.65)) ** 2);
+      const down = dy < 0
+        ? 1 - 0.5 * Math.min(1, (dy / (faceRyPx * 1.3)) ** 2)
+        : 1 - smooth5(clamp((dy - chinY * 0.4) / (chinY * 1.6), 0, 1));
+      return across * across * down;
+    };
+
     // 2.5D Spherical Head Projection + Bilinear 4-Corner Synthesis (ax * ay coupling)
     const transformHeadPoint = (
       x: number,
       y: number,
       depthX: number,
-      depthY: number,
-      foreshorten = 0.055
+      depthY: number
     ): [number, number] => {
       const rawLx = x - headPivotX;
       const rawLy = y - headCenterY;
-      // Near-side expands slightly while far-side compresses on a true 3D sphere
-      const sideSign = rawLx * ax;
-      const asymScale = sideSign > 0 ? 1 - Math.abs(ax) * foreshorten * 1.45 : 1 - Math.abs(ax) * foreshorten * 0.55;
-      let lx = rawLx * asymScale + ax * 16.2 * scale * depthX;
+      // Kage: a real turn about the vertical axis. All head layers share one curved surface (highest in the middle of
+      // the face, 0 at the outline of the hair), so the far cheek narrows, the near one opens and no layer comes apart.
+      const bulge = headBulge(rawLx, rawLy);
+      let lx = rawLx * (1 - (1 - Math.cos(yawRad)) * bulge) + Math.sin(yawRad) * headDepthPx * bulge + ax * 16.2 * scale * depthX;
       let ly = y - headPivotY - ay * 11.6 * scale * depthY;
       // Spherical cheek curvature + diagonal 4-corner cross-coupling (UL / UR / DL / DR)
       const nx = clamp(rawLx / Math.max(80, faceRxPx * 1.25), -1.6, 1.6);
@@ -1593,7 +1603,7 @@ export class Live2DWebGL2Renderer {
         const [wx, wy] = evalBezier4x4(u, v, this.warpDx, this.warpDy);
         x += wx;
         y += wy;
-        [x, y] = transformHeadPoint(x, y, -0.45, -0.32, 0.04);
+        [x, y] = transformHeadPoint(x, y, 0.3, -0.32);
       } else if (role === 'twin_tail_l' || role === 'twin_tail_r') {
         const isL = role === 'twin_tail_l';
         const pivX = gpu.meta.pivot.x * W + adjOx;
@@ -1624,7 +1634,7 @@ export class Live2DWebGL2Renderer {
         const tailBlend = tailNorm * tailNorm * (3 - 2 * tailNorm);
         const tailDepthX = (flags.glueEnabled ? 0.40 : 0.12) * (1 - tailBlend) + -0.36 * tailBlend;
         const tailDepthY = (flags.glueEnabled ? 0.36 : 0.10) * (1 - tailBlend) + -0.22 * tailBlend;
-        [x, y] = transformHeadPoint(x, y, tailDepthX, tailDepthY, 0.048);
+        [x, y] = transformHeadPoint(x, y, tailDepthX, tailDepthY);
       } else if (role === 'ear_l' || role === 'ear_r') {
         const isL = role === 'ear_l'; // ear_l = viewer's RIGHT (+1), ear_r = viewer's LEFT (-1)
         const side = isL ? 1 : -1;
@@ -1644,7 +1654,7 @@ export class Live2DWebGL2Renderer {
         const outerDepthX = flags.glueEnabled ? (isNearEar ? 0.34 : 0.16) : -0.18;
         const earDepthX = outerDepthX + (0.42 - outerDepthX) * attachT;
         const earDepthY = 0.28 + 0.08 * attachT;
-        [x, y] = transformHeadPoint(x, y, earDepthX, earDepthY, 0.055);
+        [x, y] = transformHeadPoint(x, y, earDepthX, earDepthY);
       } else if (role === 'head_base') {
         const [wx, wy] = evalBezier4x4(u, v, this.warpDx, this.warpDy);
         x += wx;
@@ -1653,15 +1663,14 @@ export class Live2DWebGL2Renderer {
         const depthTaper = flags.glueEnabled
           ? 1 - Math.pow(Math.max(0, (v - 0.56) / 0.44), 1.45) * 0.68
           : 1;
-        [x, y] = transformHeadPoint(x, y, 0.42 * depthTaper, 0.36 * depthTaper, 0.055);
+        [x, y] = transformHeadPoint(x, y, 0.42 * depthTaper, 0.36 * depthTaper);
       } else if (role === 'nose') {
         // Highest positive foreground parallax for crisp 2.5D head turn
-        [x, y] = transformHeadPoint(x, y, 0.88, 0.78, 0.04);
+        [x, y] = transformHeadPoint(x, y, 0.88, 0.78);
       } else if (role === 'eye_l_sclera' || role === 'eye_r_sclera') {
         const isL = role === 'eye_l_sclera';
         const openVal = isL ? eyeLOpen : eyeROpen;
         const smileVal = isL ? eyeLSmile : eyeRSmile;
-        const cx = B.x + B.w * 0.5;
         // Anatomical eyelid close: upper lid sweeps down toward the STATIONARY lower lid (68% height)!
         const closeLineY = B.y + B.h * 0.68;
         const openScale = 0.04 + Math.max(0.02, openVal) * 0.96;
@@ -1670,9 +1679,7 @@ export class Live2DWebGL2Renderer {
           const arch = evalBezier1D(u, 0, 1, 1, 0);
           y -= smileVal * 4.5 * scale * arch * ((v - 0.5) / 0.5);
         }
-        const side = isL ? 1 : -1; // Far eye (ax * side > 0) foreshortens horizontally on 3D turn!
-        x = cx + (x - cx) * (1 - Math.max(0, ax * side) * 0.11);
-        [x, y] = transformHeadPoint(x, y, 0.72, 0.68, 0.05);
+        [x, y] = transformHeadPoint(x, y, 0.72, 0.68);
       } else if (role === 'eye_l_iris' || role === 'eye_r_iris') {
         const isL = role === 'eye_l_iris';
         const openVal = isL ? eyeLOpen : eyeROpen;
@@ -1691,9 +1698,7 @@ export class Live2DWebGL2Renderer {
           const blinkCy = B.y + B.h * 0.56;
           y = blinkCy + (y - blinkCy) * (0.08 + 0.92 * Math.min(1, openVal));
         }
-        const side = isL ? 1 : -1;
-        x = cx + (x - cx) * (1 - Math.max(0, ax * side) * 0.09);
-        [x, y] = transformHeadPoint(x, y, 0.74, 0.69, 0.05);
+        [x, y] = transformHeadPoint(x, y, 0.74, 0.69);
       } else if (role === 'eye_l_highlight_main' || role === 'eye_r_highlight_main') {
         const isL = role === 'eye_l_highlight_main';
         const openVal = isL ? eyeLOpen : eyeROpen;
@@ -1706,22 +1711,15 @@ export class Live2DWebGL2Renderer {
         const sx = (1 + (1 - Math.min(1, openVal)) * 0.18) * pulse;
         x = cx + (x - cx) * sx + gx;
         y = cy + (y - cy) * sy + gy;
-        const side = isL ? 1 : -1;
-        x = cx + (x - cx) * (1 - Math.max(0, ax * side) * 0.09);
-        [x, y] = transformHeadPoint(x, y, 0.76, 0.7, 0.05);
+        [x, y] = transformHeadPoint(x, y, 0.76, 0.7);
       } else if (role === 'eye_l_highlight_sub' || role === 'eye_r_highlight_sub') {
-        const isL = role === 'eye_l_highlight_sub';
-        const cx = B.x + B.w * 0.5;
         x += p.eyeBallX * Math.max(6.5, B.w * 0.18) - phys.eyeJellyX * 2.1 * scale;
         y += -p.eyeBallY * Math.max(4.8, B.h * 0.13) + phys.eyeJellyY * 2.5 * scale;
-        const side = isL ? 1 : -1;
-        x = cx + (x - cx) * (1 - Math.max(0, ax * side) * 0.09);
-        [x, y] = transformHeadPoint(x, y, 0.75, 0.7, 0.05);
+        [x, y] = transformHeadPoint(x, y, 0.75, 0.7);
       } else if (role === 'eye_l_lashes_upper' || role === 'eye_r_lashes_upper') {
         const isL = role === 'eye_l_lashes_upper';
         const openVal = isL ? eyeLOpen : eyeROpen;
         const smileVal = isL ? eyeLSmile : eyeRSmile;
-        const cx = B.x + B.w * 0.5;
         const eyeH = (isL ? lm.eyeL.h : lm.eyeR.h) * H;
         const closeT = Math.max(0, 1 - openVal);
         const wideT = Math.max(0, openVal - 1);
@@ -1736,40 +1734,29 @@ export class Live2DWebGL2Renderer {
         const outerTip = Math.pow(isL ? u : 1 - u, 2.2);
         y += phys.lashWiggle * 2.8 * scale * outerTip;
         x += phys.lashWiggle * 1.0 * scale * outerTip * (isL ? 1 : -1);
-        const side = isL ? 1 : -1;
-        x = cx + (x - cx) * (1 - Math.max(0, ax * side) * 0.1);
-        [x, y] = transformHeadPoint(x, y, 0.73, 0.69, 0.05);
+        [x, y] = transformHeadPoint(x, y, 0.73, 0.69);
       } else if (role === 'eye_l_lashes_lower' || role === 'eye_r_lashes_lower') {
         const isL = role === 'eye_l_lashes_lower';
         const smileVal = isL ? eyeLSmile : eyeRSmile;
-        const cx = B.x + B.w * 0.5;
         const arch = evalBezier1D(u, 0.1, 1.0, 1.0, 0.1);
         // Anatomically accurate: lower eyelashes stay 100% STATIONARY during normal blink
         // and ONLY curve gently upward when smiling (never moves down or up with upper lid)!
         y -= smileVal * 4.2 * scale * arch;
-        const side = isL ? 1 : -1;
-        x = cx + (x - cx) * (1 - Math.max(0, ax * side) * 0.1);
-        [x, y] = transformHeadPoint(x, y, 0.72, 0.68, 0.05);
+        [x, y] = transformHeadPoint(x, y, 0.72, 0.68);
       } else if (role === 'eye_l_crease' || role === 'eye_r_crease') {
         const isL = role === 'eye_l_crease';
         const openVal = isL ? eyeLOpen : eyeROpen;
         const smileVal = isL ? eyeLSmile : eyeRSmile;
-        const cx = B.x + B.w * 0.5;
         const arch = evalBezier1D(u, 0.45, 1.05, 1.05, 0.45);
         y += Math.max(0, 1 - openVal) * 10.5 * scale * arch - Math.max(0, openVal - 1) * 8.5 * scale * arch - smileVal * 1.8 * scale * arch;
-        const side = isL ? 1 : -1;
-        x = cx + (x - cx) * (1 - Math.max(0, ax * side) * 0.1);
-        [x, y] = transformHeadPoint(x, y, 0.74, 0.7, 0.05);
+        [x, y] = transformHeadPoint(x, y, 0.74, 0.7);
       } else if (role === 'eye_l_closed' || role === 'eye_r_closed') {
         const isL = role === 'eye_l_closed';
         const smileVal = isL ? eyeLSmile : eyeRSmile;
-        const cx = B.x + B.w * 0.5;
         const arch = evalBezier1D(u, 0.25, 1.08, 1.08, 0.25);
         // Align neutral closed lash right on the 68% stationary lower-lid meeting line, lifting into "^ ^" arc on smile!
         y += (1.38 - smileVal * 1.48) * 9.5 * scale * arch;
-        const side = isL ? 1 : -1;
-        x = cx + (x - cx) * (1 - Math.max(0, ax * side) * 0.1);
-        [x, y] = transformHeadPoint(x, y, 0.73, 0.69, 0.05);
+        [x, y] = transformHeadPoint(x, y, 0.73, 0.69);
       } else if (role === 'brow_l' || role === 'brow_r') {
         const isL = role === 'brow_l';
         const byVal = isL ? p.browLY : p.browRY;
@@ -1782,7 +1769,7 @@ export class Live2DWebGL2Renderer {
         const tiltRad = baVal * 0.24 * (isL ? -1 : 1);
         [x, y] = rotate2D(x, y, cx, cy, tiltRad);
         y -= byVal * 11 * scale;
-        [x, y] = transformHeadPoint(x, y, 0.76, 0.74, 0.05);
+        [x, y] = transformHeadPoint(x, y, 0.76, 0.74);
       } else if (role === 'mouth_closed') {
         const cx = B.x + B.w * 0.5;
         const cy = B.y + B.h * 0.5;
@@ -1791,7 +1778,7 @@ export class Live2DWebGL2Renderer {
         x = cx + (x - cx) * sx + mouthShiftX;
         y = cy + (y - cy) * (1 + Math.min(0.08, mouthOpenY) * 1.2) - mouthForm * 4.8 * scale * cornerCurve;
         y -= mouthX * (u - 0.5) * 5.2 * scale;
-        [x, y] = transformHeadPoint(x, y, 0.76, 0.7, 0.05);
+        [x, y] = transformHeadPoint(x, y, 0.76, 0.7);
       } else if (role === 'mouth_pout') {
         const cx = B.x + B.w * 0.5;
         const cy = B.y + B.h * 0.48;
@@ -1799,7 +1786,7 @@ export class Live2DWebGL2Renderer {
         const sy = 0.34 + Math.pow(mouthOpenY, 0.82) * 0.60 + mouthFunnel * 0.14 - mouthPucker * 0.12;
         x = cx + (x - cx) * sx + mouthShiftX * 0.8;
         y = cy + (y - cy) * sy;
-        [x, y] = transformHeadPoint(x, y, 0.77, 0.71, 0.05);
+        [x, y] = transformHeadPoint(x, y, 0.77, 0.71);
       } else if (role === 'mouth_cavity' || role === 'mouth_lip_open') {
         const cx = B.x + B.w * 0.5;
         // Anchor opening cleanly along the upper lip (B.y + B.h * 0.24, matching LangCore)
@@ -1809,19 +1796,19 @@ export class Live2DWebGL2Renderer {
         x = cx + (x - cx) * mouthScaleX + mouthShiftX;
         y = cy + (y - cy) * mouthScaleY - mouthForm * 4.4 * scale * cornerCurve;
         y -= mouthX * (u - 0.5) * 4.5 * scale;
-        [x, y] = transformHeadPoint(x, y, 0.76, 0.7, 0.05);
+        [x, y] = transformHeadPoint(x, y, 0.76, 0.7);
       } else if (role === 'mouth_teeth') {
         const cx = B.x + B.w * 0.5;
         const cy = B.y + B.h * 0.22;
         x = cx + (x - cx) * Math.max(0.58, mouthScaleX * 0.94) + mouthShiftX * 0.85;
         y = cy + (y - cy) * (0.45 + mouthOpenY * 0.55) - mouthForm * 1.4 * scale;
-        [x, y] = transformHeadPoint(x, y, 0.76, 0.7, 0.05);
+        [x, y] = transformHeadPoint(x, y, 0.76, 0.7);
       } else if (role === 'mouth_tongue') {
         const cx = B.x + B.w * 0.5;
         const cy = B.y + B.h * 0.28;
         x = cx + (x - cx) * Math.max(0.54, mouthScaleX * 0.94) + mouthShiftX * 0.8;
         y = cy + (y - cy) * (0.24 + mouthOpenY * 0.88) + mouthOpenY * 2.5 * scale;
-        [x, y] = transformHeadPoint(x, y, 0.76, 0.7, 0.05);
+        [x, y] = transformHeadPoint(x, y, 0.76, 0.7);
       } else if (role === 'hair_side_l' || role === 'hair_side_r') {
         const isL = role === 'hair_side_l';
         const pivX = gpu.meta.pivot.x * W;
@@ -1842,7 +1829,7 @@ export class Live2DWebGL2Renderer {
         const depthT = clamp((v - 0.1) / 0.55, 0, 1);
         const sideDepthX = 0.44 + depthT * (0.34 + ax * (isL ? 1 : -1) * 0.12);
         const sideDepthY = 0.38 + depthT * 0.38;
-        [x, y] = transformHeadPoint(x, y, sideDepthX, sideDepthY, 0.05);
+        [x, y] = transformHeadPoint(x, y, sideDepthX, sideDepthY);
       } else if (role === 'front_hair') {
         const bend = Math.pow(Math.max(0, (v - 0.2) / 0.8), 1.65);
         x += phys.hairFront * 16 * scale * bend;
@@ -1857,7 +1844,7 @@ export class Live2DWebGL2Renderer {
         const bangT = bangNorm * bangNorm * (3 - 2 * bangNorm);
         const fhDepthX = 0.40 + bangT * 0.44;
         const fhDepthY = 0.36 + bangT * 0.42;
-        [x, y] = transformHeadPoint(x, y, fhDepthX, fhDepthY, 0.05);
+        [x, y] = transformHeadPoint(x, y, fhDepthX, fhDepthY);
       } else if (role === 'ahoge') {
         const pivX = gpu.meta.pivot.x * W;
         const pivY = gpu.meta.pivot.y * H;
@@ -1865,7 +1852,7 @@ export class Live2DWebGL2Renderer {
         x += phys.ahoge * 14 * scale * tip * tip;
         [x, y] = rotate2D(x, y, pivX, pivY, phys.ahoge * 0.42 * tip);
         // Root at v=1 locks directly to skull crown (+0.40, +0.36)
-        [x, y] = transformHeadPoint(x, y, 0.40 + tip * 0.16, 0.36 + tip * 0.24, 0.045);
+        [x, y] = transformHeadPoint(x, y, 0.40 + tip * 0.16, 0.36 + tip * 0.24);
       } else {
         // Generic accessory or imported custom PSD layer
         if (gpu.meta.physicsWeight > 0.05) {
@@ -1873,7 +1860,7 @@ export class Live2DWebGL2Renderer {
           x += phys.accessory * 22 * scale * tip * gpu.meta.physicsWeight;
         }
         if (gpu.meta.followHead >= 0.5) {
-          [x, y] = transformHeadPoint(x, y, gpu.meta.depth, gpu.meta.depth * 0.85, 0.05);
+          [x, y] = transformHeadPoint(x, y, gpu.meta.depth, gpu.meta.depth * 0.85);
         } else {
           [x, y] = transformBodyPoint(x, y, 1, true);
         }

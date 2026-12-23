@@ -1,19 +1,17 @@
 """Split one front-facing half-body picture into named layers with Nano Banana 3 (3 calls, about US$0.5).
 
-  python split_character.py PICTURE OUT_DIR
-
-Finished layers are kept, so a rerun only pays for what is missing. Next step: build_rig.py.
+Finished layers are kept, so a rerun only pays for what is missing. Next step: rig.py.
 """
 from concurrent.futures import ThreadPoolExecutor
 import io
 import json
 from pathlib import Path
-import sys
 
 from PIL import Image
 
-import banana
+from core.characters import banana
 
+MAX_EXTRA = 1            # the model sometimes adds a layer; reserve money for one more than asked
 CANVAS = (864, 1152)     # what the model returns for 3:4 at 1K
 FACE_SIZE = 1024
 SAME = ('Every layer keeps the same canvas, position, scale, colors and line art as the original image. '
@@ -36,22 +34,38 @@ EXTRA = (['eyes_closed', 'mouth_open'], '''Make exactly 2 separate full-canvas e
 2. An open smiling mouth at the position of the original mouth, about twice as wide: lip line, dark red inside, tongue. No skin, no face.''')
 
 
+LAYERS = BODY[0] + FACE[0] + EXTRA[0]
+
+
+class WrongLayerCount(RuntimeError):
+    def __init__(self, asked, got, usd):
+        super().__init__(f'asked for {asked} layers, got {got} (US${usd:.2f} spent); run again')
+        self.asked, self.got, self.usd = asked, got, usd
+
+
+def missing_usd(out_dir):
+    """Ledger room needed for the layers that are not there yet."""
+    return sum(banana.reserve_usd(len(names) + MAX_EXTRA) for names, _ in (BODY, FACE, EXTRA)
+               if not all((Path(out_dir) / f'{n}.png').exists() for n in names))
+
+
 def request(out, picture, group, aspect):
     names, prompt = group
     if all((out / f'{n}.png').exists() for n in names):
         return 0.0
     data = io.BytesIO()
     picture.save(data, 'PNG')
-    images, _, usd = banana.generate(prompt, [data.getvalue()], run_id='avatar-split', max_images=len(names) + 1,
+    images, _, usd = banana.generate(prompt, [data.getvalue()], run_id='avatar-split', max_images=len(names) + MAX_EXTRA,
                                      aspect=aspect)
     if len(images) != len(names):
-        raise RuntimeError(f'asked for {len(names)} layers, got {len(images)} (US${usd:.2f} spent); run again')
+        raise WrongLayerCount(len(names), len(images), usd)
     for name, image in zip(names, images):
         (out / f'{name}.png').write_bytes(image)
     return usd
 
 
-def main(picture_path, out_dir):
+def split(picture_path, out_dir):
+    """Return the US$ spent now."""
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     picture = Image.open(picture_path).convert('RGBA')
@@ -73,8 +87,4 @@ def main(picture_path, out_dir):
     face.save(out / 'face_source.png')
     with ThreadPoolExecutor(2) as pool:
         usd += sum(pool.map(lambda group: request(out, face, group, '1:1'), (FACE, EXTRA)))
-    print(f'layers in {out}; US${usd:.2f} spent now, US${banana.left():.2f} left in the ledger')
-
-
-if __name__ == '__main__':
-    main(*sys.argv[1:])
+    return usd

@@ -5,7 +5,8 @@ description: Make a new animated character for Kage's desktop window (draw with 
 
 # Make a Kage character
 
-One tool does the work: `scripts/avatar/make_character.py`. Run it with `/Users/wenbo/miniconda3/bin/python3`.
+Users can do this themselves in the console (角色 → 做一个新角色); those characters live in `~/.kage/characters/`.
+For a character that ships with Kage, one tool does the work: `scripts/avatar/make_character.py` (code in `core/characters/`). Run it with `/Users/wenbo/miniconda3/bin/python3`.
 Always use Nano Banana 3 (the user's Gemini key, already in place). Do not switch to another model or GPU service;
 if the key or the budget is missing, stop and say so. Never print the key.
 
@@ -31,12 +32,13 @@ never paid for twice, so rerunning after a code fix is free.
 
 ## 4. Check
 - `artifacts/avatar/ID/check.png`: original on the left, rebuilt on the right (closer up). Look at the neck, eyes,
-  shoulders and hair for gaps, stripes and shifts. Fix these in `build_rig.py`, not by splitting again.
+  shoulders and hair for gaps, stripes and shifts. Fix these in `core/characters/rig.py`, not by splitting again.
 - Motions: open `/puppet.html?characters=ID&still` on the `kage-avatar` dev server. In the console, `puppets[0].setState(name)`
-  / `.play(name)` / `.speaking = true`, then `step(1)`. Look at every state and action in `src/puppet/motions.json`.
+  / `.play(name)` / `.speaking = true`, then `step(1)`. Look at every state and action in `src/puppet/motions.json`,
+  and at the head turned fully left and right (`shake`): no gap at the ears, no second neck.
 - The real frame: `localStorage['kage.avatar'] = 'ID'`, then `/` at 350×550.
 
 ## 5. Finish
 The launcher lists the character by itself (`public/characters/index.json`). To make it the default, change
-`DEFAULT_AVATAR` in `kage-avatar/src/avatar.ts` and the same fallback in `public/launcher.html`.
+`DEFAULT_AVATAR` in `kage-avatar/src/avatar.ts` and the same fallback in `public/console.js`.
 Log the cost and what was checked in `docs/worklog/`. Do not edit `motions.json` for one character: it is shared by all.

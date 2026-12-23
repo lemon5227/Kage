@@ -10,8 +10,7 @@
         "available_models": [
             "InternScience/Agents-A1-4B-Q4_K_M-GGUF",
             "Qwen/Qwen3-4B-GGUF",
-            "Qwen/Qwen3-8B-GGUF",
-            "Jackrong/Qwopus3.5-9B-v3-GGUF"
+            "Qwen/Qwen3-8B-GGUF"
         ],
         "local_profiles": [
             {
@@ -31,13 +30,6 @@
                 "label": "Qwen3 8B",
                 "model": "Qwen/Qwen3-8B-GGUF",
                 "description": "Stronger local model for heavier tasks"
-            },
-            {
-                "id": "qwopus35-9b-v3",
-                "label": "Qwopus3.5 9B v3 (TurboQuant)",
-                "model": "Jackrong/Qwopus3.5-9B-v3-GGUF",
-                "path": "/Users/wenbo/.cache/kage/models/Qwen3.5-9B.Q4_K_M.gguf",
-                "description": "Reasoning-enhanced Qwen3.5-9B with TurboQuant KV cache compression"
             }
         ],
         "temperature": 0.7,
@@ -60,7 +52,7 @@
             "cache_type_v": "q8_0",
             "timeout_sec": 120,
             "model_name": "agents-a1-4b",
-            "model_path": "/Users/wenbo/.kage/models/agents-a1-4b/Agents-A1-4B-Q4_K_M.gguf",
+            "model_path": "~/.kage/models/agents-a1-4b/Agents-A1-4B-Q4_K_M.gguf",
             "temp": 0.85
         },
         "broker": {

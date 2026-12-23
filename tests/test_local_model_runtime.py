@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import os
+import threading
+
 from core.local_model_runtime import LocalModelRuntime
 
 
@@ -129,3 +132,26 @@ def test_stop_terminates_running_process(tmp_path):
     assert stopped["status"] == "stopped"
     assert stopped["pid"] is None
     assert holder["proc"].terminated is True
+
+
+def test_server_of_a_killed_kage_is_stopped_before_a_new_one(tmp_path):
+    import shutil
+    import subprocess
+    import sys
+    program = tmp_path / "llama-server"
+    shutil.copy("/bin/sleep", program)
+    orphan = subprocess.Popen([str(program), "60"])
+    stranger = subprocess.Popen(["/bin/sleep", "60"])
+    try:
+        runtime = LocalModelRuntime(user_dir=str(tmp_path), managed_model_getter=lambda _: None)
+        os.makedirs(tmp_path / "run")
+        (tmp_path / "run/llama-server.pid").write_text(str(stranger.pid))
+        runtime._stop_orphan()
+        assert stranger.poll() is None                      # the number now belongs to another program
+        (tmp_path / "run/llama-server.pid").write_text(str(orphan.pid))
+        threading.Thread(target=orphan.wait, daemon=True).start()
+        runtime._stop_orphan()
+        assert orphan.poll() is not None
+    finally:
+        orphan.kill()
+        stranger.kill()

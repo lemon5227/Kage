@@ -176,7 +176,7 @@ def test_launcher_real_capture_replay_reload_cancel_and_stale_get(client, monkey
                     headers={'access-control-allow-origin': '*', 'content-type': response.headers.get('content-type', 'application/json')})
 
             await page.route('http://127.0.0.1:12345/api/browser/demonstrations**', api)
-            await page.goto((ROOT / 'kage-avatar/public/launcher.html').as_uri())
+            await page.goto((ROOT / 'kage-avatar/public/launcher.html').as_uri() + '#lab')
             await page.locator('#demonstration-task').select_option('demo_profile')
             await page.locator('#demonstration-source').select_option('automation')
             await page.locator('#demonstration-start').click()
@@ -730,7 +730,7 @@ def test_launcher_history_serializes_mutations_and_releases_controls(client, mut
 
             await page.route('http://127.0.0.1:12345/api/browser/demonstrations**', api)
             try:
-                await page.goto((ROOT / 'kage-avatar/public/launcher.html').as_uri())
+                await page.goto((ROOT / 'kage-avatar/public/launcher.html').as_uri() + '#lab')
                 await page.locator('#demonstration-history').select_option(old)
                 await page.locator('#demonstration-status').get_by_text(old, exact=False).wait_for()
                 await page.locator('#demonstration-history').select_option('')

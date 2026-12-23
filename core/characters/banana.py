@@ -5,12 +5,11 @@ The key is read from ~/.config/kage/teachers/gemini.json ({"api_key": "..."}) an
 import base64
 import json
 from pathlib import Path
-import sys
+import threading
 import urllib.error
 import urllib.request
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from core.evolution.teacher_budget import OUTPUT_USD_PER_M, global_teacher_budget, remaining_usd  # noqa: E402
+from core.evolution.teacher_budget import OUTPUT_USD_PER_M, balance_usd, global_teacher_budget, ledger_path
 
 URL = 'https://generativelanguage.googleapis.com/v1beta/interactions'
 MODEL = 'gemini-nano-banana-3'
@@ -22,9 +21,9 @@ OVERHEAD_USD = 0.03                         # reserved for input, thinking and t
 
 def generate(prompt, images=(), *, run_id, max_images=1, size='1K', aspect=None, transparent=True, timeout=300):
     """Return (list of PNG bytes, usage dict, US$ booked). Raises when the ledger has no room."""
-    budget = global_teacher_budget()
-    reserve_usd = max_images * IMAGE_USD[size] + OVERHEAD_USD
-    reservation = budget.reserve(1, _tokens(reserve_usd), call_type='banana', run_id=run_id)
+    budget = _ledger()
+    with _lock:
+        reservation = budget.reserve(1, _tokens(reserve_usd(max_images, size)), call_type='banana', run_id=run_id)
     image_format = {'type': 'image', 'mime_type': 'image/png', 'image_size': size}
     if aspect:
         image_format['aspect_ratio'] = aspect
@@ -54,8 +53,35 @@ def generate(prompt, images=(), *, run_id, max_images=1, size='1K', aspect=None,
     return out, usage, usd
 
 
+_lock = threading.Lock()
+_open = {}
+
+
+def _ledger():
+    """One tracker for all parallel calls: opening another one would close the calls in flight at their full cap."""
+    with _lock:
+        path = ledger_path()
+        if path not in _open:
+            _open[path] = global_teacher_budget()
+        return _open[path]
+
+
+def reserve_usd(max_images, size='1K'):
+    """What the ledger must have free before a call that may return this many images."""
+    return max_images * IMAGE_USD[size] + OVERHEAD_USD
+
+
+def save_key(key):
+    """Store the key the user typed; readable by this user only."""
+    KEY_FILE.parent.mkdir(parents=True, exist_ok=True)
+    temporary = KEY_FILE.with_suffix('.tmp')
+    temporary.touch(mode=0o600)
+    temporary.write_text(json.dumps({'api_key': key}))
+    temporary.replace(KEY_FILE)
+
+
 def left():
-    return remaining_usd(global_teacher_budget())
+    return balance_usd()
 
 
 def _tokens(usd):
@@ -63,4 +89,5 @@ def _tokens(usd):
 
 
 def _settle(budget, reservation, usd):
-    budget.settle(reservation, {'input_tokens': 0, 'output_tokens': _tokens(usd) if usd else 0, 'api_calls': 1})
+    with _lock:
+        budget.settle(reservation, {'input_tokens': 0, 'output_tokens': _tokens(usd) if usd else 0, 'api_calls': 1})

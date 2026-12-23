@@ -400,7 +400,20 @@ fn start_backend(app: &AppHandle) -> Result<(), String> {
     Ok(())
 }
 
+/// The model server outlives the backend when that is killed: stop it by the pid it was started with.
+fn stop_model_server() {
+    let path = expand_tilde("~/.kage/run/llama-server.pid");
+    let Ok(pid) = std::fs::read_to_string(&path) else { return };
+    let pid = pid.trim().to_string();
+    let name = Command::new("ps").args(["-o", "comm=", "-p", &pid]).output();
+    if name.map(|o| String::from_utf8_lossy(&o.stdout).contains("llama-server")).unwrap_or(false) {
+        let _ = Command::new("kill").arg(&pid).status();
+    }
+    let _ = std::fs::remove_file(path);
+}
+
 fn stop_backend() {
+    stop_model_server();
     if let Ok(mut guard) = BACKEND_PROCESS.lock() {
         if let Some(ref mut child) = *guard {
             println!("🛑 Stopping backend...");
@@ -425,6 +438,9 @@ fn show_notification(_app: &AppHandle, title: &str, body: &str) {
 
 #[tauri::command]
 fn stop_backend_cmd(app: AppHandle) -> Result<(), String> {
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.hide();
+    }
     stop_backend();
     let _ = app.emit("backend-status", serde_json::json!({"state": "stopped"}));
     Ok(())
@@ -530,7 +546,7 @@ pub fn run() {
             let show_i = MenuItem::with_id(app, "show", "显示/隐藏窗口", true, None::<&str>)?;
             let voice_i =
                 CheckMenuItem::with_id(app, "voice", "语音识别", true, true, None::<&str>)?;
-            let launcher_i = MenuItem::with_id(app, "launcher", "打开启动器", true, None::<&str>)?;
+            let launcher_i = MenuItem::with_id(app, "launcher", "打开控制台", true, None::<&str>)?;
             let about_i = MenuItem::with_id(app, "about", "关于 Kage", true, None::<&str>)?;
             let quit_i = MenuItem::with_id(app, "quit", "退出 Kage", true, None::<&str>)?;
 

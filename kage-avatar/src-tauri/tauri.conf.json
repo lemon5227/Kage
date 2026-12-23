@@ -14,13 +14,15 @@
     "windows": [
       {
         "label": "launcher",
-        "title": "Kage Launcher",
-        "width": 900,
-        "height": 650,
+        "title": "Kage",
+        "width": 1080,
+        "height": 720,
+        "minWidth": 900,
+        "minHeight": 620,
         "decorations": true,
         "transparent": false,
         "alwaysOnTop": false,
-        "resizable": false,
+        "resizable": true,
         "shadow": true,
         "url": "/launcher.html"
       },
@@ -39,7 +41,7 @@
     ],
     "macOSPrivateApi": true,
     "security": {
-      "csp": "default-src 'self' blob: data:; connect-src 'self' http://127.0.0.1:12345 http://localhost:12345 ws://127.0.0.1:12345; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; worker-src 'self' blob:",
+      "csp": "default-src 'self' blob: data:; connect-src 'self' http://127.0.0.1:12345 http://localhost:12345 ws://127.0.0.1:12345; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: http://127.0.0.1:12345; media-src 'self' blob:; worker-src 'self' blob:",
       "capabilities": ["default", "http-localhost"]
     }
   },

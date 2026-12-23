@@ -1,0 +1,44 @@
+{
+  "engine": {
+    "version": "b13660",
+    "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13660/llama-b13660-bin-macos-arm64.tar.gz",
+    "size": 17904857,
+    "sha256": "14d86f3e73cc6635c529567bf4dd3435bb9b3bd466516bb3e1b37daa03a9eb4a"
+  },
+  "wakeword": {
+    "folder": "vosk-model-small-en-us-0.15",
+    "url": "https://alphacephei.com/vosk/models/vosk-model-small-en-us-0.15.zip",
+    "size": 41205931,
+    "md5": "09ab50ccd62b674cbaa231b825f9c1cb"
+  },
+  "huggingface": ["https://huggingface.co", "https://hf-mirror.com"],
+  "models": [
+    {
+      "id": "agents-a1-4b",
+      "label": "Agents-A1 4B",
+      "description": "推荐。会用工具做事，16 GB 内存的 Mac 就能跑",
+      "repo": "InternScience/Agents-A1-4B-Q4_K_M-GGUF",
+      "file": "Agents-A1-4B-Q4_K_M.gguf",
+      "size": 2708805312,
+      "sha256": "d93c393a9bd5139a4b5cfe24d31ef553c5a497bfb8afec178a354ecbf508f062"
+    },
+    {
+      "id": "qwen3-4b",
+      "label": "Qwen3 4B",
+      "description": "聊天反应快，做事能力弱一些",
+      "repo": "Qwen/Qwen3-4B-GGUF",
+      "file": "Qwen3-4B-Q4_K_M.gguf",
+      "size": 2497280256,
+      "sha256": "7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5"
+    },
+    {
+      "id": "qwen3-8b",
+      "label": "Qwen3 8B",
+      "description": "更聪明，也更慢，占的内存大约多一倍",
+      "repo": "Qwen/Qwen3-8B-GGUF",
+      "file": "Qwen3-8B-Q4_K_M.gguf",
+      "size": 5027783488,
+      "sha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785"
+    }
+  ]
+}

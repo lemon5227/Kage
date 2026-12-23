@@ -1,5 +1,5 @@
 // The puppet in Kage's desktop window: framing, frame rate, gaze, and the director behind it.
-import type { AvatarView } from '../avatar';
+import { MADE_BY_USER, rigUrl, type AvatarView } from '../avatar';
 import { Director } from './director';
 import { Puppet } from './puppet';
 
@@ -7,7 +7,16 @@ const IDLE_FRAME_MS = 1000 / 30;
 
 export async function startPuppet(canvas: HTMLCanvasElement, character: string): Promise<AvatarView> {
   const puppet = new Puppet(canvas);
-  await puppet.load(`./characters/${encodeURIComponent(character)}/rig.json`);
+  for (;;) {
+    try {
+      await puppet.load(rigUrl(character));
+      break;
+    } catch (error) {
+      // The user's own characters come from the backend, which may still be starting. (404 = deleted: give up.)
+      if (!MADE_BY_USER.test(character) || String(error).includes('404')) throw error;
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+    }
+  }
   const director = new Director(puppet);
   window.addEventListener('kage:verdict', (e) => director.verdict((e as CustomEvent<string>).detail));
   window.addEventListener('mousemove', (e) => {

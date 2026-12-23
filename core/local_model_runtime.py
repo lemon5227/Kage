@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import os
 import shutil
+import signal
 import subprocess
 import threading
 import time
@@ -57,6 +58,30 @@ class LocalModelRuntime:
             "log_path": os.path.join(self.user_dir, "llama-server.log"),
         }
 
+    @property
+    def _pid_path(self) -> str:
+        return os.path.join(self.user_dir, "run", "llama-server.pid")
+
+    def _stop_orphan(self) -> None:
+        """Stop the server of an earlier Kage that was killed: it still holds the port and the memory."""
+        try:
+            with open(self._pid_path, encoding="utf-8") as handle:
+                pid = int(handle.read())
+        except (OSError, ValueError):
+            return
+        os.unlink(self._pid_path)
+        name = subprocess.run(["ps", "-o", "comm=", "-p", str(pid)], capture_output=True, text=True).stdout
+        if "llama-server" not in name:
+            return
+        try:
+            os.kill(pid, signal.SIGTERM)
+            for _ in range(50):
+                time.sleep(0.1)
+                os.kill(pid, 0)
+            os.kill(pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+
     def is_running(self) -> bool:
         proc = self._proc
         if proc is None:
@@ -100,6 +125,7 @@ class LocalModelRuntime:
                 return (None, None, "model has no path")
             return (model_id, path, None)
         if model_path:
+            model_path = os.path.expanduser(model_path)
             if not self._path_exists(model_path):
                 return (None, None, "model_path not found")
             return (None, model_path, None)
@@ -185,8 +211,9 @@ class LocalModelRuntime:
                     return RuntimeStartResult(False, {"error": "llama-server already running (use force_restart=true)"})
 
             self._stop_locked()
+            self._stop_orphan()
 
-            os.makedirs(self.user_dir, exist_ok=True)
+            os.makedirs(os.path.dirname(self._pid_path), exist_ok=True)
             log_path = str(self._state.get("log_path") or os.path.join(self.user_dir, "llama-server.log"))
             cmd = self.build_command(llama_bin, str(model_path), payload)
 
@@ -211,6 +238,8 @@ class LocalModelRuntime:
                     stderr=subprocess.STDOUT,
                     start_new_session=True,
                 )
+                with open(self._pid_path, "w", encoding="utf-8") as handle:
+                    handle.write(str(self._proc.pid))
                 self._state.update(
                     {
                         "status": "running",

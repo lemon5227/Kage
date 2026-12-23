@@ -7,7 +7,9 @@ cache-miss DeepSeek rates frozen in earlier reports; cache hits only lower cost.
 """
 from __future__ import annotations
 
+from contextlib import closing
 import os
+import sqlite3
 from pathlib import Path
 
 from core.evolution.budget import BudgetConfig, BudgetTracker
@@ -38,6 +40,19 @@ def global_teacher_budget(cap_usd: float | None = None) -> BudgetTracker:
 def remaining_usd(tracker: BudgetTracker) -> float:
     tracker._load_totals()
     return max(0.0, (tracker.config.max_cost_usd or 0.0) - tracker.total_cost_usd)
+
+
+def balance_usd() -> float:
+    """What is left, counting calls in flight at their cap. Read-only: opening a BudgetTracker closes such calls."""
+    cap = float(os.environ.get('KAGE_TEACHER_CAP_USD', GLOBAL_TEACHER_CAP_USD))
+    if not ledger_path().is_file():
+        return cap
+    with closing(sqlite3.connect(f'{ledger_path().absolute().as_uri()}?mode=ro', uri=True, timeout=5)) as conn:
+        if not conn.execute("SELECT 1 FROM sqlite_master WHERE name = 'evolution_budget'").fetchone():
+            return cap                              # just being created by the first call
+        used_in, used_out = conn.execute("""SELECT COALESCE(SUM(COALESCE(input_used, input_cap)), 0),
+            COALESCE(SUM(COALESCE(output_used, output_cap)), 0) FROM evolution_budget""").fetchone()
+    return max(0.0, cap - (used_in * INPUT_USD_PER_M + used_out * OUTPUT_USD_PER_M) / 1_000_000)
 
 
 def charge_external(tracker: BudgetTracker, usd: float, *, run_id: str, call_type: str = 'external') -> None:

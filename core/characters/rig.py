@@ -1,13 +1,10 @@
 """Turn split layers into a character for the puppet engine (rig.json + cropped PNGs). Local, no network.
 
-  python build_rig.py LAYER_DIR OUT_DIR NAME
-
 Every character is scaled so that the face has the same size and place on the canvas. That is what lets one set of
 motions fit all of them. Left/right follow the engine: _r is the character's right, i.e. the viewer's left.
 """
 import json
 from pathlib import Path
-import sys
 
 import numpy as np
 from PIL import Image, ImageFilter
@@ -76,12 +73,39 @@ def extend_neck(body, head_box):
     return body
 
 
+def trim_neck(head):
+    """Drop a neck drawn below the chin: the body layer has its own, and this one would swing along with the head."""
+    x0, y0, x1, y1 = bounds(head, 128)
+    width, cx = x1 - x0, (x0 + x1) // 2
+    solid = head[..., 3] > 128
+    dark = (head[..., :3].mean(2) < 110) & (head[..., 3] > 200)
+    jaw = {}                                            # x -> the lowest row of the jaw line, from the chin outwards
+    for step in (1, -1):
+        last = None
+        for x in range(cx, cx + step * int(width * 0.4), step):
+            rows = np.nonzero(solid[:, x])[0]
+            line = np.nonzero(dark[:, x])[0]
+            if last is not None:
+                line = line[(line >= last - 3) & (line <= last)]
+            if not len(line) or rows[-1] - line[-1] < (width * 0.03 if last is None else 3):
+                break                                   # nothing below the jaw line: no neck, or past its side
+            last = jaw[x] = line[-1]
+    for end, step in ((min(jaw), -1), (max(jaw), 1)) if jaw else ():
+        for k in range(1, 6):
+            head[jaw[end] + 1 - k // 2:, end + step * k, 3] = 0                # the neck's own outline
+    for x, row in jaw.items():
+        head[row + 1, x, 3] *= 0.4                      # a soft edge, like the rest of the outline
+        head[row + 2:, x, 3] = 0
+    return head
+
+
 def build(layer_dir, out_dir, name):
     src, out = Path(layer_dir), Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     big = {n: load(src / f'{n}.png') for n in ('back_hair', 'body', 'arm_r', 'arm_l', 'head', 'front_hair')}
     face = {n: load(src / f'{n}.png') for n in
             ('eyewhites', 'irises', 'lashes', 'brows', 'mouth_closed', 'eyes_closed', 'mouth_open')}
+    big['head'] = trim_neck(big['head'])
     head_box = bounds(big['head'], 128)
     # Ears widen the head's box: measure the face at 45% of its height, above them.
     row = np.nonzero(big['head'][int(head_box[1] + (head_box[3] - head_box[1]) * 0.45), :, 3] > 128)[0]
@@ -169,8 +193,32 @@ def build(layer_dir, out_dir, name):
     rig = {'id': name, 'name': name, 'version': '1', 'sourceImageUrl': '', 'width': W, 'height': H, 'parts': parts,
            'landmarks': landmarks, 'createdWith': 'nano-banana-3', 'createdAt': 0}
     (out / 'rig.json').write_text(json.dumps(rig, indent=1, ensure_ascii=False) + '\n')
-    print(f'{name}: {len(parts)} parts, scale {scale:.2f}, {sum(p.stat().st_size for p in out.iterdir()) / 1e6:.1f} MB')
 
 
-if __name__ == '__main__':
-    build(*sys.argv[1:])
+def rebuild(character):
+    """The character in its rest position, put together from its parts: a missing or shifted part shows at once."""
+    character = Path(character)
+    rig = json.loads((character / 'rig.json').read_text())
+    size = (rig['width'], rig['height'])
+    out = Image.new('RGBA', size)
+    for part in rig['parts']:
+        if part['role'].endswith('closed') and part['role'] != 'mouth_closed' or part['role'] == 'mouth_cavity':
+            continue                                    # expressions, hidden at rest
+        b = part['bounds']
+        image = Image.open(character / part['imageUrl']).convert('RGBA').resize((max(1, round(b['w'])), max(1, round(b['h']))))
+        layer = Image.new('RGBA', size)
+        layer.paste(image, (round(b['x']), round(b['y'])))
+        out = Image.alpha_composite(out, layer)
+    return out
+
+
+def finish(layer_dir, character, sheet_path):
+    """Portrait for the character list, and a sheet to compare: original | rebuilt."""
+    rebuilt = rebuild(character)
+    x, y = FACE_CENTRE
+    rebuilt.crop((x - 210, y - 230, x + 210, y + 330)).save(Path(character) / 'portrait.png')
+    white = Image.new('RGBA', rebuilt.size, 'white')
+    sheet = Image.new('RGB', (W * 2, H), 'white')
+    sheet.paste(Image.open(Path(layer_dir) / 'source.png').convert('RGB').resize((W, H)), (0, 0))
+    sheet.paste(Image.alpha_composite(white, rebuilt).convert('RGB'), (W, 0))
+    sheet.save(sheet_path)

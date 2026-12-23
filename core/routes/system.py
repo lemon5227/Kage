@@ -10,7 +10,7 @@ import os
 import threading
 import time
 from typing import Any
-from fastapi import APIRouter
+from fastapi import APIRouter, Response
 
 logger = logging.getLogger(__name__)
 
@@ -40,7 +40,29 @@ async def set_config(payload: dict):
     if not isinstance(payload, dict):
         return {"error": "invalid payload"}
     saved = srv._save_user_config_patch(payload)
+    voice = (payload.get("voice") or {}).get("tts_voice")
+    if voice and getattr(srv.kage_server, "mouth", None):
+        srv.kage_server.mouth.voice = voice          # heard from the next sentence on
     return {"status": "ok", "saved": saved}
+
+
+@router.get("/api/voice/preview")
+async def voice_preview(voice: str):
+    """One spoken sentence, so that a voice can be heard before it is chosen."""
+    import core.server as srv
+    import edge_tts
+    from core.mouth import BASE_RATE
+    if voice not in srv._load_effective_config().get("voice", {}).get("available_voices", []):
+        return Response(status_code=404)
+    audio = b""
+    try:
+        async for part in edge_tts.Communicate("你好，我是 Kage。以后就用这个声音陪你。", voice, rate=BASE_RATE).stream():
+            if part["type"] == "audio":
+                audio += part["data"]
+    except Exception:
+        logger.warning("voice preview failed", exc_info=True)
+        return Response(status_code=502)
+    return Response(audio, media_type="audio/mpeg")
 
 
 @router.get("/api/runtime/status")
@@ -52,6 +74,11 @@ async def runtime_status():
 
 @router.post("/api/runtime/start")
 async def runtime_start():
+    return start_runtime()
+
+
+def start_runtime() -> dict[str, Any]:
+    """Start listening and speaking in the background; progress is in srv._runtime_state."""
     import core.server as srv
     with srv._runtime_lock:
         if srv.kage_server is not None:

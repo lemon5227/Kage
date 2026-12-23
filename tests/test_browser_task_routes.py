@@ -184,7 +184,7 @@ def test_launcher_click_status_evidence_and_stop(client, model_server):
                           headers={'access-control-allow-origin': '*', 'content-type': response.headers.get('content-type', 'application/json')})
 
         page.route('http://127.0.0.1:12345/api/browser/**', api_route)
-        page.goto(launcher.as_uri())
+        page.goto(launcher.as_uri() + '#lab')
         page.locator('#browser-task-id').select_option('preferences_unchecked')
         page.locator('#browser-start').click()
         page.locator('#browser-job-status').get_by_text('待确认', exact=False).wait_for(timeout=35000)
@@ -247,7 +247,7 @@ def test_launcher_shows_unconfirmed_goal_for_worker_launch_error(client, model_s
                                    'content-type': response.headers.get('content-type', 'application/json')})
 
         page.route('http://127.0.0.1:12345/api/browser/**', api_route)
-        page.goto(launcher.as_uri())
+        page.goto(launcher.as_uri() + '#lab')
         page.locator('#browser-task-id').select_option(task_id)
         page.locator('#browser-start').click()
         page.locator('#browser-job-status').get_by_text('执行失败，目标未确认', exact=False).wait_for(timeout=15000)
@@ -306,7 +306,7 @@ def test_launcher_ignores_late_poll_from_previous_run_and_terminal_revival(clien
                 })
 
             await page.route('http://127.0.0.1:12345/api/browser/**', api_route)
-            await page.goto(launcher.as_uri())
+            await page.goto(launcher.as_uri() + '#lab')
             await page.locator('#browser-task-id').select_option('preferences_dev')
             await page.locator('#browser-start').click()
             await asyncio.wait_for(seen_a.wait(), 15)
