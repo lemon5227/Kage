@@ -6,13 +6,12 @@ import tarfile
 import threading
 import time
 from types import SimpleNamespace
-import zipfile
 
 import pytest
 
 from core import launch as launch_module
 from core.downloads import Cancelled, DownloadError, fetch
-from core.launch import SPEECH, Launcher
+from core.launch import Launcher
 
 
 @pytest.fixture
@@ -91,32 +90,29 @@ class FakeLlama:
 
 @pytest.fixture
 def fresh(site, tmp_path, monkeypatch):
-    engine, wake = io.BytesIO(), io.BytesIO()
+    engine, speech = io.BytesIO(), io.BytesIO()
     with tarfile.open(fileobj=engine, mode='w:gz') as tar:
         info = tarfile.TarInfo('llama-x/llama-server')
         info.size = 2
         tar.addfile(info, io.BytesIO(b'#!'))
-    with zipfile.ZipFile(wake, 'w') as bundle:
-        bundle.writestr('vosk-en/README', 'x')
-    site.files.update({'/engine.tar.gz': engine.getvalue(), '/vosk-en.zip': wake.getvalue(), '/o/r/resolve/main/m.gguf': b'model', '/health': b'ok'})
+    with tarfile.open(fileobj=speech, mode='w:bz2') as tar:
+        tar.addfile(tarfile.TarInfo('asr/tokens.txt'))
+    site.files.update({'/engine.tar.gz': engine.getvalue(), '/asr.tar.bz2': speech.getvalue(), '/o/r/resolve/main/m.gguf': b'model', '/health': b'ok'})
     catalog = {
         'engine': {'version': 'b1', 'url': site.url + '/engine.tar.gz', 'size': len(engine.getvalue()), 'sha256': sha(engine.getvalue())[1]},
-        'wakeword': {'folder': 'vosk-en', 'url': site.url + '/vosk-en.zip', 'size': len(wake.getvalue()), 'md5': hashlib.md5(wake.getvalue()).hexdigest()},
+        'speech': {'folder': 'asr', 'url': site.url + '/asr.tar.bz2', 'size': len(speech.getvalue()), 'sha256': sha(speech.getvalue())[1]},
         'huggingface': [site.url],
         'models': [{'id': 'm', 'label': 'M', 'description': '', 'repo': 'o/r', 'file': 'm.gguf', 'size': 5, 'sha256': sha(b'model')[1]}]}
     config = {'model': {'broker': {'a': 'local'}, 'local_runtime': {'model_path': '~/none/m.gguf', 'port': int(site.url.rsplit(':', 1)[1])}}}
     monkeypatch.setattr(launch_module.platform, 'machine', lambda: 'arm64')
     monkeypatch.setattr(launch_module.os, 'access', lambda p, _: str(p).startswith(str(tmp_path)) and launch_module.Path(p).exists())
-    speech = tmp_path / '.cache/modelscope/hub/models/iic'
     runtime = {'status': 'idle'}
 
     def start_runtime():
-        for name in SPEECH:
-            (speech / name).mkdir(parents=True, exist_ok=True)
         runtime['status'] = 'ready'
     launcher = Launcher(tmp_path / '.kage', catalog, lambda: config,
                         lambda patch: config['model']['local_runtime'].update(patch['model']['local_runtime']),
-                        FakeLlama(), start_runtime, lambda: runtime, home=tmp_path)
+                        FakeLlama(), start_runtime, lambda: runtime)
     launcher.config = config
     return launcher
 
@@ -133,7 +129,7 @@ def finished(launcher):
 def test_nothing_is_downloaded_before_the_user_agrees(fresh, site):
     state = fresh.launch()
     assert state['status'] == 'needs_download'
-    assert [m['name'] for m in state['missing']] == ['模型运行程序', '对话模型 M', '唤醒词', '语音识别']
+    assert [m['name'] for m in state['missing']] == ['模型运行程序', '对话模型 M', '语音识别']
     assert site.asked == []
 
 
@@ -142,7 +138,7 @@ def test_one_button_from_nothing_to_ready(fresh, tmp_path):
     assert finished(fresh)['status'] == 'ready', fresh.state()
     started = fresh._llama.started[0]
     assert started['binary_path'].endswith('engine/b1/llama-server') and started['model_path'].endswith('models/m/m.gguf')
-    assert (tmp_path / '.vosk/vosk-en/README').exists()              # without it Kage would listen all the time
+    assert (tmp_path / '.kage/speech/asr/tokens.txt').exists()
     assert not list((tmp_path / '.kage/cache').iterdir())
     assert fresh._missing() == []
     assert fresh.models()['models'][0]['active'] is True
@@ -178,6 +174,7 @@ def test_own_gguf_files_can_be_chosen(fresh, tmp_path):
     assert fresh.config['model']['local_runtime']['model_path'] == str(own)
 
 
-def test_speech_and_memory_models_are_not_loaded_at_the_same_time():
-    source = (launch_module.Path(launch_module.__file__).parent / 'server.py').read_text()
-    assert source.index('self.ears = KageEars(') < source.index('name="memory-warmup"')
+def test_the_speech_model_is_installed_where_the_ears_look_for_it():
+    from core.ears import MODEL
+    catalog = launch_module.load_catalog(launch_module.Path(launch_module.__file__).parents[1] / 'config/downloads.json')
+    assert catalog['speech']['folder'] == MODEL

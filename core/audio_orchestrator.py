@@ -65,4 +65,4 @@ class AudioOrchestrator:
 
     @staticmethod
     def should_enable_voice_barge_in(*, text_only_mode: bool, ears: Any) -> bool:
-        return (not text_only_mode) and (ears is not None) and hasattr(ears, "detect_voice_activity")
+        return (not text_only_mode) and (ears is not None) and hasattr(ears, "wait_for_wakeword")

@@ -15,26 +15,18 @@ import threading
 import time
 import urllib.error
 import urllib.request
-import zipfile
 
 from core.downloads import Cancelled, DownloadError, fetch, gb
 
 logger = logging.getLogger(__name__)
-SPEECH = {          # what core/ears.py loads, as ModelScope stores it; it downloads these by itself on first start
-    'speech_seaco_paraformer_large_asr_nat-zh-cn-16k-common-vocab8404-pytorch': 999_000_000,
-    'speech_fsmn_vad_zh-cn-16k-common-pytorch': 4_100_000,
-    'punc_ct-transformer_cn-en-common-vocab471067-large': 1_187_000_000,
-    'emotion2vec_plus_large': 1_962_000_000,
-}
 MODEL_LOAD_S, RUNTIME_START_S = 180, 300
 
 
 class Launcher:
     """`start_runtime()` begins the slow start in the background; `runtime_state()` reports it."""
 
-    def __init__(self, user_dir, catalog, load_config, save_config, runtime, start_runtime, runtime_state,
-                 home=None):
-        self.user_dir, self.home = Path(user_dir), Path(home or Path.home())
+    def __init__(self, user_dir, catalog, load_config, save_config, runtime, start_runtime, runtime_state):
+        self.user_dir = Path(user_dir)
         self.catalog = catalog
         self._load_config, self._save_config = load_config, save_config
         self._llama, self._start_runtime, self._runtime_state = runtime, start_runtime, runtime_state
@@ -130,29 +122,19 @@ class Launcher:
         self._state = {**self._state, 'step': text, 'done': done, 'total': total, 'can_cancel': can_cancel}
 
     def _launch(self, missing) -> str:
-        for name, _, install in missing:
-            if install:
-                install()
+        for *_, install in missing:
+            install()
         if self._local():
             self._load_model()
-        speech = self._speech_missing()
-        text = '下载语音识别' if speech else '准备听和说，大约一分钟'
-        self._step(text, 0, speech)
-        before = self._speech_bytes()
+        self._step('准备听和说')
         self._start_runtime()
         deadline = time.monotonic() + RUNTIME_START_S
-        done = 0
         while True:
             state = self._runtime_state()
             if state.get('status') == 'ready':
                 return 'ready'
             if state.get('status') == 'error':
                 raise RuntimeError(state.get('error') or 'unknown')
-            if speech:
-                now = min(speech, max(0, self._speech_bytes() - before))
-                if now > done:
-                    done, deadline = now, time.monotonic() + RUNTIME_START_S     # slow is fine, stuck is not
-                    self._step(text, done, speech)
             if time.monotonic() > deadline:
                 raise DownloadError('等了很久还没启动好。到“日志”里看看卡在哪，或者停止后重试。')
             time.sleep(0.5)
@@ -195,11 +177,9 @@ class Launcher:
             if self._active_path() is None:
                 entry = self._wanted_model()
                 out.append((f"对话模型 {entry['label']}", entry['size'], lambda: self._get_model(entry, use=True)))
-        wake = self.catalog['wakeword']
-        if not (self.home / '.vosk' / wake['folder']).is_dir():
-            out.append(('唤醒词', wake['size'], self._get_wakeword))
-        if speech := self._speech_missing():
-            out.append(('语音识别', speech, None))       # fetched by the speech library while it starts
+        speech = self.catalog['speech']
+        if not (self.user_dir / 'speech' / speech['folder']).is_dir():
+            out.append(('语音识别', speech['size'], self._get_speech))
         return out
 
     def _local(self) -> bool:
@@ -268,32 +248,16 @@ class Launcher:
 
     # -- speech
 
-    def _get_wakeword(self) -> None:
-        spec = self.catalog['wakeword']
-        archive = self._download('下载唤醒词', [spec['url']], self.user_dir / 'cache' / Path(spec['url']).name,
-                                 spec['size'], ('md5', spec['md5']))
-        folder = self.home / '.vosk' / spec['folder']
+    def _get_speech(self) -> None:
+        spec = self.catalog['speech']
+        archive = self._download('下载语音识别', [spec['url']], self.user_dir / 'cache' / Path(spec['url']).name,
+                                 spec['size'], ('sha256', spec['sha256']))
+        folder = self.user_dir / 'speech' / spec['folder']
         with _staging(folder) as staging:
-            with zipfile.ZipFile(archive) as bundle:
-                bundle.extractall(staging)
+            with tarfile.open(archive) as tar:
+                tar.extractall(staging, filter='data')
             shutil.move(str(staging / spec['folder']), str(folder))
         archive.unlink()
-
-    def _speech_folder(self) -> Path:
-        return self.home / '.cache/modelscope/hub/models/iic'
-
-    def _speech_missing(self) -> int:
-        return sum(size for name, size in SPEECH.items() if not (self._speech_folder() / name).is_dir())
-
-    def _speech_bytes(self) -> int:
-        total = 0
-        for root, _, files in os.walk(self.home / '.cache/modelscope'):
-            for name in files:
-                try:
-                    total += os.lstat(os.path.join(root, name)).st_size
-                except OSError:
-                    pass            # a temporary file that was just renamed
-        return total
 
     def _download(self, text, urls, target, size, digest) -> Path:
         self._step(text, 0, size, can_cancel=True)

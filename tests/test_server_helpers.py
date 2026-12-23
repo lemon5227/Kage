@@ -340,68 +340,32 @@ def test_classify_route_by_model_uses_routing_provider():
     assert server._classify_route_by_model("查一下今天新闻") == "info"
 
 
-def test_monitor_voice_barge_in_interrupts_when_activity_detected():
+def test_a_replaced_window_does_not_cut_off_the_new_one():
+    server = object.__new__(KageServer)
+    old, new = object(), object()
+    server.active_websocket = new
+    asyncio.run(server.disconnect(old))
+    assert server.active_websocket is new
+    asyncio.run(server.disconnect(new))
+    assert server.active_websocket is None
+
+
+def test_calling_her_name_while_she_speaks_stops_her():
     server = object.__new__(KageServer)
     server._speech_revision = 1
     server._ui_state = "SPEAKING"
-    server._text_only_mode = False
-    server._text_input_queue = asyncio.Queue()
+    heard = iter([False, True])
+    server.ears = type("Ears", (), {"wait_for_wakeword": staticmethod(lambda timeout, while_speaking: next(heard))})()
+    reasons, events = [], []
 
-    class EarsStub:
-        @staticmethod
-        def detect_voice_activity(timeout_sec, consecutive_chunks):
-            return True
+    async def interrupt_speech(reason):
+        reasons.append(reason)
 
-        @staticmethod
-        def listen():
-            return ("继续说下去", "neutral")
-
-    class AudioStub:
-        @staticmethod
-        def should_enable_voice_barge_in(*, text_only_mode, ears):
-            return True
-
-        @staticmethod
-        def normalize_listen_result(result):
-            text, emotion = result
-
-            class Outcome:
-                def __init__(self, text_value, emotion_value):
-                    self.has_input = True
-                    self.text = text_value
-                    self.emotion = emotion_value
-
-            return Outcome(text, emotion)
-
-    called = {}
-
-    async def fake_interrupt_speech(reason="user_input"):
-        called["reason"] = reason
-        server._speech_revision += 1
-
-    audio_events = []
-    transcriptions = []
-
-    async def fake_notify_audio_event(event, **fields):
-        audio_events.append((event, fields))
-
-    async def fake_send_message(type_, payload):
-        transcriptions.append((type_, payload))
-
-    server.ears = EarsStub()
-    server.audio_orchestrator = AudioStub()
-    server.interrupt_speech = fake_interrupt_speech
-    server._notify_audio_event = fake_notify_audio_event
-    server.send_message = fake_send_message
-
+    async def notify(event, **fields):
+        events.append(event)
+    server.interrupt_speech, server._notify_audio_event = interrupt_speech, notify
     asyncio.run(server._monitor_voice_barge_in(1))
-
-    assert called["reason"] == "voice_barge_in"
-    queued = asyncio.run(server._text_input_queue.get())
-    assert queued[1] == "继续说下去"
-    assert audio_events[0][0] == "speech_activity"
-    assert audio_events[1][0] == "barge_in_captured"
-    assert transcriptions[0][0] == "transcription"
+    assert reasons == ["voice_barge_in"] and events == ["speech_activity"]
 
 
 def _proactive_server(*, websocket=True, ui_state="IDLE", text_only=False):

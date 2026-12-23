@@ -3,12 +3,14 @@ import edge_tts
 import pygame
 import os
 import re
+import subprocess
 import tempfile
 import threading
 import unicodedata
 
 
 # Small tempo changes only. Shifting the pitch of a neural voice is what makes it sound synthetic.
+CHIME = "/System/Library/Sounds/Tink.aiff"
 BASE_RATE = "-4%"          # the pace the user chose by ear (2026-12-23)
 EMOTION_RATE = {"happy": "+0%", "sad": "-10%", "angry": "+0%"}
 
@@ -102,6 +104,12 @@ class KageMouth:
                 self._active_temp_files.discard(file_path)
             except OSError:
                 pass
+
+    @staticmethod
+    def chime():
+        """"I heard you", right away and without the network."""
+        if os.path.exists(CHIME):
+            subprocess.Popen(['afplay', '-v', '0.4', CHIME], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
     def cleanup_temp_files(self):
         """Clean up all active temporary audio files."""

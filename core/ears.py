@@ -1,411 +1,232 @@
-import pyaudio
-import wave
-import math
-import struct
+"""Listening: one microphone stream that stays open, one small streaming recognizer for both the name and the request.
 
+The same recognizer hears "Hey Kage" and what follows, so "Hey Kage, 今天天气怎么样" works in one breath. Speech heard while
+Kage is asleep is only checked for the name: it is not logged, stored or sent anywhere.
+"""
+from __future__ import annotations
 
-class _AudioOpFallback:
-    """Pure Python fallback for audioop.rms on 16-bit PCM audio (PEP 594 Python 3.13+ compat)."""
-
-    @staticmethod
-    def rms(fragment: bytes, width: int) -> int:
-        if not fragment or width != 2:
-            return 0
-        count = len(fragment) // 2
-        if count == 0:
-            return 0
-        shorts = struct.unpack(f"<{count}h", fragment[:count * 2])
-        sum_sq = sum(s * s for s in shorts)
-        return int(math.sqrt(sum_sq / count))
-
-
-try:
-    import audioop
-except ImportError:
-    try:
-        import audioop_lts as audioop
-    except ImportError:
-        audioop = _AudioOpFallback()
-
-
-import os
-from funasr import AutoModel
-# Suppress heavy logging from FunASR/ModelScope
+from collections import deque
 import logging
-logging.getLogger('modelscope').setLevel(logging.CRITICAL)
+import math
+from pathlib import Path
+import queue
+import re
+import threading
+import time
 
-# Vosk for lightweight wake word detection
-try:
-    from vosk import Model as VoskModel, KaldiRecognizer
-    import json as vosk_json
-    VOSK_AVAILABLE = True
-except ImportError:
-    VOSK_AVAILABLE = False
-    print("⚠️ Vosk not installed, wake word detection disabled")
+import numpy as np
+
+logger = logging.getLogger(__name__)
+RATE, CHUNK = 16000, 1600                   # 100 ms
+MODEL = 'sherpa-onnx-x-asr-480ms-streaming-zipformer-transducer-zh-en-punct-int8-2026-06-05'
+SPEECH_FOLDER = Path.home() / '.kage/speech'
+END_SILENCE_S = 0.7                         # a pause this long ends the sentence
+STEADY_NOISE_END_S = 0.8                    # with music or a fan on it never gets quiet: end when no new words come
+REOPEN_S = 60                               # follows a change of microphone (AirPods) while nobody is speaking
+REQUEST_WAIT_S = 8                          # how long Kage waits for the next sentence before going back to sleep
+
+_GREETING = r'(?:hey|hei|hi|hello|okay|ok|嘿|嗨|黑|喂|诶|欸|哎|你好)[\s,，.。!！]*'
+_NAME = r'(?:kage|cage|凯奇)(?![a-z])'
+# How the recognizer writes the name when it is said another way; only believed right after a greeting.
+_NAME_LIKE = (r'(?:kage|cage|kag[a-z]*|kaka|ka|k\s?哥|kate|key|page|k|凯奇|卡[哥给嘎盖卡]|咔咔)(?![a-z])'
+              r'|卡(?=[\s,，.。!！?？]|$)')
+_CALL = re.compile(rf'(?:{_GREETING}(?:{_NAME_LIKE})|^\s*{_NAME})(?:[\s,，]*{_NAME})*[\s,，.。!！?？、]*', re.I)
+_CLEAR_CALL = re.compile(rf'(?:{_GREETING}|^\s*){_NAME}', re.I)
+_CLEAR_GREETED_CALL = re.compile(rf'{_GREETING}{_NAME}', re.I)
+_CJK_SPACE = re.compile(r'(?<=[\u3000-\u303f\u4e00-\u9fff\uff00-\uffef])\s+(?=[\u3000-\u303f\u4e00-\u9fff\uff00-\uffef])'
+                        r'|(?<=[\u3000-\u303f\uff00-\uffef])\s+')
+
+
+def after_name(text: str) -> str | None:
+    """What was said after calling Kage ('' for only the name), or None when Kage was not called."""
+    calls = list(_CALL.finditer(text))
+    return text[calls[-1].end():].strip() if calls else None
+
+
+def tidy(text: str) -> str:
+    return _CJK_SPACE.sub('', text).strip()
+
+
+class Loudness:
+    """How each 100 ms chunk compares with this room, on this microphone. A fixed level misses quiet speakers.
+
+    2: loud enough to be somebody speaking here, 1: something, 0: nothing.
+    """
+
+    def __init__(self):
+        self._recent = deque(maxlen=100)        # 10 s
+
+    def __call__(self, chunk: np.ndarray) -> int:
+        level = math.sqrt(float(np.mean(np.square(chunk)))) * 32768
+        self._recent.append(level)
+        room = sorted(self._recent)[len(self._recent) // 10]
+        return 2 if level > max(80, min(3 * room, 600)) else int(level > max(30, min(1.5 * room, 300)))
+
+
+class Microphone:
+    def __init__(self):
+        self._chunks: queue.Queue = queue.Queue()
+        self._audio = self._stream = None
+        self._opened = 0.0
+        self._silent = 0
+
+    def read(self) -> np.ndarray | None:
+        """The next 100 ms, or None when the microphone gave nothing."""
+        if self._stream is None:
+            self._open()
+        try:
+            data = self._chunks.get(timeout=1)
+        except queue.Empty:                     # unplugged, or the Mac slept
+            self.close()
+            return None
+        self._silent = 0 if any(data) else self._silent + 1
+        if self._silent == 50:
+            logger.warning('麦克风只有静音：到“系统设置 > 隐私与安全性 > 麦克风”里允许 Kage')
+        return np.frombuffer(data, np.int16).astype(np.float32) / 32768
+
+    def _open(self) -> None:
+        import pyaudio
+        self._audio = pyaudio.PyAudio()         # a new one sees the current default microphone
+        self.clear()
+
+        def store(data, *_):
+            self._chunks.put(data)
+            return None, pyaudio.paContinue
+        try:
+            self._stream = self._audio.open(format=pyaudio.paInt16, channels=1, rate=RATE, input=True,
+                                            frames_per_buffer=CHUNK, stream_callback=store)
+        except OSError:
+            self.close()
+            time.sleep(1)
+            raise
+        self._opened = time.monotonic()
+
+    def refresh(self) -> None:
+        if self._stream is not None and time.monotonic() - self._opened > REOPEN_S:
+            self.close()
+
+    def clear(self) -> None:
+        while not self._chunks.empty():
+            self._chunks.get_nowait()
+
+    def close(self) -> None:
+        stream, audio, self._stream, self._audio = self._stream, self._audio, None, None
+        if stream is not None:
+            stream.close()
+        if audio is not None:
+            audio.terminate()
+
+
+def load_recognizer(folder: Path):
+    import sentencepiece
+    import sherpa_onnx
+    pieces = sentencepiece.SentencePieceProcessor(model_file=str(folder / 'bpe.model'))
+    vocab, names = folder / 'bpe.vocab', folder / 'names.txt'
+    vocab.write_text(''.join(f'{pieces.id_to_piece(i)}\t{pieces.get_score(i)}\n' for i in range(pieces.get_piece_size())))
+    names.write_text('Kage\nHey Kage\n')
+    return sherpa_onnx.OnlineRecognizer.from_transducer(
+        tokens=str(folder / 'tokens.txt'), encoder=str(folder / 'encoder.int8.onnx'),
+        decoder=str(folder / 'decoder.onnx'), joiner=str(folder / 'joiner.int8.onnx'), num_threads=1,
+        decoding_method='modified_beam_search', hotwords_file=str(names), hotwords_score=2.0,
+        modeling_unit='cjkchar+bpe', bpe_vocab=str(vocab), enable_endpoint_detection=True,
+        rule1_min_trailing_silence=10, rule2_min_trailing_silence=STEADY_NOISE_END_S, rule3_min_utterance_length=60)
+
 
 class KageEars:
-    def __init__(self, model_id="paraformer-zh"):
-        print("Loading FunASR model (Paraformer)... please wait")
-        # Initialize FunASR AutoModel
-        # We use the standard paraformer model for Chinese
-        self.model = AutoModel(
-            model="paraformer-zh",
-            vad_model="fsmn-vad",
-            punc_model="ct-punc",
-            # spk_model="cam++" # speaker verification not needed yet
-        )
-        print("FunASR (ASR) model loaded!")
+    wakeword_enabled = True
 
-        print("Loading FunASR (Emotion) model... please wait")
-        self.emotion_model = AutoModel(
-            model="emotion2vec_plus_large",
-            disable_update=True
-        )
-        print("FunASR (Emotion) model loaded!")
+    def __init__(self, recognizer=None, microphone=None):
+        self._recognizer = recognizer or load_recognizer(SPEECH_FOLDER / MODEL)
+        self._mic = microphone or Microphone()
+        self._loud = Loudness()
+        self._lock = threading.Lock()           # speaking and listening overlap for a moment
+        self.on_partial = lambda text: None     # the words so far, while Kage is awake
+        self._finished = None                   # a sentence that ended while waiting for the name
+        self._new_sentence()
 
-        # audio setting
-        self.chunk=1024
-        self.format=pyaudio.paInt16
-        self.channels=1
-        self.rate=16000
-        self.temp_audio_file="temp_kage_listening.wav"
+    def _new_sentence(self) -> None:
+        self._stream = self._recognizer.create_stream()
+        self._text, self._spoke, self._quiet = '', False, 0
+        self._before = deque(maxlen=5)          # held back while the room is silent, so idling costs nothing
+        self._active = False
 
-        # parameters for listening threshold
-        # 阈值调高可减少环境噪音干扰 (默认 500，建议 1000-1500)
-        self.THRESHOLD=1200
-        self.SILENCE_DURATION=1.5 # stop recording after silence
-        
-        # Wake Word Detection (using Vosk English model)
-        self.wakeword_enabled = VOSK_AVAILABLE
-        # Vosk 常把 "kage" 识别为各种近似词，所以用宽松匹配
-        # 精确关键词列表（子串匹配）
-        self.wakeword_keywords = [
-            "hey kage", "kage", "hey cage", "cage",
-            "hey kaj", "kaj", "hey cadge", "cadge",
-            "hey page", "hey gage", "gage",
-            "hey kate", "hey case",
-            "k age", "hey k",
-        ]
-        # 模糊匹配核心音素：只要文本中包含类似 "kage/cage/kaj" 的音就算命中
-        self._wakeword_fuzzy_cores = ["kag", "cag", "kaj", "cadg", "gag", "kej", "kag"]
-        self.vosk_model = None
-        if self.wakeword_enabled:
-            try:
-                print("Loading Vosk model for wake word...")
-                # 使用英文小模型，更准确识别 "Hey Kage"
-                vosk_model_path = os.path.expanduser("~/.vosk/vosk-model-small-en-us-0.15")
-                if os.path.exists(vosk_model_path):
-                    self.vosk_model = VoskModel(vosk_model_path)
-                else:
-                    # 尝试下载模型
-                    print("ℹ️ Vosk model not found. Please download:")
-                    print("ℹ️ https://alphacephei.com/vosk/models/vosk-model-small-en-us-0.15.zip")
-                    print("ℹ️ Extract to: ~/.vosk/vosk-model-small-en-us-0.15")
-                    self.wakeword_enabled = False
-                if self.vosk_model:
-                    print("✅ Vosk loaded! Say 'Hey Kage' to wake up.")
-            except Exception as e:
-                print(f"❌ Failed to load Vosk: {e}")
-                self.wakeword_enabled = False
-    
-    def _parse_emotion(self, emo_res):
+    def _decode(self) -> None:
+        while self._recognizer.is_ready(self._stream):
+            self._recognizer.decode_stream(self._stream)
+        self._text = self._recognizer.get_result(self._stream).strip()
+
+    def _hear(self) -> str | None:
+        """Take in 100 ms. Returns the sentence when it just ended ('' for a noise without words)."""
+        chunk = self._mic.read()
+        if chunk is None:
+            return None
+        level = self._loud(chunk)
+        self._quiet = 0 if level == 2 else self._quiet + 1
+        self._spoke = self._spoke or level == 2
+        self._before.append(chunk)
+        if level == 0 and not self._active:
+            return None
+        self._active = True
+        while self._before:
+            self._stream.accept_waveform(RATE, self._before.popleft())
+        self._decode()
+        if self._spoke and self._quiet >= END_SILENCE_S * RATE / CHUNK:
+            self._stream.accept_waveform(RATE, np.zeros(int(0.66 * RATE), np.float32))     # push out the last words now
+            self._stream.input_finished()
+            self._decode()
+        elif not self._recognizer.is_endpoint(self._stream) and (self._spoke or self._text or self._quiet < 20):
+            return None
+        sentence = self._text
+        self._new_sentence()
+        return sentence
+
+    def wait_for_wakeword(self, timeout_sec: float = 0.3, while_speaking: bool = False) -> bool:
+        """True as soon as Kage is called. Call it again and again: nothing said in between is lost.
+
+        `listen()` then goes on in the same sentence. While Kage speaks she hears herself, so the name alone is not enough.
         """
-        Parse raw emotion output from emotion2vec
-        Example input:
-        [{'key': '...', 'labels': ['生气/angry', '开心/happy', ...], 'scores': [0.001, 0.999, ...]}]
-        """
-        try:
-            if not emo_res or not isinstance(emo_res, list):
-                return "neutral"
-            
-            data = emo_res[0]
-            if 'scores' not in data or 'labels' not in data:
-                return "neutral"
-            
-            scores = data['scores']
-            labels = data['labels']
-            
-            # Find index of max score
-            max_score = -1
-            max_index = -1
-            
-            for i, score in enumerate(scores):
-                if score > max_score:
-                    max_score = score
-                    max_index = i
-            
-            if max_index != -1:
-                raw_label = labels[max_index] # e.g. "开心/happy"
-                # Extract English part
-                if "/" in raw_label:
-                    label = raw_label.split("/")[-1] # "happy"
-                else:
-                    label = raw_label
-                
-                # Map specific labels to Kage's known emotions if needed
-                # <unk> -> neutral
-                if "<unk>" in label: 
-                    return "neutral"
-                    
-                return label.lower()
-                
-            return "neutral"
-        except Exception as e:
-            print(f"Error parsing emotion: {e}")
-            return "neutral"
-    
-    def _match_wakeword(self, text: str) -> bool:
-        """Check if text contains a wake word using both exact keywords and fuzzy phoneme matching."""
-        t = text.lower().strip()
-        if not t:
-            return False
-        # 1. Exact keyword substring match
-        for keyword in self.wakeword_keywords:
-            if keyword in t:
-                return True
-        # 2. Fuzzy phoneme core match — catches Vosk misrecognitions
-        # Remove spaces for phoneme matching (e.g. "k age" -> "kage")
-        t_nospace = t.replace(" ", "")
-        for core in self._wakeword_fuzzy_cores:
-            if core in t_nospace:
-                return True
+        clear = _CLEAR_GREETED_CALL if while_speaking else _CLEAR_CALL
+        until = time.monotonic() + timeout_sec
+        with self._lock:
+            while time.monotonic() < until:
+                sentence = self._hear()
+                if sentence and (clear.search(sentence) if while_speaking else after_name(sentence) is not None):
+                    self._finished = sentence
+                    return True
+                if clear.search(self._text):
+                    return True
+            if not self._spoke and not self._text:
+                self._mic.refresh()
         return False
 
-    def wait_for_wakeword(self, timeout_sec: float = 300) -> bool:
-        """
-        使用 Vosk 低功耗等待唤醒词。
-        返回 True 表示检测到唤醒词，False 表示超时或唤醒词功能未启用。
-        """
-        if not self.wakeword_enabled or not self.vosk_model:
-            # 唤醒词未启用，直接返回 True 跳过等待
-            return True
-        
-        print("\n💤 Kage is sleeping... Say 'Hey Kage' to wake up!")
-        
-        p = pyaudio.PyAudio()
-        CHUNK_SIZE = 4000  # 250ms at 16kHz
-        
-        stream = p.open(
-            format=pyaudio.paInt16,
-            channels=1,
-            rate=16000,
-            input=True,
-            frames_per_buffer=CHUNK_SIZE
-        )
-        
-        # 创建 Vosk 识别器
-        recognizer = KaldiRecognizer(self.vosk_model, 16000)
-        
-        chunks_per_second = 16000 / CHUNK_SIZE
-        max_chunks = int(timeout_sec * chunks_per_second)
-        chunk_count = 0
-        
-        detected = False
-        
-        try:
-            while chunk_count < max_chunks:
-                audio_data = stream.read(CHUNK_SIZE, exception_on_overflow=False)
-                
-                # Vosk 实时识别
-                if recognizer.AcceptWaveform(audio_data):
-                    result = vosk_json.loads(recognizer.Result())
-                    text = result.get("text", "").lower()
-                    
-                    # DEBUG: 打印识别结果
-                    if text:
-                        print(f"\n[Vosk] Heard: '{text}'")
-                    
-                    # 检查是否包含唤醒词
-                    if self._match_wakeword(text):
-                        print(f"\n🎯 Wake word detected in '{text}'")
-                        detected = True
-                
-                # 也检查部分结果（更快响应）
-                partial = vosk_json.loads(recognizer.PartialResult())
-                partial_text = partial.get("partial", "").lower()
-                
-                # DEBUG: 打印部分结果
-                if partial_text and len(partial_text) > 2:
-                    print(f"\r[Vosk] Partial: '{partial_text}'", end="", flush=True)
-                
-                if self._match_wakeword(partial_text):
-                    print(f"\n🎯 Wake word detected in partial: '{partial_text}'")
-                    detected = True
-                
-                if detected:
+    def listen(self, timeout_sec: float = REQUEST_WAIT_S, stop=lambda: False) -> str:
+        """The next sentence without the name, or '' when nobody began to speak in time or `stop()` said so."""
+        until = time.monotonic() + timeout_sec
+        shown = ''
+        with self._lock:
+            while not stop():
+                sentence = self._finished or self._hear()
+                self._finished = None
+                if sentence:
+                    rest = after_name(sentence)
+                    request = tidy(sentence if rest is None else rest)
+                    if request:
+                        return request
+                    until = time.monotonic() + timeout_sec          # only the name so far
+                elif self._text:
+                    rest = after_name(self._text)
+                    words = tidy(self._text if rest is None else rest)
+                    if words and words != shown:
+                        shown = words
+                        self.on_partial(words)
+                elif time.monotonic() > until and not self._spoke:
                     break
-                    
-                chunk_count += 1
-                
-                # 每 10 秒打印一次状态
-                if chunk_count % (int(chunks_per_second) * 10) == 0:
-                    print(".", end="", flush=True)
-                    
-        except KeyboardInterrupt:
-            print("\n⚠️ Wake word detection interrupted")
-        finally:
-            stream.stop_stream()
-            stream.close()
-            p.terminate()
-        
-        return detected
+        return ''
 
-    def listen(self):
-        # auto stop when long time no sound
-        p = pyaudio.PyAudio() # boot up audio driver
-        stream = p.open(format=self.format,
-                        channels=self.channels,
-                        rate=self.rate,
-                        input=True,
-                        frames_per_buffer=self.chunk)
-        
-        frames = []
-        silence_chunks = 0 # the chunks of silence
-        has_started =False # whether we have started recording
-
-        print("\n👂 Kage is listening... (Speak)")
-
-        chunks_per_second = self.rate / self.chunk
-        max_silence_chunks = int(self.SILENCE_DURATION * chunks_per_second)
-
-        while True:
-            try:
-                data = stream.read(self.chunk, exception_on_overflow=False)
-                frames.append(data)
-
-                # caculate volume
-                rms = audioop.rms(data, 2) 
-                
-                # simple visualization
-                bar = " " * int(rms / 100)
-                if rms > self.THRESHOLD:
-                     print(f"\rVolume: {rms} {bar}", end="")
-
-                # core logic
-                if rms > self.THRESHOLD:
-                    # voice enough to start
-                    has_started = True
-                    silence_chunks = 0
-                else:
-                    # voice too low
-                    if has_started:
-                        silence_chunks+=1
-                
-                # if silence too long, stop recording
-                if has_started and silence_chunks > max_silence_chunks:
-                    print("\n stop recording")
-                    break
-                # Only wait 5 seconds max if not started, or 30s if started
-                if not has_started and len(frames) > chunks_per_second * 10:
-                     print("\n time out (no voice detected)")
-                     break
-                
-                if len(frames) > chunks_per_second * 60:
-                     print("\n time out (too long)")
-                     break
-            
-            except KeyboardInterrupt:
-                break
-        
-        # clean resource
-        stream.stop_stream()
-        stream.close()
-        p.terminate()
-
-        if not frames or not has_started:
-            return ""
-        
-        # save files
-        wf = wave.open(self.temp_audio_file,'wb')
-        wf.setnchannels(self.channels)
-        wf.setsampwidth(p.get_sample_size(self.format))
-        wf.setframerate(self.rate)
-        wf.writeframes(b''.join(frames))
-        wf.close()
-
-        # transcribe using FunASR
-        print("Transcribing...")
-        try:
-            # FunASR inference
-            res = self.model.generate(input=self.temp_audio_file)
-            # Result format: [{'key': 'wav_name', 'text': '你好'}]
-            if res and isinstance(res, list) and 'text' in res[0]:
-                full_text = res[0]['text']
-                
-                # Emotion Recognition
-                print("Detecting emotion...")
-                emo_res = self.emotion_model.generate(
-                    input=self.temp_audio_file,
-                    output_dir=None,
-                    granularity="utterance"
-                )
-                
-                # emo_res structure depends on version, usually: [{'key': '...', 'scores': [...], 'labels': ['happy', ...]}]
-                # But for emotion2vec_plus_large, it might return raw feats or label
-                # Let's simplify assuming standard FunASR emotion output or just return text if complex
-                
-                # Parse emotion
-                if emo_res and isinstance(emo_res, list):
-                    detected_emotion = self._parse_emotion(emo_res)
-                    print(f"[Emotion Detected]: {detected_emotion}")
-                
-                print(f"You said: {full_text}")
-                
-                # Clean up temp file
-                # Clean up temp file
-                if os.path.exists(self.temp_audio_file):
-                    os.remove(self.temp_audio_file)
-
-                # Return tuple (text, emotion_label)
-                # emotion_label is now a simple string, e.g., "happy", "angry"
-                return full_text.strip(), detected_emotion
-                
-            # Clean up temp file
-            if os.path.exists(self.temp_audio_file):
-                os.remove(self.temp_audio_file)
-                
-            return "", None
-        except Exception as e:
-            print(f"Error transcribing: {e}")
-            # Clean up temp file even if an error occurred
-            if os.path.exists(self.temp_audio_file):
-                os.remove(self.temp_audio_file)
-            return "", None
-
-    def detect_voice_activity(self, timeout_sec: float = 0.25, consecutive_chunks: int = 2) -> bool:
-        """Lightweight VAD-style probe used for barge-in detection.
-
-        It does not transcribe or persist audio. It only checks whether speech
-        activity above the configured threshold appears within a short window.
-        """
-        p = pyaudio.PyAudio()
-        stream = p.open(
-            format=self.format,
-            channels=self.channels,
-            rate=self.rate,
-            input=True,
-            frames_per_buffer=self.chunk,
-        )
-
-        chunks_per_second = max(1, int(self.rate / self.chunk))
-        max_chunks = max(1, int(timeout_sec * chunks_per_second))
-        hits = 0
-
-        try:
-            for _ in range(max_chunks):
-                data = stream.read(self.chunk, exception_on_overflow=False)
-                rms = audioop.rms(data, 2)
-                if rms > self.THRESHOLD:
-                    hits += 1
-                    if hits >= max(1, int(consecutive_chunks)):
-                        return True
-                else:
-                    hits = 0
-        finally:
-            stream.stop_stream()
-            stream.close()
-            p.terminate()
-
-        return False
-
-
+    def forget(self, echo_s: float = 0.25) -> None:
+        """Drop what was heard so far: Kage's own voice."""
+        with self._lock:
+            time.sleep(echo_s)
+            self._mic.clear()
+            self._finished = None
+            self._new_sentence()

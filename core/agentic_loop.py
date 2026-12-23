@@ -144,7 +144,9 @@ _RE_WEATHER_CITY = re.compile(r"([\u4e00-\u9fffA-Za-z·\-]{1,20})\s*(的)?\s*天
 _RE_WEATHER_FILLER = re.compile(
     r"^(帮我查一下|帮我查下|查一下|查下|查询|帮我|请|麻烦|帮忙|希望|想|我想|我想要)"
 )
-_RE_WEATHER_TIME_PREFIX = re.compile(r"^(今天|明天|后天)")
+_WEATHER_TIME = r"(?:今天|今晚|明天|后天|现在|晚上|早上|上午|下午|这周|周末)"
+_RE_WEATHER_TIME = re.compile(rf"^(?:{_WEATHER_TIME}的?)+|(?:的?{_WEATHER_TIME})+的?$")
+_RE_WEATHER_HERE = re.compile(r"(?:那|的|外面|外边|这里|这边|这儿|本地|当地|看看|看下|看一下|告诉我|我们?(?:这|这里|这边|这儿))+")
 
 # Read-only tools that can safely run in parallel via asyncio.gather.
 # Hoisted to module level so we don't rebuild a set on every check.
@@ -1635,19 +1637,24 @@ class AgenticLoop:
         return 0
 
     @staticmethod
-    def _extract_weather_city(user_input: str) -> str:
+    def _extract_weather_city(user_input: str, default: str = "上海") -> str:
         s = str(user_input or "").strip()
         m = _RE_WEATHER_CITY.search(s)
         if m:
             city = str(m.group(1) or "").strip(" ，,。.!！?")
             # remove common fillers and temporal words accidentally captured
             city = _RE_WEATHER_FILLER.sub("", city)
-            city = _RE_WEATHER_TIME_PREFIX.sub("", city)
-            city = city.strip(" ，,。.!！?")
-            city = city.strip()
+            city = _RE_WEATHER_TIME.sub("", city).strip(" ，,。.!！?")
+            if _RE_WEATHER_HERE.fullmatch(city):
+                city = ""
             if city:
                 return city
-        return "上海"
+        else:                                   # "明天上海会下雨吗"
+            import jieba.posseg
+            for word, kind in jieba.posseg.cut(s):
+                if kind == "ns" or word.isascii() and word.istitle():
+                    return word
+        return default
 
     @staticmethod
     def _normalize_city_for_weather_api(city: str) -> str:

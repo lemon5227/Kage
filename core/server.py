@@ -673,10 +673,8 @@ class KageServer:
             self.mouth = KageMouth(voice=voice)
 
             logger.info("Loading ASR models...")
-            self.ears = KageEars(model_id="paraformer-zh")
+            self.ears = KageEars()
 
-        # In the background, but only after the speech models: transformers switches torch to its "meta" device while it
-        # loads, for every thread, so loading both at once fails at random ("Cannot copy out of meta tensor").
         def _warmup():
             self.memory.warmup_model()
         threading.Thread(target=_warmup, daemon=True, name="memory-warmup").start()
@@ -899,8 +897,9 @@ class KageServer:
         logger.info("Client connected!")
         await self.send_state("IDLE")
 
-    async def disconnect(self):
-        self.active_websocket = None
+    async def disconnect(self, websocket: WebSocket):
+        if self.active_websocket is websocket:          # a window that was replaced must not cut off its successor
+            self.active_websocket = None
         logger.info("Client disconnected")
 
     def reload_model_broker(self) -> None:
@@ -1275,43 +1274,13 @@ class KageServer:
         return bool(interrupted)
 
     async def _monitor_voice_barge_in(self, speech_revision: int) -> None:
-        ears = self.ears
-        if not self.audio_orchestrator.should_enable_voice_barge_in(
-            text_only_mode=self._text_only_mode,
-            ears=ears,
-        ):
-            return
+        """"Hey Kage" while she speaks stops her; the main loop then listens on in the same sentence."""
         while speech_revision == self._speech_revision and str(self._ui_state or "") == "SPEAKING":
-            detected = await asyncio.to_thread(ears.detect_voice_activity, 0.2, 2)
-            if speech_revision != self._speech_revision:
+            if await asyncio.to_thread(self.ears.wait_for_wakeword, 0.3, True):
+                if speech_revision == self._speech_revision:
+                    await self._notify_audio_event("speech_activity", source="voice_barge_in")
+                    await self.interrupt_speech(reason="voice_barge_in")
                 return
-            if detected:
-                await self._notify_audio_event("speech_activity", source="voice_barge_in")
-                await self.interrupt_speech(reason="voice_barge_in")
-                await self._capture_barge_in_followup(ears)
-                return
-            await asyncio.sleep(0.02)
-
-    async def _capture_barge_in_followup(self, ears: Any) -> None:
-        listen_result = await asyncio.to_thread(ears.listen)
-        outcome = self.audio_orchestrator.normalize_listen_result(listen_result)
-        if not outcome.has_input:
-            return
-        turn_id = f"voice-barge-{int(time.time() * 1000)}"
-        await self._text_input_queue.put((turn_id, outcome.text))
-        await self.send_message(
-            "transcription",
-            {
-                "text": outcome.text,
-                "emotion": outcome.emotion,
-                "source": "voice_barge_in",
-            },
-        )
-        await self._notify_audio_event(
-            "barge_in_captured",
-            source="voice_barge_in",
-            text_len=len(outcome.text),
-        )
 
     def _background_ack_text(self, task_type: str) -> str:
         task = str(task_type or "")
@@ -1390,6 +1359,10 @@ class KageServer:
 
         # 会话状态
         in_conversation = False  # 是否在对话中
+        if self.ears is not None:
+            loop = asyncio.get_running_loop()
+            self.ears.on_partial = lambda text: asyncio.run_coroutine_threadsafe(
+                self.send_message("hearing", {"text": text}), loop)
         
         while self.is_running:
             try:
@@ -1430,25 +1403,23 @@ class KageServer:
                     if self.audio_orchestrator.should_wait_for_wakeword(in_conversation=in_conversation, ears=ears):
                             # 0. Wake Word Phase (待机模式)
                             # Use short timeout so we can check text_input_queue frequently
-                            await self.send_state("IDLE")
-                            wakeword_detected = await asyncio.to_thread(ears.wait_for_wakeword, 2)
+                            if self._ui_state != "IDLE":
+                                await self.send_state("IDLE")
+                            wakeword_detected = await asyncio.to_thread(ears.wait_for_wakeword, 0.3)
 
                             if not wakeword_detected:
                                 # 超时，回到循环顶部检查文字输入队列
                                 continue
 
-                            # 唤醒成功，先说话再监听 (阻塞模式，避免听到自己的声音)
-                            await self.send_message("expression", {"name": "f02", "duration": 1.5})  # surprised
-                            await self.mouth_speak("我在，怎么了？", "happy")
-                            in_conversation = True
-
-                            # 说完后开始监听
+                            # Answer with a look and a short sound, not a sentence: the request is often already being
+                            # said ("Hey Kage, 今天天气怎么样") and speaking now would talk over it.
                             await self.send_state("LISTENING")
-                            listen_result = await asyncio.to_thread(ears.listen)
+                            await self.send_message("expression", {"name": "f02", "duration": 1.5})  # surprised
+                            await asyncio.to_thread(self.mouth.chime)
+                            in_conversation = True
                     else:
-                        # 已在对话中，直接监听
                         await self.send_state("LISTENING")
-                        listen_result = await asyncio.to_thread(ears.listen)
+                    listen_result = await asyncio.to_thread(ears.listen, stop=lambda: not self._text_input_queue.empty())
 
                     outcome = self.audio_orchestrator.normalize_listen_result(listen_result)
                     user_input = outcome.text
@@ -1867,6 +1838,7 @@ class KageServer:
                             fetch_metno=self._fetch_weather_metno,
                             fetch_weather_tool_call_quick=self._fetch_weather_tool_call_quick,
                             log_fn=log,
+                            local_city=self._get_effective_city,
                         )
                         if reply:
                             await self.mouth_speak(reply, current_emotion_str)
@@ -2599,11 +2571,11 @@ async def websocket_endpoint(websocket: WebSocket):
             except (json.JSONDecodeError, Exception):
                 pass
     except WebSocketDisconnect:
-        await kage_server.disconnect()
+        await kage_server.disconnect(websocket)
     except Exception as e:
         print(f"WebSocket Error: {e}")
         try:
-            await kage_server.disconnect()
+            await kage_server.disconnect(websocket)
         except Exception:
             pass
 

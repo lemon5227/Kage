@@ -122,6 +122,27 @@ export function toast(text: string, ms = 4000): void {
   window.setTimeout(() => el.remove(), ms);
 }
 
+let captionEl: HTMLDivElement | null = null;
+let captionTimer: number | undefined;
+
+export function caption(text: string, ms = 5000): void {
+  window.clearTimeout(captionTimer);
+  if (text) {
+    ensureStyles();
+    if (!captionEl) {
+      captionEl = document.createElement('div');
+      captionEl.className = 'kage-toast';
+      captionEl.setAttribute('role', 'status');
+      document.body.appendChild(captionEl);
+    }
+    captionEl.textContent = text;
+    captionTimer = window.setTimeout(() => caption(''), ms);
+  } else {
+    captionEl?.remove();
+    captionEl = null;
+  }
+}
+
 export function handleProactive(data: { event?: string; notification?: ProactiveNotification; tools?: string[];
                                         error?: string }): void {
   if (data.event === 'heartbeat' && data.notification) showNotice(data.notification);

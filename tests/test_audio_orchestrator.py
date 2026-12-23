@@ -6,7 +6,7 @@ class EarsStub:
         self.wakeword_enabled = wakeword_enabled
 
     @staticmethod
-    def detect_voice_activity(timeout_sec: float, consecutive_chunks: int) -> bool:
+    def wait_for_wakeword(timeout_sec: float) -> bool:
         return False
 
 

@@ -347,7 +347,7 @@ let online = false;
 const LINES = {
   offline: '我还没醒。点启动叫我。',
   idle: '准备好了，点启动就能和我说话。',
-  ready: '我在听。先说“Hey Kage”，再说你要做的事。',
+  ready: '我在听。说“Hey Kage，今天天气怎么样”试试。',
 };
 
 function renderLaunch() {

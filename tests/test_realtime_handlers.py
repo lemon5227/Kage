@@ -27,7 +27,7 @@ class DummyToolExecutor:
 
 
 class DummyAgenticLoop:
-    def _extract_weather_city(self, user_input):
+    def _extract_weather_city(self, user_input, default="上海"):
         return "巴黎"
 
     def _extract_weather_day_offset(self, user_input):
@@ -93,3 +93,19 @@ def test_weather_fastpath_uses_cache_when_present():
     )
 
     assert result == "巴黎: 多云"
+
+
+def test_weather_without_a_city_is_the_weather_here():
+    from core.agentic_loop import AgenticLoop
+    asked = []
+
+    def ask(text, here):
+        return asyncio.run(weather_fastpath(
+            text, agentic_loop=AgenticLoop, get_fast_cache=lambda key, ttl: None, set_fast_cache=lambda key, value: None,
+            fetch_open_meteo=lambda city, day: asked.append(city) or "晴", fetch_metno=lambda city: "",
+            fetch_weather_tool_call_quick=lambda city: None, log_fn=lambda *a, **k: None, local_city=lambda: here))
+    for text in ("今天天气如何？", "外面天气怎么样", "查一下今天的天气", "那明天天气呢", "北京今天天气怎么样", "上海明天的天气",
+                 "明天上海会下雨吗？", "明天会下雨吗？"):
+        ask(text, "Budapest")
+    assert asked[:4] == ["Budapest"] * 4
+    assert "今天" not in asked[4] and "明天" not in asked[5] and "Budapest" not in asked[4:7] and asked[7] == "Budapest"

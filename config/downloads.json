@@ -5,11 +5,11 @@
     "size": 17904857,
     "sha256": "14d86f3e73cc6635c529567bf4dd3435bb9b3bd466516bb3e1b37daa03a9eb4a"
   },
-  "wakeword": {
-    "folder": "vosk-model-small-en-us-0.15",
-    "url": "https://alphacephei.com/vosk/models/vosk-model-small-en-us-0.15.zip",
-    "size": 41205931,
-    "md5": "09ab50ccd62b674cbaa231b825f9c1cb"
+  "speech": {
+    "folder": "sherpa-onnx-x-asr-480ms-streaming-zipformer-transducer-zh-en-punct-int8-2026-06-05",
+    "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-x-asr-480ms-streaming-zipformer-transducer-zh-en-punct-int8-2026-06-05.tar.bz2",
+    "size": 133895136,
+    "sha256": "fa5f63d618e5a01526e275a358bb7772e403f84808a4769fba52cffd8160bf74"
   },
   "huggingface": ["https://huggingface.co", "https://hf-mirror.com"],
   "models": [

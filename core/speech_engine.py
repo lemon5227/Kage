@@ -5,7 +5,6 @@ Extracted from KageServer to reduce the god-class burden.
 This module handles:
 - mouth_speak: TTS request → expression → motion → audio playback
 - _send_random_motion: select and send motion based on emotion
-- _monitor_voice_barge_in: detect voice interruption during playback
 - _sanitize_for_speech: clean text for TTS
 """
 
@@ -80,7 +79,7 @@ async def mouth_speak(
             ears=kage_server.ears,
         ):
             barge_task = asyncio.create_task(
-                _monitor_voice_barge_in(kage_server, speech_revision)
+                kage_server._monitor_voice_barge_in(speech_revision)
             )
         # Blocking Playback
         try:
@@ -92,6 +91,8 @@ async def mouth_speak(
                     await barge_task
         # Done
         if speech_revision == kage_server._speech_revision:
+            if kage_server.ears is not None:
+                await asyncio.to_thread(kage_server.ears.forget)        # her own voice; kept when "Hey Kage" cut in
             await kage_server.send_state("IDLE")
     else:
         try:
@@ -116,21 +117,3 @@ async def _send_random_motion(kage_server, emotion: str | None = None) -> None:
     weights = list(weights_map.values())
     group = random.choices(groups, weights=weights, k=1)[0]
     await kage_server.send_message("motion", {"group": group, "index": motion_idx})
-
-
-async def _monitor_voice_barge_in(kage_server, speech_revision: int) -> None:
-    """Monitor voice input during playback for barge-in."""
-    if kage_server.ears is None:
-        return
-    try:
-        while speech_revision == kage_server._speech_revision:
-            await asyncio.sleep(0.1)
-            # Check if new voice input detected
-            if kage_server.audio_orchestrator.check_voice_barge_in():
-                logger.info("Voice barge-in detected, stopping playback")
-                kage_server._speech_revision += 1
-                break
-    except asyncio.CancelledError:
-        pass
-    except Exception as exc:
-        logger.debug("Voice barge-in monitor error: %s", exc)

@@ -1,7 +1,7 @@
 import './style.css';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { AVATAR_STORAGE_KEY, DEFAULT_AVATAR, chosenAvatar, type AvatarView } from './avatar';
-import { handleProactive, initNotices, showTurnReview } from './notices';
+import { caption, handleProactive, initNotices, showTurnReview } from './notices';
 import { SIZE_STORAGE_KEY, applySize } from './size';
 
 const canvas = document.createElement('canvas');
@@ -115,6 +115,10 @@ function setupWebSocket(avatar: AvatarView) {
           console.error('State Event Error', e);
         }
       }
+
+      // What Kage hears, word by word, so a wrong word is seen at once
+      if (data.type === "hearing") caption(String(data.text || ''));
+      if (data.type === "transcription") caption(String(data.text || ''), 2500);
 
       // Handle Speech Text
       if (data.type === "speech") {

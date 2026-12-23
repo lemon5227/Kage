@@ -1,13 +1,11 @@
-"""Tests for Round 14 ISSUE-6: Audio temporary file isolation and audioop compatibility."""
+"""Tests for Round 14 ISSUE-6: Audio temporary file isolation."""
 
 import os
-import struct
 import tempfile
 from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 
 from core.mouth import KageMouth
-from core.ears import _AudioOpFallback
 
 
 class TestMouthAudioIsolation:
@@ -53,18 +51,3 @@ class TestMouthAudioIsolation:
             # Should have deleted the file
             assert not os.path.exists(temp_path)
             assert temp_path not in mouth._active_temp_files
-
-
-class TestAudioopFallbackRMS:
-    def test_rms_calculation_exactness(self):
-        # Generate 100 samples of 16-bit PCM (signed 16-bit)
-        # E.g., alternating between 1000 and -1000 -> RMS should be 1000
-        samples = [1000, -1000] * 50
-        pcm_bytes = struct.pack(f"<{len(samples)}h", *samples)
-        
-        rms = _AudioOpFallback.rms(pcm_bytes, 2)
-        assert rms == 1000
-
-    def test_rms_empty_or_invalid(self):
-        assert _AudioOpFallback.rms(b"", 2) == 0
-        assert _AudioOpFallback.rms(b"123", 1) == 0

@@ -236,8 +236,9 @@ async def weather_fastpath(
     fetch_metno: Callable[[str], str],
     fetch_weather_tool_call_quick: Callable[[str], dict | None],
     log_fn: Callable[..., None],
+    local_city: Callable[[], str] = lambda: "",
 ) -> str:
-    city_raw = agentic_loop._extract_weather_city(str(user_input))
+    city_raw = agentic_loop._extract_weather_city(str(user_input), default="") or await asyncio.to_thread(local_city) or "上海"
     day_offset = agentic_loop._extract_weather_day_offset(str(user_input))
     city = agentic_loop._normalize_city_for_weather_api(city_raw)
     cache_key = f"weather_fast:{str(city_raw).strip().lower()}:{int(day_offset)}"
