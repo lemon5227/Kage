@@ -675,11 +675,6 @@ class KageServer:
             logger.info("Loading ASR models...")
             self.ears = KageEars()
 
-        def _warmup():
-            self.memory.warmup_model()
-        threading.Thread(target=_warmup, daemon=True, name="memory-warmup").start()
-        logger.info("Vector search model warming up in background...")
-
         # --- Tool Registry ---
         logger.info("Loading tool registry...")
         self.tool_registry = create_default_registry(memory_system=self.memory)

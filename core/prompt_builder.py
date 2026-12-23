@@ -241,8 +241,6 @@ class PromptBuilder:
                     memories = []
                 elif vector_weight <= 0:
                     memories = self.memory.bm25_search(user_input, n_results=5)
-                elif bm25_weight <= 0:
-                    memories = self.memory.vector_search(user_input, n_results=5)
                 else:
                     memories = self.memory.recall(user_input, n_results=5)
                 log(

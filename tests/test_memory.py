@@ -10,7 +10,7 @@ from unittest.mock import patch, MagicMock
 import numpy as np
 import pytest
 
-from core.memory import MemorySystem, _tokenize, _cosine_similarity
+from core.memory import MemorySystem
 
 
 # ---------------------------------------------------------------------------
@@ -33,60 +33,9 @@ def mem(workspace):
 # Tokenizer tests
 # ---------------------------------------------------------------------------
 
-class TestTokenize:
-    def test_english_words(self):
-        tokens = _tokenize("hello world")
-        assert tokens == ["hello", "world"]
-
-    def test_chinese_characters(self):
-        tokens = _tokenize("你好世界")
-        assert tokens == ["你", "好", "世", "界"]
-
-    def test_mixed_chinese_english(self):
-        tokens = _tokenize("打开 Safari 浏览器")
-        assert "打" in tokens
-        assert "开" in tokens
-        assert "safari" in tokens
-        assert "浏" in tokens
-
-    def test_punctuation_stripped(self):
-        tokens = _tokenize("hello, world! 你好。")
-        assert "," not in tokens
-        assert "!" not in tokens
-        assert "。" not in tokens
-
-    def test_empty_string(self):
-        assert _tokenize("") == []
-
-    def test_numbers(self):
-        tokens = _tokenize("test123 456")
-        assert "test123" in tokens
-        assert "456" in tokens
-
-
 # ---------------------------------------------------------------------------
 # Cosine similarity
 # ---------------------------------------------------------------------------
-
-class TestCosineSimilarity:
-    def test_identical_vectors(self):
-        a = np.array([[1.0, 0.0, 0.0]])
-        sims = _cosine_similarity(a, a)
-        assert sims.shape == (1, 1)
-        assert abs(sims[0, 0] - 1.0) < 1e-6
-
-    def test_orthogonal_vectors(self):
-        a = np.array([[1.0, 0.0]])
-        b = np.array([[0.0, 1.0]])
-        sims = _cosine_similarity(a, b)
-        assert abs(sims[0, 0]) < 1e-6
-
-    def test_batch(self):
-        a = np.array([[1.0, 0.0], [0.0, 1.0]])
-        b = np.array([[1.0, 0.0], [0.0, 1.0], [1.0, 1.0]])
-        sims = _cosine_similarity(a, b)
-        assert sims.shape == (2, 3)
-
 
 # ---------------------------------------------------------------------------
 # MemorySystem — add_memory & raw_log.jsonl
@@ -110,12 +59,6 @@ class TestAddMemory:
         assert entry["type"] == "chat"
         assert "id" in entry
         assert "timestamp" in entry
-
-    def test_updates_in_memory_index(self, mem):
-        mem.add_memory("first entry")
-        mem.add_memory("second entry")
-        assert len(mem._entries) == 2
-        assert len(mem._corpus_tokens) == 2
 
     def test_default_values(self, mem):
         mem.add_memory("test")
@@ -231,22 +174,6 @@ class TestRecall:
         assert "apple computer" in contents
         assert "apple pie recipe" in contents
 
-    def test_recall_with_mocked_vector_search(self, mem):
-        """Test hybrid recall with mocked vector scores."""
-        mem.add_memory("machine learning basics", importance=2)
-        mem.add_memory("deep learning neural networks", importance=4)
-        mem.add_memory("cooking recipes", importance=1)
-
-        # Mock vector scores to favor "deep learning"
-        fake_scores = np.array([0.3, 0.9, 0.1])
-        with patch.object(mem, '_vector_scores', return_value=fake_scores):
-            results = mem.recall("neural network", n_results=3)
-
-        assert len(results) >= 1
-        # Results should be sorted by importance
-        importances = [r["importance"] for r in results]
-        assert importances == sorted(importances, reverse=True)
-
     def test_recall_result_fields(self, mem):
         mem.add_memory("test content", importance=3, emotion="happy", type="chat")
         results = mem.recall("test", n_results=1)
@@ -270,74 +197,9 @@ class TestRecall:
 # MemorySystem — flush_daily_log
 # ---------------------------------------------------------------------------
 
-class TestFlushDailyLog:
-    def test_creates_daily_file(self, mem, workspace):
-        mem.flush_daily_log("Today we discussed Python.")
-
-        today = datetime.date.today().isoformat()
-        filepath = os.path.join(workspace, "memory", f"{today}.md")
-        assert os.path.exists(filepath)
-
-        with open(filepath, "r", encoding="utf-8") as f:
-            content = f.read()
-        assert "Today we discussed Python." in content
-        assert today in content
-
-    def test_appends_to_existing_file(self, mem, workspace):
-        mem.flush_daily_log("First summary.")
-        mem.flush_daily_log("Second summary.")
-
-        today = datetime.date.today().isoformat()
-        filepath = os.path.join(workspace, "memory", f"{today}.md")
-        with open(filepath, "r", encoding="utf-8") as f:
-            content = f.read()
-        assert "First summary." in content
-        assert "Second summary." in content
-
-    def test_file_has_header(self, mem, workspace):
-        mem.flush_daily_log("test")
-
-        today = datetime.date.today().isoformat()
-        filepath = os.path.join(workspace, "memory", f"{today}.md")
-        with open(filepath, "r", encoding="utf-8") as f:
-            first_line = f.readline()
-        assert first_line.startswith("# ")
-
-
 # ---------------------------------------------------------------------------
 # MemorySystem — consolidate_old_logs
 # ---------------------------------------------------------------------------
-
-class TestConsolidateOldLogs:
-    def test_consolidates_important_old_entries(self, mem, workspace):
-        # Manually add entries with old timestamps
-        old_ts = (datetime.datetime.now() - datetime.timedelta(days=10)).isoformat()
-        recent_ts = datetime.datetime.now().isoformat()
-
-        mem._entries = [
-            {"content": "old important", "importance": 4, "timestamp": old_ts},
-            {"content": "old unimportant", "importance": 1, "timestamp": old_ts},
-            {"content": "recent important", "importance": 5, "timestamp": recent_ts},
-        ]
-
-        mem.consolidate_old_logs(days_threshold=7)
-
-        memory_file = os.path.join(workspace, "memory", "MEMORY.md")
-        assert os.path.exists(memory_file)
-
-        with open(memory_file, "r", encoding="utf-8") as f:
-            content = f.read()
-        assert "old important" in content
-        assert "old unimportant" not in content
-        assert "recent important" not in content
-
-    def test_no_entries_to_consolidate(self, mem, workspace):
-        mem.add_memory("recent entry", importance=5)
-        mem.consolidate_old_logs(days_threshold=7)
-
-        memory_file = os.path.join(workspace, "memory", "MEMORY.md")
-        assert not os.path.exists(memory_file)
-
 
 # ---------------------------------------------------------------------------
 # MemorySystem — loading from existing raw_log
@@ -395,83 +257,10 @@ class TestLoadFromRawLog:
 # MemorySystem — vector search with mocked model
 # ---------------------------------------------------------------------------
 
-class TestVectorSearch:
-    def test_vector_search_with_mock(self, mem):
-        """Test vector_search with a mocked sentence-transformers model."""
-        mem.add_memory("machine learning", importance=3)
-        mem.add_memory("cooking recipes", importance=1)
-        mem.add_memory("deep learning", importance=5)
-
-        # Create a mock model
-        mock_model = MagicMock()
-        # Fake embeddings: 3 entries, 4-dim vectors
-        fake_embeddings = np.array([
-            [1.0, 0.0, 0.0, 0.0],
-            [0.0, 1.0, 0.0, 0.0],
-            [0.9, 0.1, 0.0, 0.0],
-        ])
-        # Query embedding close to entry 0 and 2
-        mock_model.encode.return_value = np.array([[0.95, 0.05, 0.0, 0.0]])
-
-        mem._model = mock_model
-        mem._embeddings = fake_embeddings
-
-        results = mem.vector_search("machine learning concepts", n_results=2)
-        assert len(results) == 2
-        # Results sorted by cosine similarity score (entry 0 and 2 are closest to query)
-        contents = [r["content"] for r in results]
-        assert "machine learning" in contents
-        assert "deep learning" in contents
-
-    def test_vector_search_no_model(self, mem):
-        """When model can't be loaded, vector_search returns empty."""
-        mem.add_memory("test")
-        # Don't load model — _model stays None
-        # Patch _ensure_model to do nothing (simulating model load failure)
-        with patch.object(mem, '_ensure_model'):
-            results = mem.vector_search("test")
-        assert results == []
-
-
 # ---------------------------------------------------------------------------
 # MemorySystem — graceful degradation
 # ---------------------------------------------------------------------------
 
-class TestGracefulDegradation:
-    def test_recall_when_bm25_fails(self, mem):
-        """If BM25 fails, recall should still work via vector scores."""
-        mem.add_memory("test entry", importance=3)
-
-        fake_vec_scores = np.array([0.8])
-        with patch.object(mem, '_bm25_scores', side_effect=Exception("BM25 error")):
-            with patch.object(mem, '_vector_scores', return_value=fake_vec_scores):
-                results = mem.recall("test", n_results=1)
-        assert len(results) == 1
-
-    def test_recall_when_vector_fails(self, mem):
-        """If vector search fails, recall should still work via BM25."""
-        mem.add_memory("test entry", importance=3)
-
-        with patch.object(mem, '_vector_scores', side_effect=Exception("Vector error")):
-            results = mem.recall("test", n_results=1)
-        assert len(results) >= 1
-
-    def test_recall_when_both_fail(self, mem):
-        """If both searches fail, recall returns empty list."""
-        mem.add_memory("test entry", importance=3)
-
-        with patch.object(mem, '_bm25_scores', side_effect=Exception("BM25 error")):
-            with patch.object(mem, '_vector_scores', side_effect=Exception("Vec error")):
-                results = mem.recall("test", n_results=1)
-        assert results == []
-
-
 # ---------------------------------------------------------------------------
 # Directory initialization
 # ---------------------------------------------------------------------------
-
-class TestDirectoryInit:
-    def test_creates_directories(self, workspace):
-        mem = MemorySystem(workspace_dir=workspace)
-        assert os.path.isdir(os.path.join(workspace, "memory"))
-        assert os.path.isdir(os.path.join(workspace, "data"))

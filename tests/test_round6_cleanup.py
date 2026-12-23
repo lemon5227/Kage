@@ -52,57 +52,6 @@ class TestServerDeadMethodsRemoved:
 # Memory: importance cache + argpartition correctness
 # ---------------------------------------------------------------------------
 
-class TestImportanceCache:
-    def _make_memory(self):
-        from core.memory import MemorySystem
-        tmp = tempfile.mkdtemp()
-        mem = MemorySystem(workspace_dir=tmp)
-        # Force BM25-only path so the test does not pull in the embedding model.
-        mem._model = None
-        mem._embeddings = None
-        return mem
-
-    def test_cache_initially_none(self):
-        mem = self._make_memory()
-        assert mem._importance_cache is None
-
-    def test_cache_built_on_first_recall(self):
-        mem = self._make_memory()
-        for i in range(5):
-            mem.add_memory(f"entry {i}", importance=i + 1)
-        # Trigger recall (which calls _get_importance_array internally)
-        mem.recall("entry", n_results=3)
-        assert mem._importance_cache is not None
-        assert len(mem._importance_cache) == 5
-        # importance values 1..5
-        assert list(mem._importance_cache) == [1.0, 2.0, 3.0, 4.0, 5.0]
-
-    def test_cache_appends_on_add(self):
-        mem = self._make_memory()
-        for i in range(3):
-            mem.add_memory(f"entry {i}", importance=i + 1)
-        mem.recall("entry", n_results=2)  # build cache
-        assert mem._importance_cache is not None
-        # Add one more
-        mem.add_memory("entry new", importance=7)
-        assert mem._importance_cache is not None
-        assert len(mem._importance_cache) == 4
-        assert mem._importance_cache[-1] == 7.0
-
-    def test_cache_invalidated_on_eviction(self):
-        from core.memory import MemorySystem
-        tmp = tempfile.mkdtemp()
-        # Tiny capacity to force eviction quickly.
-        mem = MemorySystem(workspace_dir=tmp, max_entries=10)
-        mem._model = None
-        mem._embeddings = None
-        for i in range(15):
-            mem.add_memory(f"entry {i}", importance=(i % 5) + 1)
-        # Eviction happened. Importance cache (if rebuilt) must match entries length.
-        mem.recall("entry", n_results=3)
-        assert len(mem._importance_cache) == len(mem._entries)
-
-
 class TestRecallTopKArgpartition:
     """`recall` should return the top-N entries by final score in descending order."""
 

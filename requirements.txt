@@ -9,11 +9,9 @@ fastapi
 uvicorn
 websockets
 jieba
-rank-bm25
 onnxruntime
 
 # Added based on codebase analysis
-chromadb>=0.4.0
 Pillow
 pystray>=0.19.5; sys_platform != 'darwin'
 rumps>=0.4.0; sys_platform == 'darwin'

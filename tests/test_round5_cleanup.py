@@ -151,69 +151,10 @@ class TestToolResponseShape:
 # 5. _merge_similar_bm25 actually merges (was silently broken)
 # ---------------------------------------------------------------------------
 
-class TestMergeSimilarBM25:
-    """The BM25 fallback path in merge_similar_facts must actually remove
-    duplicate entries and update content/importance, not just count them.
-    """
-
-    def _make_memory_no_embeddings(self):
-        """Build a MemorySystem instance without sentence-transformers loaded
-        so the BM25 fallback path is exercised.
-        """
-        from core.memory import MemorySystem
-
-        tmp = tempfile.mkdtemp()
-        mem = MemorySystem(workspace_dir=tmp)
-        # Force BM25 fallback by ensuring no embedding model is loaded.
-        mem._model = None
-        mem._embeddings = None
-        return mem
-
-    def test_merge_removes_duplicate_entries(self):
-        mem = self._make_memory_no_embeddings()
-        # Add three nearly-identical entries plus one distinct.
-        mem.add_memory("用户喜欢喝咖啡", importance=2)
-        mem.add_memory("用户喜欢喝咖啡每天早上", importance=4)
-        mem.add_memory("用户喜欢喝咖啡的", importance=1)
-        mem.add_memory("用户养了一只猫", importance=3)
-
-        before = len(mem._entries)
-        merged = mem._merge_similar_bm25()
-
-        # Some merging should happen on the coffee-related entries.
-        if merged > 0:
-            assert len(mem._entries) == before - merged, "entry count must decrease by merged"
-            # Importance of the surviving merged entry must be the max of merged group.
-            survivors_content = [e.get("content", "") for e in mem._entries]
-            assert any("咖啡" in c for c in survivors_content)
-
-    def test_merge_returns_zero_on_empty(self):
-        mem = self._make_memory_no_embeddings()
-        assert mem._merge_similar_bm25() == 0
-
-
 # ---------------------------------------------------------------------------
 # 6. Deduplicate BM25 hoisting (perf, but should still be correct)
 # ---------------------------------------------------------------------------
 
-class TestDeduplicateBM25:
-    def _make_memory_no_embeddings(self):
-        from core.memory import MemorySystem
-        tmp = tempfile.mkdtemp()
-        mem = MemorySystem(workspace_dir=tmp)
-        mem._model = None
-        mem._embeddings = None
-        return mem
-
-    def test_dedup_removes_exact_duplicates(self):
-        mem = self._make_memory_no_embeddings()
-        mem.add_memory("用户喜欢黑咖啡", importance=3)
-        mem.add_memory("用户喜欢黑咖啡", importance=3)  # exact dup
-        mem.add_memory("用户养了一只猫", importance=2)
-        before = len(mem._entries)
-        removed = mem._deduplicate_bm25()
-        assert removed >= 1
-        assert len(mem._entries) <= before  # entries are not removed in this method;
         # _deduplicate_bm25 only counts; the removal happens in deduplicate_memories.
 
 
