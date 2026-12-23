@@ -1,0 +1,644 @@
+{
+ "id": "silver",
+ "name": "silver",
+ "version": "1",
+ "sourceImageUrl": "",
+ "width": 864,
+ "height": 1152,
+ "parts": [
+  {
+   "id": "back_hair",
+   "name": "back_hair",
+   "role": "back_hair",
+   "group": "hair",
+   "imageUrl": "back_hair.png",
+   "zIndex": 12,
+   "visible": true,
+   "opacity": 1,
+   "depth": -0.45,
+   "pivot": {
+    "x": 0.5,
+    "y": 0.10890074525745258
+   },
+   "bounds": {
+    "x": 59.56,
+    "y": 55.8,
+    "w": 721.28,
+    "h": 1234.79
+   },
+   "meshCols": 16,
+   "meshRows": 28,
+   "physicsWeight": 1.0,
+   "followHead": 1,
+   "source": "nano-banana-3"
+  },
+  {
+   "id": "arm_r",
+   "name": "arm_r",
+   "role": "arm_r",
+   "group": "body",
+   "imageUrl": "arm_r.png",
+   "zIndex": 18,
+   "visible": true,
+   "opacity": 1,
+   "depth": -0.08,
+   "pivot": {
+    "x": 0.2779753839205059,
+    "y": 0.4566117886178862
+   },
+   "bounds": {
+    "x": 174.06,
+    "y": 502.03,
+    "w": 132.21,
+    "h": 783.84
+   },
+   "meshCols": 10,
+   "meshRows": 18,
+   "physicsWeight": 0.55,
+   "followHead": 0,
+   "source": "nano-banana-3"
+  },
+  {
+   "id": "arm_l",
+   "name": "arm_l",
+   "role": "arm_l",
+   "group": "body",
+   "imageUrl": "arm_l.png",
+   "zIndex": 18,
+   "visible": true,
+   "opacity": 1,
+   "depth": -0.08,
+   "pivot": {
+    "x": 0.7145099367660342,
+    "y": 0.4566117886178862
+   },
+   "bounds": {
+    "x": 557.72,
+    "y": 502.03,
+    "w": 119.23,
+    "h": 780.3
+   },
+   "meshCols": 10,
+   "meshRows": 18,
+   "physicsWeight": 0.55,
+   "followHead": 0,
+   "source": "nano-banana-3"
+  },
+  {
+   "id": "body",
+   "name": "body",
+   "role": "body",
+   "group": "body",
+   "imageUrl": "body.png",
+   "zIndex": 20,
+   "visible": true,
+   "opacity": 1,
+   "depth": -0.1,
+   "pivot": {
+    "x": 0.5,
+    "y": 0.42943597560975605
+   },
+   "bounds": {
+    "x": 217.74,
+    "y": 345.02,
+    "w": 422.61,
+    "h": 1036.47
+   },
+   "meshCols": 16,
+   "meshRows": 24,
+   "physicsWeight": 0.35,
+   "followHead": 0,
+   "source": "nano-banana-3"
+  },
+  {
+   "id": "head_base",
+   "name": "head_base",
+   "role": "head_base",
+   "group": "head",
+   "imageUrl": "head_base.png",
+   "zIndex": 35,
+   "visible": true,
+   "opacity": 1,
+   "depth": 0.05,
+   "pivot": {
+    "x": 0.5,
+    "y": 0.38762703252032515
+   },
+   "bounds": {
+    "x": 301.56,
+    "y": 120.73,
+    "w": 264.43,
+    "h": 330.54
+   },
+   "meshCols": 16,
+   "meshRows": 16,
+   "physicsWeight": 0.0,
+   "followHead": 1,
+   "source": "nano-banana-3"
+  },
+  {
+   "id": "nose",
+   "name": "nose",
+   "role": "nose",
+   "group": "face",
+   "imageUrl": "nose.png",
+   "zIndex": 38,
+   "visible": true,
+   "opacity": 1,
+   "depth": 0.88,
+   "pivot": {
+    "x": 0.49624532890836726,
+    "y": 0.3093313325711382
+   },
+   "bounds": {
+    "x": 426.85,
+    "y": 353.93,
+    "w": 3.8,
+    "h": 4.84
+   },
+   "meshCols": 2,
+   "meshRows": 2,
+   "physicsWeight": 0.0,
+   "followHead": 1,
+   "source": "nano-banana-3"
+  },
+  {
+   "id": "eye_r_sclera",
+   "name": "eye_r_sclera",
+   "role": "eye_r_sclera",
+   "group": "face",
+   "imageUrl": "eye_r_sclera.png",
+   "zIndex": 42,
+   "visible": true,
+   "opacity": 1,
+   "depth": 0.72,
+   "pivot": {
+    "x": 0.4253949255801152,
+    "y": 0.27540719877413616
+   },
+   "bounds": {
+    "x": 340.39,
+    "y": 295.83,
+    "w": 54.3,
+    "h": 42.88
+   },
+   "meshCols": 8,
+   "meshRows": 6,
+   "physicsWeight": 0.0,
+   "followHead": 1,
+   "source": "nano-banana-3"
+  },
+  {
+   "id": "eye_l_sclera",
+   "name": "eye_l_sclera",
+   "role": "eye_l_sclera",
+   "group": "face",
+   "imageUrl": "eye_l_sclera.png",
+   "zIndex": 43,
+   "visible": true,
+   "opacity": 1,
+   "depth": 0.72,
+   "pivot": {
+    "x": 0.5771028513507792,
+    "y": 0.27555730556084856
+   },
+   "bounds": {
+    "x": 470.78,
+    "y": 296.17,
+    "w": 55.68,
+    "h": 42.54
+   },
+   "meshCols": 8,
+   "meshRows": 6,
+   "physicsWeight": 0.0,
+   "followHead": 1,
+   "source": "nano-banana-3"
+  },
+  {
+   "id": "eye_r_iris",
+   "name": "eye_r_iris",
+   "role": "eye_r_iris",
+   "group": "face",
+   "imageUrl": "eye_r_iris.png",
+   "zIndex": 44,
+   "visible": true,
+   "opacity": 1,
+   "depth": 0.74,
+   "pivot": {
+    "x": 0.4309989122840448,
+    "y": 0.27435645126714936
+   },
+   "bounds": {
+    "x": 353.88,
+    "y": 293.06,
+    "w": 37.01,
+    "h": 46.0
+   },
+   "meshCols": 6,
+   "meshRows": 6,
+   "physicsWeight": 0.0,
+   "followHead": 1,
+   "source": "nano-banana-3",
+   "clipBy": "eye_r_sclera"
+  },
+  {
+   "id": "eye_l_iris",
+   "name": "eye_l_iris",
+   "role": "eye_l_iris",
+   "group": "face",
+   "imageUrl": "eye_l_iris.png",
+   "zIndex": 45,
+   "visible": true,
+   "opacity": 1,
+   "depth": 0.74,
+   "pivot": {
+    "x": 0.5722994341759824,
+    "y": 0.2733057037601626
+   },
+   "bounds": {
+    "x": 475.27,
+    "y": 290.64,
+    "w": 38.39,
+    "h": 48.42
+   },
+   "meshCols": 6,
+   "meshRows": 6,
+   "physicsWeight": 0.0,
+   "followHead": 1,
+   "source": "nano-banana-3",
+   "clipBy": "eye_l_sclera"
+  },
+  {
+   "id": "eye_r_lashes_lower",
+   "name": "eye_r_lashes_lower",
+   "role": "eye_r_lashes_lower",
+   "group": "face",
+   "imageUrl": "eye_r_lashes_lower.png",
+   "zIndex": 50,
+   "visible": true,
+   "opacity": 1,
+   "depth": 0.72,
+   "pivot": {
+    "x": 0.4267959222560976,
+    "y": 0.2910183045922256
+   },
+   "bounds": {
+    "x": 351.81,
+    "y": 331.45,
+    "w": 33.89,
+    "h": 7.61
+   },
+   "meshCols": 8,
+   "meshRows": 3,
+   "physicsWeight": 0.0,
+   "followHead": 1,
+   "source": "nano-banana-3"
+  },
+  {
+   "id": "eye_l_lashes_lower",
+   "name": "eye_l_lashes_lower",
+   "role": "eye_l_lashes_lower",
+   "group": "face",
+   "imageUrl": "eye_l_lashes_lower.png",
+   "zIndex": 51,
+   "visible": true,
+   "opacity": 1,
+   "depth": 0.72,
+   "pivot": {
+    "x": 0.5791042751736112,
+    "y": 0.28981745029852646
+   },
+   "bounds": {
+    "x": 482.54,
+    "y": 329.03,
+    "w": 35.62,
+    "h": 9.68
+   },
+   "meshCols": 8,
+   "meshRows": 3,
+   "physicsWeight": 0.0,
+   "followHead": 1,
+   "source": "nano-banana-3"
+  },
+  {
+   "id": "eye_r_lashes_upper",
+   "name": "eye_r_lashes_upper",
+   "role": "eye_r_lashes_upper",
+   "group": "face",
+   "imageUrl": "eye_r_lashes_upper.png",
+   "zIndex": 52,
+   "visible": true,
+   "opacity": 1,
+   "depth": 0.75,
+   "pivot": {
+    "x": 0.4159882336128049,
+    "y": 0.26264812190358233
+   },
+   "bounds": {
+    "x": 321.02,
+    "y": 280.26,
+    "w": 76.78,
+    "h": 44.61
+   },
+   "meshCols": 10,
+   "meshRows": 5,
+   "physicsWeight": 0.0,
+   "followHead": 1,
+   "source": "nano-banana-3"
+  },
+  {
+   "id": "eye_l_lashes_upper",
+   "name": "eye_l_lashes_upper",
+   "role": "eye_l_lashes_upper",
+   "group": "face",
+   "imageUrl": "eye_l_lashes_upper.png",
+   "zIndex": 53,
+   "visible": true,
+   "opacity": 1,
+   "depth": 0.75,
+   "pivot": {
+    "x": 0.582906980436992,
+    "y": 0.26219780154344513
+   },
+   "bounds": {
+    "x": 464.21,
+    "y": 277.84,
+    "w": 78.85,
+    "h": 48.42
+   },
+   "meshCols": 10,
+   "meshRows": 5,
+   "physicsWeight": 0.0,
+   "followHead": 1,
+   "source": "nano-banana-3"
+  },
+  {
+   "id": "eye_r_closed",
+   "name": "eye_r_closed",
+   "role": "eye_r_closed",
+   "group": "face",
+   "imageUrl": "eye_r_closed.png",
+   "zIndex": 56,
+   "visible": true,
+   "opacity": 1,
+   "depth": 0.74,
+   "pivot": {
+    "x": 0.4203913660230353,
+    "y": 0.2651999372776931
+   },
+   "bounds": {
+    "x": 324.83,
+    "y": 290.98,
+    "w": 76.78,
+    "h": 29.05
+   },
+   "meshCols": 10,
+   "meshRows": 4,
+   "physicsWeight": 0.0,
+   "followHead": 1,
+   "source": "nano-banana-3"
+  },
+  {
+   "id": "eye_l_closed",
+   "name": "eye_l_closed",
+   "role": "eye_l_closed",
+   "group": "face",
+   "imageUrl": "eye_l_closed.png",
+   "zIndex": 57,
+   "visible": true,
+   "opacity": 1,
+   "depth": 0.74,
+   "pivot": {
+    "x": 0.582906980436992,
+    "y": 0.2647496169175559
+   },
+   "bounds": {
+    "x": 465.24,
+    "y": 290.29,
+    "w": 76.78,
+    "h": 29.4
+   },
+   "meshCols": 10,
+   "meshRows": 4,
+   "physicsWeight": 0.0,
+   "followHead": 1,
+   "source": "nano-banana-3"
+  },
+  {
+   "id": "mouth_cavity",
+   "name": "mouth_cavity",
+   "role": "mouth_cavity",
+   "group": "face",
+   "imageUrl": "mouth_cavity.png",
+   "zIndex": 60,
+   "visible": true,
+   "opacity": 1,
+   "depth": 0.76,
+   "pivot": {
+    "x": 0.4996477494071816,
+    "y": 0.3459573885289634
+   },
+   "bounds": {
+    "x": 402.3,
+    "y": 379.18,
+    "w": 58.79,
+    "h": 38.73
+   },
+   "meshCols": 10,
+   "meshRows": 8,
+   "physicsWeight": 0.0,
+   "followHead": 1,
+   "source": "nano-banana-3"
+  },
+  {
+   "id": "mouth_closed",
+   "name": "mouth_closed",
+   "role": "mouth_closed",
+   "group": "face",
+   "imageUrl": "mouth_closed.png",
+   "zIndex": 65,
+   "visible": true,
+   "opacity": 1,
+   "depth": 0.76,
+   "pivot": {
+    "x": 0.49924746464261527,
+    "y": 0.346557815675813
+   },
+   "bounds": {
+    "x": 421.32,
+    "y": 396.12,
+    "w": 20.06,
+    "h": 6.23
+   },
+   "meshCols": 8,
+   "meshRows": 4,
+   "physicsWeight": 0.0,
+   "followHead": 1,
+   "source": "nano-banana-3"
+  },
+  {
+   "id": "brow_r",
+   "name": "brow_r",
+   "role": "brow_r",
+   "group": "face",
+   "imageUrl": "brow_r.png",
+   "zIndex": 68,
+   "visible": true,
+   "opacity": 1,
+   "depth": 0.76,
+   "pivot": {
+    "x": 0.41578809123052174,
+    "y": 0.22301993021150915
+   },
+   "bounds": {
+    "x": 326.56,
+    "y": 248.79,
+    "w": 65.36,
+    "h": 16.25
+   },
+   "meshCols": 8,
+   "meshRows": 3,
+   "physicsWeight": 0.0,
+   "followHead": 1,
+   "source": "nano-banana-3"
+  },
+  {
+   "id": "brow_l",
+   "name": "brow_l",
+   "role": "brow_l",
+   "group": "face",
+   "imageUrl": "brow_l.png",
+   "zIndex": 69,
+   "visible": true,
+   "opacity": 1,
+   "depth": 0.76,
+   "pivot": {
+    "x": 0.57590199705708,
+    "y": 0.2209184351975356
+   },
+   "bounds": {
+    "x": 462.82,
+    "y": 247.41,
+    "w": 69.52,
+    "h": 14.18
+   },
+   "meshCols": 8,
+   "meshRows": 3,
+   "physicsWeight": 0.0,
+   "followHead": 1,
+   "source": "nano-banana-3"
+  },
+  {
+   "id": "front_hair",
+   "name": "front_hair",
+   "role": "front_hair",
+   "group": "hair",
+   "imageUrl": "front_hair.png",
+   "zIndex": 76,
+   "visible": true,
+   "opacity": 1,
+   "depth": 0.88,
+   "pivot": {
+    "x": 0.5,
+    "y": 0.10890074525745258
+   },
+   "bounds": {
+    "x": 228.37,
+    "y": 56.99,
+    "w": 401.37,
+    "h": 403.73
+   },
+   "meshCols": 18,
+   "meshRows": 18,
+   "physicsWeight": 0.55,
+   "followHead": 1,
+   "source": "nano-banana-3"
+  }
+ ],
+ "landmarks": {
+  "headPivot": {
+   "x": 0.5,
+   "y": 0.3709034552845528
+  },
+  "neckPivot": {
+   "x": 0.5,
+   "y": 0.4210741869918699
+  },
+  "headCenter": {
+   "x": 0.5,
+   "y": 0.2482638888888889
+  },
+  "faceRadius": {
+   "rx": 0.1400462962962963,
+   "ry": 0.13936314363143631
+  },
+  "eyeR": {
+   "x": 0.4253949255801152,
+   "y": 0.27540719877413616,
+   "w": 0.06284470803692412,
+   "h": 0.037226483104674794
+  },
+  "eyeL": {
+   "x": 0.5771028513507792,
+   "y": 0.27555730556084856,
+   "w": 0.0644458470951897,
+   "h": 0.03692626953125
+  },
+  "nose": {
+   "x": 0.5,
+   "y": 0.31098250722497456
+  },
+  "mouth": {
+   "x": 0.49924746464261527,
+   "y": 0.346557815675813,
+   "w": 0.02321651634485095,
+   "h": 0.005403844321646341
+  },
+  "browR": {
+   "x": 0.41578809123052174,
+   "y": 0.22301993021150915,
+   "w": 0.07565382050304878
+  },
+  "browL": {
+   "x": 0.57590199705708,
+   "y": 0.2209184351975356,
+   "w": 0.08045723767784552
+  },
+  "earR": {
+   "x": 0.3599537037037037,
+   "y": 0.31098250722497456
+  },
+  "earL": {
+   "x": 0.6400462962962963,
+   "y": 0.31098250722497456
+  },
+  "cheekR": {
+   "x": 0.4029875181727078,
+   "y": 0.31098250722497456
+  },
+  "cheekL": {
+   "x": 0.5995102587581866,
+   "y": 0.31098250722497456
+  },
+  "bustCenter": {
+   "x": 0.5,
+   "y": 0.582735433604336,
+   "w": 0.36,
+   "h": 0.22
+  },
+  "hairRootR": {
+   "x": 0.3599537037037037,
+   "y": 0.10890074525745258
+  },
+  "hairRootL": {
+   "x": 0.6400462962962963,
+   "y": 0.10890074525745258
+  },
+  "bangsRoot": {
+   "x": 0.5,
+   "y": 0.10890074525745258
+  }
+ },
+ "createdWith": "nano-banana-3",
+ "createdAt": 0
+}

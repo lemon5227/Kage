@@ -466,7 +466,7 @@
           <div class="card-title">Configuration</div>
           <label style="font-size: 12px; color: var(--text-secondary); display: block; margin-bottom: 8px;">Voice Engine</label>
           <div class="select-wrapper">
-            <select><option>Edge TTS - Xiaoyi</option><option>Edge TTS - Xiaoxiao</option></select>
+            <select><option>Edge TTS - Xiaoxiao</option><option>Edge TTS - Xiaoyi</option></select>
           </div>
 
           <div style="height: 12px;"></div>
@@ -478,10 +478,17 @@
         </div>
 
         <div class="card">
-          <div class="card-title">Avatar Framing</div>
+          <div class="card-title">Avatar</div>
+          <label for="avatarSelect" style="font-size: 12px; color: var(--text-secondary); display: block; margin-bottom: 8px;">Character</label>
+          <div class="select-wrapper">
+            <select id="avatarSelect">
+              <option value="haru">Haru (Live2D sample)</option>
+            </select>
+          </div>
+          <div style="height: 14px;"></div>
           <div style="display:flex; align-items:center; justify-content:space-between; gap: 12px;">
             <div style="min-width:0;">
-              <div style="font-size: 12px; color: var(--text-secondary);">Crop bottom (hide legs)</div>
+              <div style="font-size: 12px; color: var(--text-secondary);">Crop bottom (Haru only)</div>
               <div id="cropValue" style="font-size: 13px; font-weight: 650;">(loading…)</div>
             </div>
             <div style="display:flex; gap:8px;">
@@ -1575,6 +1582,15 @@
     qs('browser-stop').addEventListener('click', browserStop);
     window.KageBrowserDemonstrations.init({request: (path, options = {}) => fetchJson(path, options, 1), apiUrl: API_URL});
     browserLoadCatalogAndRuns();
+    (async function initAvatarSelect() {
+      const select = document.getElementById('avatarSelect');
+      // Characters made with scripts/avatar/make_character.py are listed here.
+      const made = await (await fetch('./characters/index.json')).json();
+      select.prepend(...made.map(({ id, label }) => new Option(label, id)));
+      try { select.value = localStorage.getItem('kage.avatar') || 'onee'; } catch {}
+      // The avatar window reloads itself on the storage event.
+      select.addEventListener('change', () => { try { localStorage.setItem('kage.avatar', select.value); } catch {} });
+    })().catch((e) => appendLog('Character list failed: ' + e, 'stderr'));
     // Avatar crop controls
     (function initCrop() {
       const slider = document.getElementById('cropSlider');

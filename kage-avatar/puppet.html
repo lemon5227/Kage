@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8" />
+  <title>Kage 角色动作台</title>
+  <style>
+    body { margin: 0; font: 14px system-ui; background: #eef0f4; color: #223; }
+    #stage { display: flex; height: calc(100vh - 92px); justify-content: center; }
+    #stage canvas { flex: 0 1 460px; min-width: 0; height: 100%; }
+    nav { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px; justify-content: center; }
+    button { border: 1px solid #c5cad6; background: #fff; border-radius: 6px; padding: 5px 11px; cursor: pointer; }
+    button.on { background: #2f4a8a; color: #fff; }
+  </style>
+</head>
+<body>
+  <div id="stage"></div>
+  <nav id="states"></nav>
+  <nav id="actions"></nav>
+  <script type="module" src="./src/puppet/bench.ts"></script>
+</body>
+</html>

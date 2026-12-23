@@ -215,7 +215,7 @@ class AgenticLoop:
         from core.session_state import SessionState
         return AgenticLoop(
             model_provider=model_provider or self.model,
-            tool_executor=tool_executor or self.tools,
+            tool_executor=tool_executor or getattr(self.tools, 'quiet', self.tools),
             prompt_builder=prompt_builder or self.prompt,
             session_manager=session_manager if session_manager is not None else SessionState(),
             memory_system=memory_system or self.memory,
@@ -350,7 +350,9 @@ class AgenticLoop:
                 # Phase A (planner): for info route, keep decision output short.
                 max_tokens = 128 if (has_tools and route == "info") else (self.TOOL_MAX_TOKENS if has_tools else 200)
                 t1 = time.monotonic()
-                response = self.model.generate(
+                # In a thread: the server keeps sending motions and taking 👍/interrupts while the model works.
+                response = await asyncio.to_thread(
+                    self.model.generate,
                     messages=messages,
                     tools=tool_defs if has_tools else None,
                     max_tokens=max_tokens,
@@ -411,7 +413,8 @@ class AgenticLoop:
                         history=history,
                         current_emotion=emotion,
                     )
-                    forced_resp = self.model.generate(
+                    forced_resp = await asyncio.to_thread(
+                        self.model.generate,
                         messages=forced_messages,
                         tools=forced_tools if forced_tools else None,
                         max_tokens=max_tokens,
@@ -434,7 +437,8 @@ class AgenticLoop:
                         history=history,
                         current_emotion=emotion,
                     )
-                    forced_resp = self.model.generate(
+                    forced_resp = await asyncio.to_thread(
+                        self.model.generate,
                         messages=forced_messages,
                         tools=forced_tools if forced_tools else None,
                         max_tokens=max_tokens,
@@ -466,7 +470,8 @@ class AgenticLoop:
                         history=history,
                         current_emotion=emotion,
                     )
-                    forced_resp = self.model.generate(
+                    forced_resp = await asyncio.to_thread(
+                        self.model.generate,
                         messages=forced_messages,
                         tools=forced_tools if forced_tools else None,
                         max_tokens=max_tokens,
@@ -966,9 +971,11 @@ class AgenticLoop:
                     if prefer_template:
                         resp_text = self._fallback_text_from_tools(step_tool_calls, base_user_input)
                         if not resp_text:
-                            resp_text = self._respond_from_tools_with_model(base_user_input, step_tool_calls)
+                            resp_text = await asyncio.to_thread(
+                                self._respond_from_tools_with_model, base_user_input, step_tool_calls)
                     else:
-                        resp_text = self._respond_from_tools_with_model(base_user_input, step_tool_calls)
+                        resp_text = await asyncio.to_thread(
+                                self._respond_from_tools_with_model, base_user_input, step_tool_calls)
                         if not resp_text:
                             resp_text = self._fallback_text_from_tools(step_tool_calls, base_user_input)
                     if resp_text:

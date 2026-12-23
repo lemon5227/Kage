@@ -154,6 +154,7 @@ export function showTurnReview(turnId: string, ms = 30000): void {
     b.style.cssText = 'margin-left:6px;border:0;border-radius:6px;padding:2px 8px;cursor:pointer;font-size:14px;';
     b.addEventListener('click', () => {
       send({ type: 'turn_feedback', turn_id: turnId, value });
+      window.dispatchEvent(new CustomEvent('kage:verdict', { detail: value }));
       el.remove();
       reviewEl = null;
       toast(value === 'up' ? '记下了，谢谢' : '记下了，我会想办法学会', 2500);

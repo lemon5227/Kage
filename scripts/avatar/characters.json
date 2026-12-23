@@ -1,0 +1,40 @@
+{
+  "model": "cagliostrolab/animagine-xl-4.0",
+  "size": [
+    832,
+    1216
+  ],
+  "template": "{who}, solo, white background, simple background, cowboy shot, front view, straight-on, looking at viewer, standing, arms at sides, closed mouth, {look}, masterpiece, high score, great score",
+  "negative": "lowres, bad anatomy, bad hands, extra digits, text, watermark, multiple views, scenery, detailed background, from side, head tilt, open mouth, closed eyes, holding, floating hair, cropped head, low score, worst quality",
+  "characters": {
+    "gentle-short": {
+      "who": "1girl",
+      "look": "short hair, bob cut, light brown hair, blue eyes, gentle smile, cream cardigan, white collared shirt, pale blue ribbon",
+      "seeds": [
+        13
+      ],
+      "note": "seed 13 was made with the first template (no headroom terms); kept because it passed"
+    },
+    "tsundere-twintails": {
+      "who": "1girl",
+      "look": "long twintails, hair hanging down, silver hair, red hair ribbon, red eyes, light frown, plain black hoodie",
+      "seeds": [
+        61,
+        62,
+        63,
+        64
+      ]
+    },
+    "glasses-beanie": {
+      "who": "1boy",
+      "look": "short messy hair, dark blue hair, green eyes, round eyewear, grey beanie, light smile, orange jacket, grey turtleneck",
+      "seeds": [
+        71,
+        72,
+        73,
+        74
+      ]
+    }
+  },
+  "prompt_note": "SDXL reads only the first 77 tokens: keep background and pose before the character's look."
+}

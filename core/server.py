@@ -627,7 +627,7 @@ class KageServer:
         from core.tool_registry import ToolDefinition
 
         cfg = config or {}
-        voice = cfg.get("voice", {}).get("tts_voice") or "zh-CN-XiaoyiNeural"
+        voice = cfg.get("voice", {}).get("tts_voice") or "zh-CN-XiaoxiaoNeural"
         self._wakeword_enabled_cfg = bool(cfg.get("wakeword", {}).get("enabled", True))
         self._text_only_mode = _env_truthy("KAGE_TEXT_ONLY") or _env_truthy("KAGE_BENCH_TEXT_ONLY")
         self._weather_fastpath_enabled = not (str(os.environ.get("KAGE_FASTPATH_WEATHER", "1")).strip().lower() in ("0", "false", "no", "off"))
@@ -768,6 +768,9 @@ class KageServer:
                 if isinstance(cfg.get("skills"), dict) else False
             ),
         )
+        from core.tool_notice import NoticingExecutor
+        self.agentic_loop.tools = NoticingExecutor(
+            self.agentic_loop.tools, lambda phase, name: self.send_message("tool", {"phase": phase, "name": name}))
         # --- Usage-time trajectories (A2): real turns recorded locally for later learning ---
         from core.trajectories import DEFAULT_ROOT as TRAJ_ROOT, RecordingProvider, TrajectoryRecorder
         traj_cfg = cfg.get("trajectories", {}) if isinstance(cfg.get("trajectories", {}), dict) else {}
@@ -2070,6 +2073,7 @@ class KageServer:
                         experience = render_experience(hit)
                         self.trajectories.annotate(experience_from=hit["id"], experience_similarity=score)
                         self._log_server_event("experience.injected", source=hit["id"], similarity=score)
+                        await self.send_message("proactive", {"event": "experience_used"})
                 except Exception:
                     logger.warning("Experience retrieval failed", exc_info=True)
                 loop_result = None
