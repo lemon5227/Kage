@@ -26,6 +26,7 @@ RULES = '''## 做事
 - 回答是说给用户听的：一两句自然的中文，不用列表、标题和链接，除非用户要。'''
 WEEKDAYS = '一二三四五六日'
 HISTORY_TOKENS = 2500
+FACTS = 12                     # known facts sent along; a fact can matter without sharing a word with the request
 
 
 def estimate(text) -> int:
@@ -33,6 +34,13 @@ def estimate(text) -> int:
     text = str(text or '')
     wide = len(re.findall(r'[\u3000-\u9fff\uff00-\uffef]', text))
     return int(wide * 0.7 + (len(text) - wide) * 0.3) + 4
+
+
+
+def remembered(memory: dict) -> str:
+    """A memory with its day: of two that disagree, the later one holds."""
+    day = str(memory.get('timestamp') or '')[:10]
+    return str(memory['content'])[:120] + (f'（{day}）' if day else '')
 
 
 class PromptBuilder:
@@ -59,7 +67,7 @@ class PromptBuilder:
     def context_block(self, now: datetime.datetime, memories: list[dict], hints: str = '') -> str:
         lines = [f'现在是 {now:%Y-%m-%d %H:%M} 星期{WEEKDAYS[now.weekday()]}']
         if memories:
-            lines.append('以前知道的：' + '；'.join(str(m['content'])[:120] for m in memories))
+            lines.append('以前知道的：' + '；'.join(remembered(m) for m in memories))
         if hints.strip():
             lines.append(hints.strip())
         return '【' + '\n'.join(lines) + '】'
@@ -70,7 +78,7 @@ class PromptBuilder:
         memories = []
         if self.recall_enabled and self.memory is not None:
             try:
-                memories = self.memory.recall(user_input, n_results=5)
+                memories = self.memory.recall(user_input, n_results=FACTS)
             except Exception:
                 logger.warning('memory recall failed', exc_info=True)
         note = self.context_block(datetime.datetime.now(), memories, hints)

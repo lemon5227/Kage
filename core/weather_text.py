@@ -17,7 +17,7 @@ WEEKDAYS = '一二三四五六日'
 
 
 def day_offset_of(user_input: str, today: datetime.date | None = None) -> int:
-    """Days from today: 明天, 后天, 周末, 周五, 下周一. At most six (what the forecast covers)."""
+    """Days from today: 明天, 后天, 周末, 周五, 下周一. """
     s, today = str(user_input or ''), today or datetime.date.today()
     for word, days in (('大后天', 3), ('后天', 2), ('明', 1), ('tomorrow', 1)):
         if word in s.lower() and not (word == '明' and not re.search('明天|明早|明晚|明日|明儿', s)):
@@ -31,7 +31,7 @@ def day_offset_of(user_input: str, today: datetime.date | None = None) -> int:
         days += 7
     elif days < 0:
         days = 0 if named[2] == '末' else days + 7
-    return min(max(days, 0), 6)
+    return max(days, 0)
 
 
 def day_name(offset: int, today: datetime.date | None = None) -> str:

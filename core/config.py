@@ -4,6 +4,8 @@ Kage 统一配置管理模块
 集中管理所有配置，避免硬编码
 """
 import os
+import shutil
+import time
 from typing import Any
 import json
 
@@ -208,6 +210,8 @@ def load_effective_config() -> dict:
 def save_user_config_patch(patch: dict) -> dict:
     path = user_config_path()
     current = load_json(path)
+    if not current and os.path.exists(path) and os.path.getsize(path) > 2:      # unreadable: keep it, it may hold keys
+        shutil.copy2(path, f"{path}.damaged-{int(time.time())}")
     merged = deep_merge(current, patch)
     save_json(path, merged)
     return merged

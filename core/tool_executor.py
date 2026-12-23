@@ -53,6 +53,31 @@ _FS_APPLY_KIND_MAP = {
 }
 
 
+_TRASH_FOLDER = re.compile(r"(^|/)(\.?trash(es)?|废纸篓|回收站|垃圾桶|垃圾箱|recycle ?bin)(/|$)", re.I)
+# Commands that only read. Everything else run through the shell is confirmed by the user first.
+_LOOKING = frozenset("ls pwd cat head tail wc grep cut du df date cal uptime whoami uname sw_vers ps pgrep which file stat "
+                     "mdls vm_stat echo basename dirname realpath nl system_profiler".split())
+
+
+def only_looks(command: str) -> bool:
+    """True for a pipeline of reading commands: no redirection, substitution, second line or other program."""
+    if re.search(r"[<>`$\n\r\\]|&(?!&)(?<!&&)", command):
+        return False
+    parts = [p.split() for p in re.split(r"\|\||&&|[|;]", command)]
+    return all(p and p[0] in _LOOKING for p in parts)
+
+
+def as_deletion(name: str, arguments: dict) -> tuple[str, dict]:
+    """Moving something into a trash folder is deleting it: use the real Trash, with the user's yes."""
+    if name == "fs_move" and _TRASH_FOLDER.search(str(arguments.get("dest_dir") or "")):
+        return "fs_trash", {"path": arguments.get("src")}
+    if name == "fs_apply" and isinstance(arguments.get("ops"), list):
+        ops = [{"op": "trash", "path": op.get("src")} if isinstance(op, dict) and op.get("op") == "move"
+               and _TRASH_FOLDER.search(str(op.get("dest_dir") or "")) else op for op in arguments["ops"]]
+        return name, {**arguments, "ops": ops}
+    return name, arguments
+
+
 def _first_value(d: dict, keys: tuple) -> object:
     """Return d[k] for the first non-empty key in `keys`, else None."""
     for k in keys:
@@ -552,26 +577,15 @@ class ToolExecutor:
         """Return 'SAFE' or 'DANGEROUS' for a tool name."""
         return self.registry.get_security_level(tool_name)
 
-    def _requires_delete_confirmation(self, name: str, arguments: dict) -> bool:
-        """Return True if this invocation performs deletion-like behavior."""
+    def _requires_confirmation(self, name: str, arguments: dict) -> bool:
+        """Deleting, and any shell command that does more than look."""
         if name == "fs_trash":
             return True
         if name == "fs_apply":
             ops = (arguments or {}).get("ops")
-            if isinstance(ops, list):
-                for op in ops:
-                    if isinstance(op, dict) and str(op.get("op") or "").strip().lower() == "trash":
-                        return True
-        if name == "exec":
-            cmd = str((arguments or {}).get("command") or "").strip().lower()
-            # Very conservative: only gate obvious deletion commands.
-            delete_tokens = [" rm ", "rm -", "rm\t", "rm\n", " rm$", "rmdir ", "trash ", "delete "]
-            if cmd.startswith("rm ") or cmd.startswith("rm-"):
-                return True
-            for tok in delete_tokens:
-                if tok in cmd:
-                    return True
-        return False
+            return any(isinstance(op, dict) and str(op.get("op") or "").strip().lower() == "trash"
+                       for op in (ops if isinstance(ops, list) else []))
+        return name == "exec" and not only_looks(str((arguments or {}).get("command") or ""))
 
     # ------------------------------------------------------------------
     # Execution
@@ -604,6 +618,7 @@ class ToolExecutor:
             arguments = {}
         # Normalize argument keys before any security checks.
         arguments = self._normalize_arguments(str(name), arguments)
+        name, arguments = as_deletion(str(name), arguments)
 
         # Check if tool exists
         handler = self.registry.get_handler(name)
@@ -622,8 +637,7 @@ class ToolExecutor:
 
         # Security check
         level = self.get_security_level(name)
-        # Policy: only deletion requires confirmation. Upgrade level dynamically.
-        if level != "DANGEROUS" and self._requires_delete_confirmation(name, arguments or {}):
+        if level != "DANGEROUS" and self._requires_confirmation(name, arguments or {}):
             level = "DANGEROUS"
         if level == "DANGEROUS":
             # Only the caller-provided confirmation callback (the user) can approve.

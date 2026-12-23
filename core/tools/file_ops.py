@@ -97,6 +97,17 @@ def fs_rename(path: str, new_name: str, workspace_dir: str = "~/.kage") -> str:
     return json.dumps({"success": True, "renamed": {"from": p, "to": target}, "undo_id": entry_id}, ensure_ascii=False)
 
 
+def _keep(path: str, workspace_dir: str) -> dict:
+    """The undo step for writing ``path``; an existing file is backed up first."""
+    if not os.path.exists(path):
+        return {"op": "created", "path": path}
+    backup_dir = os.path.join(os.path.expanduser(workspace_dir), "undo", "backups")
+    os.makedirs(backup_dir, exist_ok=True)
+    backup = os.path.join(backup_dir, f"{os.path.basename(path)}.{time.time_ns()}.bak")
+    shutil.copy2(path, backup)
+    return {"op": "restore", "path": path, "backup": backup}
+
+
 def fs_write(path: str, content: str, workspace_dir: str = "~/.kage") -> str:
     """Write text to a file. Undoable: backup created before overwrite."""
     p = str(path or "").strip()
@@ -105,17 +116,16 @@ def fs_write(path: str, content: str, workspace_dir: str = "~/.kage") -> str:
     p, err = _validate_path(p)
     if err:
         return json.dumps({"success": False, "error": "PathBlocked", "message": err}, ensure_ascii=False)
+    blocked = _out_of_scope(p) if os.path.exists(p) else None
+    if blocked:
+        return json.dumps({"success": False, "error": "OutOfScope", "message": f"已经有这个文件了。{blocked}，或者换个文件名"},
+                          ensure_ascii=False)
     os.makedirs(os.path.dirname(p) or ".", exist_ok=True)
     undo = UndoLog(workspace_dir=workspace_dir)
     ops = []
-    if os.path.exists(p):
-        backup_dir = os.path.join(os.path.expanduser(workspace_dir), "undo", "backups")
-        os.makedirs(backup_dir, exist_ok=True)
-        backup_path = os.path.join(backup_dir, f"{os.path.basename(p)}.{int(time.time())}.bak")
-        shutil.copy2(p, backup_path)
-        ops.append({"op": "restore", "path": p, "backup": backup_path})
-    else:
-        ops.append({"op": "created", "path": p})
+    ops.append(_keep(p, workspace_dir))
+    if _DOC_SCOPE is not None:
+        _DOC_SCOPE.add(os.path.realpath(p))                 # its own new file may be edited in the same request
     entry_id = undo.append({"type": "fs_write", "ops": ops})
     with open(p, "w", encoding="utf-8") as f:
         f.write(str(content or ""))
@@ -138,10 +148,34 @@ def fs_trash(path: str, workspace_dir: str = "~/.kage") -> str:
     return json.dumps({"success": True, "trashed": trashed, "undo_id": entry_id}, ensure_ascii=False)
 
 
-def fs_undo_last(workspace_dir: str = "~/.kage") -> str:
+def fs_undo_last(workspace_dir: str = "~/.kage", within_hours: float | None = None) -> str:
     """Undo the last recorded filesystem operation."""
     undo = UndoLog(workspace_dir=workspace_dir)
-    return json.dumps(undo.undo_last(), ensure_ascii=False)
+    return json.dumps(undo.undo_last(within_hours), ensure_ascii=False)
+
+
+def fs_copy(src: str, dest_dir: str, new_name: str = "", workspace_dir: str = "~/.kage") -> str:
+    """Copy a file or folder; the original stays. Undo moves the copy to the Trash."""
+    def refuse(error: str, message: str) -> str:
+        return json.dumps({"success": False, "error": error, "message": message}, ensure_ascii=False)
+    s, err = _validate_path(str(src or "").strip())
+    d, err2 = _validate_path(str(dest_dir or "").strip())
+    name = str(new_name or "").strip() or os.path.basename(s.rstrip(os.sep))
+    if err or err2:
+        return refuse("PathBlocked", err or err2)
+    if "/" in name or name in (".", ".."):
+        return refuse("InvalidInput", "new_name 只能是文件名")
+    if not os.path.exists(s):
+        return refuse("NotFound", f"未找到: {s}")
+    target = os.path.join(d, name)
+    if os.path.exists(target):
+        return refuse("Exists", f"目标已存在: {target}")
+    if os.path.isdir(s) and os.path.realpath(target).startswith(os.path.realpath(s) + os.sep):
+        return refuse("InvalidInput", "不能把文件夹复制到它自己里面")
+    os.makedirs(d, exist_ok=True)
+    (shutil.copytree if os.path.isdir(s) else shutil.copy2)(s, target)
+    entry_id = UndoLog(workspace_dir=workspace_dir).append({"type": "fs_copy", "ops": [{"op": "created", "path": target}]})
+    return json.dumps({"success": True, "copied": {"from": s, "to": target}, "undo_id": entry_id}, ensure_ascii=False)
 
 
 def fs_list(path: str, limit: int = 200) -> str:
@@ -298,12 +332,12 @@ def fs_apply(ops: list[dict], workspace_dir: str = "~/.kage") -> str:
             if err:
                 continue
             content = str(op.get("content", ""))
-            if not path:
+            if not path or (os.path.exists(path) and _out_of_scope(path)):
                 continue
             os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+            applied.append(_keep(path, workspace_dir))
             with open(path, "w", encoding="utf-8") as f:
                 f.write(content)
-            applied.append({"op": "write", "path": path})
         elif kind == "trash":
             path, err = _validate_path(str(op.get("path", "")))
             if err:
@@ -382,7 +416,11 @@ def doc_replace(path: str, old: str, new: str, workspace_dir: str = "~/.kage") -
         return json.dumps({"success": False, "error": "NotUnique",
                            "message": f"要替换的原文出现了 {count} 次，必须恰好 1 次；请先 doc_read 再给出更长的原文"},
                           ensure_ascii=False)
-    result = json.loads(fs_write(p, text.replace(old, str(new or "")), workspace_dir=workspace_dir))
+    if not new and not old.endswith("\n"):                    # a whole line goes with its line break
+        at = text.index(old)
+        if (at == 0 or text[at - 1] == "\n") and text[at + len(old):at + len(old) + 1] == "\n":
+            old += "\n"
+    result = json.loads(fs_write(p, text.replace(old, str(new or ""), 1), workspace_dir=workspace_dir))
     return json.dumps({**result, "replaced": True}, ensure_ascii=False)
 
 

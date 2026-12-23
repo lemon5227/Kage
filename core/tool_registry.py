@@ -821,3 +821,23 @@ def create_default_registry(memory_system=None) -> ToolRegistry:
     _register_mcp_dynamic_aliases(registry)
 
     return registry
+
+
+def register_everyday_tools(registry: ToolRegistry) -> None:
+    """Tools only the assistant has. The experiments keep the tool list their results were measured with."""
+    from core.tools_impl import fs_copy
+    registry.register(ToolDefinition(
+        name="fs_copy",
+        description="复制文件或文件夹到另一个文件夹，原件不动（可撤销）。",
+        parameters={
+            "type": "object",
+            "properties": {
+                "src": {"type": "string", "description": "源路径"},
+                "dest_dir": {"type": "string", "description": "目标文件夹"},
+                "new_name": {"type": "string", "description": "副本的名字，不填就用原名"},
+            },
+            "required": ["src", "dest_dir"],
+        },
+        handler=fs_copy,
+        safety_level="SAFE",
+    ))

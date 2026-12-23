@@ -135,6 +135,12 @@ def resolve(query: str, index: list[dict] | None = None) -> tuple[str, list[dict
     return 'missing', [a for s, a in scored[:3] if s >= 0.5]
 
 
+def is_exact(name: str) -> bool:
+    """Whether the words are an app's own name, with nothing added ("时钟定个闹钟" is not)."""
+    q = normalize(name)
+    return bool(q) and (q in BROWSER_WORDS or any(q in a['names'] for a in load_index()))
+
+
 _OPEN_PATTERNS = (
     re.compile(r'^(?:请|麻烦)?(?:你)?(?:帮我|给我)?(?:打开|启动|开一下|开下|运行)(?:一下)?\s*(?P<app>.+?)\s*(?:吧|呗|一下)?[。.!！]*$'),
     re.compile(r'^(?:请|麻烦)?(?:你)?(?:帮我|给我)?把\s*(?P<app>.+?)\s*(?:给我)?(?:打开|启动)(?:一下)?[。.!！]*$'),

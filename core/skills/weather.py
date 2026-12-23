@@ -6,10 +6,11 @@ import logging
 
 from core import weather_service
 from core.turn import Reply
-from core.weather_text import city_of, day_offset_of, format_wttr
+from core.weather_text import city_of, day_name, day_offset_of, format_wttr
 
 logger = logging.getLogger(__name__)
 FRESH_S = 600
+LAST_DAY = 6                 # what the forecast covers
 
 
 async def run(turn, app) -> Reply | None:
@@ -18,7 +19,10 @@ async def run(turn, app) -> Reply | None:
     city = city_of(turn.text, default='') or await asyncio.to_thread(app.local_city)
     if not city:
         return Reply('我不知道你在哪个城市，告诉我城市名就能查。', 'weather_fastpath')
-    return Reply(await forecast(city, day_offset_of(turn.text), app.cache), 'weather_fastpath')
+    day = day_offset_of(turn.text)
+    if day > LAST_DAY:
+        return Reply(f'天气预报只到{day_name(LAST_DAY)}，再往后的还查不到。', 'weather_fastpath')
+    return Reply(await forecast(city, day, app.cache), 'weather_fastpath')
 
 
 async def forecast(city: str, day: int, cache) -> str:

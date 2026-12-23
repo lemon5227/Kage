@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import asyncio
 
+from core.prompt_builder import FACTS, remembered
 from core.response_sanitizer import strip_reasoning_artifacts
 from core.turn import Reply
 
@@ -37,7 +38,7 @@ def _answer_only(on_text):
 
 
 async def run(turn, app) -> Reply | None:
-    known = '\n'.join(f"- {str(m['content'])[:120]}" for m in await asyncio.to_thread(app.memory.recall, turn.text, 4))
+    known = '\n'.join(f'- {remembered(m)}' for m in await asyncio.to_thread(app.memory.recall, turn.text, FACTS))
     extra = {'on_text': _answer_only(turn.on_text)} if turn.on_text else {}
     answer = await asyncio.to_thread(app.model.generate, messages=messages(turn.text, turn.history, known), tools=None,
                                      max_tokens=400, **extra)

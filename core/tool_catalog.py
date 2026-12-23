@@ -22,6 +22,8 @@ RESIDENT = [
     _tool('fs_list', '列出文件夹里的内容，带大小和修改时间，大的在前。', ('path',), path=TEXT),
     _tool('fs_search', '按名字在整台电脑里找文件或文件夹。', ('query',), query=TEXT),
     _tool('fs_move', '把一个文件或文件夹移到另一个文件夹（没有会新建），名字不变。', ('src', 'dest_dir'), src=TEXT, dest_dir=TEXT),
+    _tool('fs_copy', '复制一份到另一个文件夹，原件不动；new_name 是副本的名字，不改名就不填。', ('src', 'dest_dir'),
+          src=TEXT, dest_dir=TEXT, new_name=TEXT),
     _tool('fs_rename', '改文件或文件夹的名字，位置不变。', ('path', 'new_name'), path=TEXT, new_name=TEXT),
     _tool('fs_write', '新建文本文件，或整篇覆盖。', ('path', 'content'), path=TEXT, content=TEXT),
     _tool('fs_trash', '移到废纸篓。系统会自己请用户确认，直接调用。', ('path',), path=TEXT),

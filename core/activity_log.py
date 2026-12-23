@@ -22,7 +22,7 @@ from core.storage import append_line, atomic_write_text, file_lock, private_dir
 ROOT = Path('~/.kage/activity').expanduser()
 CLAIM = re.compile(r'(已|已经)(打开|修改|改好|添加|加好|删除|删掉|保存|发送|发给|发出|设置|完成|创建)')
 USER_METHOD = re.compile(r'(我是这样做的|我是这么做的|我自己|我手动|我最后|我后来|我是用|我用的是|我改成)')
-SHOW_LOG = re.compile(r'(看看|查看|给我看|总结).{0,6}(使用)?日志|今天(我)?(都)?(用你)?干了(啥|什么)')
+SHOW_LOG = re.compile(r'(看看|查看|看一下|给我看|总结)(一下)?(你|Kage)?(的|今天|昨天|最近)*(使用|活动)?日志$|今天(我)?(都)?(用你)?干了(啥|什么)')
 FOLLOW_UP_WINDOW_S = 2 * 3600
 DOC_TOOLS = {'open_documents', 'doc_read', 'doc_replace', 'doc_append_lines', 'desktop_task'}
 STATUS_MARK = {'ok': '✅', 'failed': '❌', 'unverified': '⚠️', 'chat': '💬', 'learned': '📝'}

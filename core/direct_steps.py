@@ -16,7 +16,8 @@ import re
 import threading
 
 logger = logging.getLogger(__name__)
-LEARNABLE = frozenset({'fs_move', 'fs_rename', 'fs_write', 'doc_replace', 'doc_append_lines', 'open_app', 'open_url', 'system_control'})
+# fs_write is left out: in "写上昨天会议的要点" the words are an instruction, not the content.
+LEARNABLE = frozenset({'fs_move', 'fs_copy', 'fs_rename', 'doc_replace', 'doc_append_lines', 'open_app', 'open_url', 'system_control'})
 FOLDER = re.compile(r'(?:~|/Users/[^/]+)?/?(?:[^/\n]+/)*')
 TOKEN = re.compile(r'[A-Za-z0-9_.\-]+|\s+|.', re.S)
 JOIN = re.compile(r'[，,。；;\n]|然后|并且|顺便|接着|之后')
@@ -73,7 +74,7 @@ class DirectSteps:
         except (OSError, ValueError):
             data = {}
         self.examples: list[dict] = data.get('examples', [])
-        self.steps: list[dict] = data.get('steps', [])
+        self.steps: list[dict] = [s for s in data.get('steps', []) if {c[0] for c in json.loads(s['calls'], strict=False)} <= LEARNABLE]
 
     def _save(self) -> None:
         self.path.parent.mkdir(parents=True, exist_ok=True)

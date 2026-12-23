@@ -58,30 +58,35 @@ class UndoLog:
             pass
         return str(entry_id)
 
-    def _read_last_entry(self) -> dict | None:
-        if not os.path.isfile(self.log_path):
-            return None
+    def _read_last_entry(self, within_hours: float | None = None) -> dict | None:
+        """The latest action that was not undone yet."""
         try:
             with open(self.log_path, "r", encoding="utf-8") as f:
                 lines = f.read().splitlines()
         except OSError:
             return None
+        used = set()
         for line in reversed(lines):
-            line = line.strip()
-            if not line:
-                continue
             try:
-                obj = json.loads(line)
-                return obj if isinstance(obj, dict) else None
-            except json.JSONDecodeError:
+                entry = json.loads(line)
+            except ValueError:
                 continue
+            if not isinstance(entry, dict):
+                continue
+            if entry.get("type") == "undone":
+                used.add(entry.get("ref"))
+            elif entry.get("id") not in used:
+                return entry if within_hours is None or _hours_since(entry.get("ts")) <= within_hours else None
         return None
 
-    def undo_last(self) -> dict:
-        entry = self._read_last_entry()
+    def undo_last(self, within_hours: float | None = None) -> dict:
+        entry = self._read_last_entry(within_hours)
         if not entry:
-            return {"success": False, "error": "EmptyUndoLog", "message": "没有可撤销的记录"}
-        return self.undo_entry(entry)
+            return {"success": False, "error": "EmptyUndoLog",
+                    "message": "没有可撤销的操作" if within_hours is None else "最近一天里没有可撤销的操作"}
+        result = self.undo_entry(entry)
+        self.append({"type": "undone", "ref": entry.get("id")})       # tried once: the next "撤销" takes the one before
+        return result
 
     def undo_entry(self, entry: dict) -> dict:
         ops = entry.get("ops")
@@ -95,7 +100,7 @@ class UndoLog:
                 continue
             kind = op.get("op")
             try:
-                if kind == "move":
+                if kind in ("move", "rename"):
                     src = str(op.get("src") or "")
                     dst = str(op.get("dst") or "")
                     if not dst or not os.path.exists(dst):
@@ -120,8 +125,8 @@ class UndoLog:
                     _ensure_dir(os.path.dirname(path))
                     shutil.copy2(backup, path)
                     undone.append({"op": kind, "status": "ok", "path": path})
-                elif kind == "untrash":
-                    original = str(op.get("original") or "")
+                elif kind in ("untrash", "trash"):
+                    original = str(op.get("original") or op.get("path") or "")
                     trashed = str(op.get("trashed") or "")
                     if not original or not trashed or not os.path.exists(trashed):
                         undone.append({"op": kind, "status": "skipped", "reason": "trashed_missing"})
@@ -145,7 +150,26 @@ class UndoLog:
             except Exception as exc:
                 undone.append({"op": str(kind), "status": "error", "error": str(exc)})
 
-        return {"success": True, "entry_id": entry.get("id"), "undone": undone}
+        back = [u for u in undone if u["status"] == "ok"]
+        if not back:
+            return {"success": False, "error": "NothingUndone", "message": "文件已经不在原来的地方了", "undone": undone}
+        return {"success": True, "entry_id": entry.get("id"), "undone": undone, "message": "，".join(map(_told, back))}
+
+
+def _told(step: dict) -> str:
+    if step["op"] == "restore":
+        return f"{os.path.basename(step['path'])} 恢复成原来的内容"
+    if step["op"] == "created":
+        return "新建的文件移到了废纸篓"
+    return f"{os.path.basename(step['to'])} 放回了 {os.path.basename(os.path.dirname(step['to']))}"
+
+
+def _hours_since(ts) -> float:
+    try:
+        when = datetime.datetime.fromisoformat(str(ts))
+    except ValueError:
+        return 0.0
+    return (datetime.datetime.now(when.tzinfo) - when).total_seconds() / 3600
 
 
 def _trash_dir() -> str:

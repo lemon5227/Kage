@@ -913,6 +913,7 @@ class KageServer:
 
         # 会话状态
         in_conversation = False  # 是否在对话中
+        heard_nothing_for = 0    # seconds between tries while the microphone cannot be opened
         if self.ears is not None:
             loop = asyncio.get_running_loop()
             self.ears.on_partial = lambda text: asyncio.run_coroutine_threadsafe(
@@ -996,12 +997,23 @@ class KageServer:
                     print(f"👤 Master: {user_input}")
                     await self.send_message("transcription", {"text": user_input})
 
-                await self._answer(str(user_input), str(voice_emotion or "neutral"))
-            except Exception as e:
-                logger.exception("Turn failed")
-                log("server", "turn.error", error=str(e))
-                await self.mouth_speak("刚才出了点问题，这句没处理成，再说一遍好吗？")
-                await asyncio.sleep(0.2)
+                heard_nothing_for = 0
+                try:
+                    await self._answer(str(user_input), str(voice_emotion or "neutral"))
+                except Exception as e:
+                    logger.exception("Turn failed")
+                    log("server", "turn.error", error=str(e))
+                    await self.mouth_speak("刚才出了点问题，这句没处理成，再说一遍好吗？")
+            except Exception as e:                  # no microphone, or it was taken away: typing still works
+                if not heard_nothing_for:
+                    logger.exception("Listening failed")
+                    log("server", "listen.error", error=str(e))
+                heard_nothing_for = min(heard_nothing_for * 2 or 1, 30)
+                in_conversation = False
+                await self.send_state("IDLE")
+                retry = time.monotonic() + heard_nothing_for
+                while self.is_running and self._text_input_queue.empty() and time.monotonic() < retry:
+                    await asyncio.sleep(0.1)
 
     async def _answer(self, text: str, emotion: str) -> None:
         """One request: decide and act (core.turn), then say, remember and log it, once."""
@@ -1009,7 +1021,7 @@ class KageServer:
         await self.send_state("THINKING")
         speech = None if self._text_only_mode or self.mouth is None else Speech(self, emotion)
         reply = await handle_turn(Turn(text, on_text=speech.feed if speech else None, id=str(self._active_turn_id or f"turn-{uuid4().hex[:8]}"), emotion=emotion,
-                                       history=self.session.get_history() or []), self.assistant)
+                                       history=self.assistant.history()), self.assistant)
         self.session.pending_action = reply.pending
         if reply.background:
             job = self.background_lane.submit(task_type=reply.background, input_text=text, notify_on_finish=True)
@@ -1022,9 +1034,9 @@ class KageServer:
         self._finish_turn(text, reply, elapsed_ms=int((spoken - started) * 1000))
 
     def _finish_turn(self, text: str, reply, *, elapsed_ms: int) -> None:
-        self.session.add_turn("user", text)
-        self.session.add_turn("assistant", reply.text)
-        if reply.path in ("agentic_loop", "chat_direct"):
+        self.session.add_turn("user", text, private=reply.private)
+        self.session.add_turn("assistant", reply.text, private=reply.private)
+        if reply.path in ("agentic_loop", "chat_direct") and not reply.private:
             self.facts.note(text, reply.text)
         self._log_server_event("turn.done", path=reply.path, elapsed_ms=elapsed_ms, **reply.timings)
         try:

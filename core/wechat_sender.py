@@ -386,6 +386,17 @@ def follow_up(text: str) -> str | None:
     return None
 
 
+def drop_draft() -> None:
+    """The user went on to something else: the waiting message is no longer what a "对" answers."""
+    if _pending:
+        _pending.clear()
+        _last_reply['time'] = 0.0
+
+
+def just_talked() -> bool:
+    return time.time() - _last_reply['time'] < 300
+
+
 def request(to: str, body: str) -> str:
     """Check the recipient in WeChat, then send (pre-approved recipients) or ask for "确认"."""
     _last_reply['time'] = time.time()

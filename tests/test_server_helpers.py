@@ -324,7 +324,7 @@ def test_one_request_is_said_remembered_and_logged_once(monkeypatch, tmp_path):
     server = object.__new__(KageServer)
     server._text_only_mode = True
     said, sent, noted, logged = [], [], [], []
-    server.session, server.assistant, server._active_turn_id = SessionState(), object(), 't1'
+    server.session, server.assistant, server._active_turn_id = SessionState(), SimpleNamespace(history=list), 't1'
     server.facts = SimpleNamespace(note=lambda a, b: noted.append((a, b)))
     server.activity_log = SimpleNamespace(record=lambda **k: logged.append(k))
     server._log_server_event = lambda *a, **k: None
@@ -346,3 +346,40 @@ def test_one_request_is_said_remembered_and_logged_once(monkeypatch, tmp_path):
     assert [t['content'] for t in server.session.get_history()] == ['做件事', '做好了']
     assert len(logged) == 1 and logged[0]['path'] == 'agentic_loop' and logged[0]['tools'] == [{'name': 'x'}]
     assert ('turn_review', {'turn_id': 't1', 'auto_check': {}}) in sent
+
+
+def test_without_a_microphone_she_stays_quiet_and_typing_works(monkeypatch):
+    """No input device: nothing is said about it again and again, tries get rarer, and typed text is answered."""
+    from types import SimpleNamespace
+    server = object.__new__(KageServer)
+    said, answered, tries = [], [], []
+
+    class Ears:
+        on_partial = None
+
+        def wait_for_wakeword(self, seconds):
+            tries.append(1)
+            raise OSError('no input device')
+
+    async def nothing(*a, **k):
+        pass
+
+    async def speak(text, *a):
+        said.append(text)
+
+    async def answer(text, emotion):
+        answered.append(text)
+        server.is_running = False
+    server.is_running, server._heartbeat_enabled, server._text_only_mode, server._ui_state = True, False, False, 'IDLE'
+    server.ears, server._active_turn_id = Ears(), None
+    server.audio_orchestrator = SimpleNamespace(should_wait_for_wakeword=lambda **k: True)
+    server.mouth_speak, server._answer, server.send_state, server.send_message = speak, answer, nothing, nothing
+
+    async def go():
+        server._text_input_queue = asyncio.Queue()
+        loop = asyncio.create_task(server.run_loop())
+        await asyncio.sleep(1.3)
+        await server._text_input_queue.put(('t1', '你好'))
+        await asyncio.wait_for(loop, 3)
+    asyncio.run(go())
+    assert said == ['Kage 在这。'] and answered == ['你好'] and len(tries) <= 3

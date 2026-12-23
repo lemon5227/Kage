@@ -3,11 +3,13 @@ from __future__ import annotations
 
 import asyncio
 import json
+import re
 import sys
 
 from core.turn import Reply
 
 MAC_ONLY = frozenset({'calendar', 'mail_list', 'mail_pick', 'wechat_unread', 'wechat_send', 'open_app'})
+MORE_TO_DO = re.compile('记|定个|设|播|搜|写|查|发|看|找|建|创|输入|翻译|算|然后|并|再')
 INTENTS = MAC_ONLY | {'website', 'usage_log', 'user_method'}
 
 
@@ -22,8 +24,13 @@ async def run(turn, app) -> Reply | None:
 
 
 async def _open_app(text: str, app) -> Reply | None:
-    from core.tools.app_index import find_in_text, parse_open_request, resolve
+    from core.tools.app_index import find_in_text, is_exact, parse_open_request, resolve
     name = parse_open_request(text) or find_in_text(text)
+    if name and not is_exact(name) or MORE_TO_DO.search(text.replace(name or '', '', 1)):
+        found = find_in_text(text)
+        if not found or MORE_TO_DO.search(text.replace(found, '', 1)):
+            return None                             # "打开备忘录记一下买牛奶": opening it is only the beginning
+        name = found
     if not name or resolve(name)[0] == 'missing':
         return None                                 # "打开灯", "打开那个网站": the model decides
     done = await app.tools.execute('open_app', {'app_name': name})

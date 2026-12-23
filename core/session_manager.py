@@ -62,7 +62,7 @@ class SessionManager:
 
     # ── 对话轮次 ──────────────────────────────────────────
 
-    def add_turn(self, role: str, content: str) -> None:
+    def add_turn(self, role: str, content: str, private: bool = False) -> None:
         """添加对话轮次到内存和文件。
 
         Args:
@@ -81,18 +81,23 @@ class SessionManager:
             "content": content,
             "timestamp": datetime.now(timezone.utc).isoformat(),
         }
+        if private:                                   # mail or WeChat: only for this computer's own model
+            turn["private"] = True
 
         self._history.append(turn)
         self._append_to_file(turn)
 
-    def get_history(self) -> list[dict[str, str]]:
+    def get_history(self, private: bool = True) -> list[dict[str, str]]:
         """获取当前会话历史（最近 MAX_HISTORY 轮）。
 
         返回仅包含 role 和 content 的字典列表，
         与 LLM 消息格式兼容。
         """
         recent = self._history[-MAX_HISTORY:]
-        return [{"role": t["role"], "content": t["content"]} for t in recent]
+        return [{"role": t["role"], "content": t["content"]} for t in recent if private or not t.get("private")]
+
+    def has_private(self) -> bool:
+        return any(t.get("private") for t in self._history[-MAX_HISTORY:])
 
     def as_history_list(self) -> list[dict[str, str]]:
         """与 SessionState 兼容的会话历史列表接口。"""

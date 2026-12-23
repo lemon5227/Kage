@@ -1,7 +1,7 @@
 """Volume, brightness, Wi-Fi, Bluetooth and playback from plain words, without a model.
 
-Only acts when the words name both the thing and the direction ("声音小一点"). A remark ("声音不错"), a question or a
-sentence with a second request in it is left to the model.
+Only acts when the words name both the thing and the direction ("声音小一点") and nothing else is said: a remark, a
+question, a reminder or a sentence about something else ("把字体调大一点") is left to the model.
 """
 from __future__ import annotations
 
@@ -16,14 +16,21 @@ SOUND, SCREEN = re.compile(r'音量|声音|太吵|太响|大声|小声|[大小]�
 WIFI, BLUETOOTH = re.compile(r'wi-?fi|无线网', re.I), re.compile(r'蓝牙|bluetooth', re.I)
 OFF, ON = re.compile(r'关(?!于)|断开|停用|turn off', re.I), re.compile(r'开(?!始)|连上|启用|turn on', re.I)
 MEDIA = (('next', re.compile(r'下一(首|曲|个歌)|切歌|换(一)?首')), ('previous', re.compile(r'上一(首|曲)')),
-         ('playpause', re.compile(r'^(先)?(暂停|继续)(一下)?(播放|音乐|歌|视频)?(吧|一下)?[。!！]?$|(停|暂停)(一下|掉)?(音乐|歌|视频)|(音乐|歌|视频)(停|暂停|继续)|别(放|唱)了')))
+         ('playpause', re.compile(r'^(先)?(暂停(一下)?(播放|音乐|歌|视频)?|继续(播放|放)(音乐|歌|视频)?)(吧|一下)?[。!！]?$|(停|暂停)(一下|掉)?(音乐|歌|视频)|(音乐|歌|视频)(停|暂停|继续)|别(放|唱)了')))
 NAMES = {'volume': '音量', 'brightness': '亮度', 'wifi': 'Wi-Fi', 'bluetooth': '蓝牙', 'media': '播放'}
+
+# What such a command is made of. Anything left over means the sentence is about something else.
+PLAIN = re.compile(r'帮我|帮忙|麻烦|请|给我|把|将|我想|我要|可以|能不能|你|现在|先|再|就|都|有点儿?|一点儿?|一下|一些|稍微|电脑|系统|这个?|放的?|播放|'
+                   r'音量|声音|亮度|屏幕?|wi-?fi|无线网络?|网络|蓝牙|bluetooth|音乐|歌曲?|视频|曲子?|打开|关闭|关掉?|开启?|断开|连上|停用|启用|'
+                   r'调整?|设置?|到|成|为|百分之|最|暂停|停|继续|别|唱|切|换|下一?|上一?|首|个|turn|on|off|the|volume|up|down|取消|解除|恢复|静音|掉|'
+                   r'[大小高低亮暗响轻吵]|太|声|些|点|增|减|降低?|提高?|加|刺眼|晃眼|好|真|很|听不清|听不见|看不清|了|吧|的|啊|呀|哦|嘛|啦|一|\d+|%|[\s，,。.!！~～、]', re.I)
 
 
 def match(text: str) -> dict | None:
     """system_control arguments, or None when this is not plainly one of these commands."""
     s = str(text or '').strip()
-    if not s or len(s) > 24 or QUESTION.search(s) or SECOND.search(s) or re.search(r'不要|别(关|开|调|暂停|停)', s):
+    if not s or len(s) > 24 or QUESTION.search(s) or SECOND.search(s) or re.search(r'不要|别(关|开|调|暂停|停)', s) \
+            or PLAIN.sub('', s):
         return None
     for action, words in MEDIA:
         if words.search(s) and not re.search('打开|播放.*的', s):

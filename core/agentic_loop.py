@@ -26,10 +26,13 @@ READ_ONLY = frozenset({'fs_list', 'fs_search', 'doc_read', 'open_documents', 'se
                        'more_tools', 'opencli_read'})
 RESULT_CHARS = 4000                 # about 1500 tokens of mixed text
 CLAIM = re.compile(r'(已经?|都)[^，。！？]{0,14}(好|完|了|成功)|搞定|完成了|成功[^，。]{0,8}了')
-ADMITS = re.compile(r'没能|没有|没找|未能|未找|失败|不存在|无法|找不到|打不开|不能|不行|没成|出错|抱歉')
+ADMITS = re.compile(r'没能|没有(找到|成功|这个|权限|移|改|写|执行|做|打开)|没找|没移|没改|没写|没做|未能|未找|失败|不存在|无法|找不到|打不开|没成|出错')
 SPOKEN_CALL = re.compile(r'<tool_call>|<function=|"name"\s*:\s*"\w+"\s*,\s*"arguments"')
 UNREADABLE = '（系统：上一次的工具调用格式不对，没有执行。请重新调用，参数写成完整的 JSON。）'
-NOT_DONE = '（系统：你还没有调用任何工具，事情没有做。需要动手就现在调用工具；不需要就照实回答。）'
+NOT_DONE = '（系统：你还没有做成任何改动，事情没有做。需要动手就现在调用工具；不需要就照实回答。）'
+
+
+MORE = re.compile('然后|接着|顺便|另外|以及|并|再|和|跟|都|全部|所有|[，,、；;]')
 
 
 @dataclass
@@ -39,6 +42,27 @@ class LoopResult:
     tool_calls_executed: list[dict] = field(default_factory=list)
     steps: int = 0
     stop_reason: str = 'model_returned'
+    paused: Task | None = None          # waiting for the user's yes; ``resume`` goes on from here
+
+
+@dataclass
+class Task:
+    """One request on its way: the prompt so far, what was done, and at a question what is asked and what comes after."""
+    request: str
+    messages: list[dict]
+    start: int                          # where this request begins in messages
+    done: list[dict] = field(default_factory=list)
+    step: int = 0
+    corrected: bool = False
+    said: str = ''                      # the model's words with the calls of the paused step
+    rows: list[dict] = field(default_factory=list)
+    asked: list[dict] = field(default_factory=list)
+    later: list[tuple[str, dict]] = field(default_factory=list)
+
+    @property
+    def more(self) -> bool:
+        """Whether the request may hold more than the calls the user is asked about."""
+        return bool(self.later) or any(r['name'] == 'exec' for r in self.asked) or bool(MORE.search(self.request))
 
 
 def clip(text: str, limit: int = RESULT_CHARS) -> str:
@@ -68,6 +92,7 @@ class AgenticLoop:
         # request -> (answer, the messages really exchanged). Sending them again next turn keeps the model's cache
         # valid and lets it see what it did ("再移回去").
         self._exchanges: OrderedDict[str, tuple[str, list[dict]]] = OrderedDict()
+        self.history = session_manager.get_history          # the assistant leaves mail and WeChat out when a cloud model reads it
 
     def create_isolated_runner(self, session_manager=None, model_provider=None, tool_executor=None) -> 'AgenticLoop':
         """The same assistant with its own conversation: background jobs, practice, a teacher's redo."""
@@ -85,72 +110,97 @@ class AgenticLoop:
         request = str(user_input or '').strip()
         if not request:
             return LoopResult('没听清，可以再说一遍吗？', stop_reason='empty_input')
-        span = Span('loop', 'run', user_len=len(request))
-        done: list[dict] = []
-        messages, tools = self.prompt.build(request, self._history(), current_emotion,
-                                            hints='\n'.join(h for h in (hints.strip(), str(experience or '').strip()) if h))
-        start = len(messages) - 1
-        step, text, stop, corrected = 0, '', 'step_limit', False
+        messages, _ = built = self.prompt.build(request, self._history(), current_emotion,
+                                                hints='\n'.join(h for h in (hints.strip(), str(experience or '').strip()) if h))
+        return await self._drive(Task(request, messages, len(messages) - 1), built[1])
+
+    async def resume(self, task: Task, confirmed: list[dict]) -> LoopResult:
+        """Go on after the user's yes: ``confirmed`` are the rows of the calls that were asked about."""
+        rows, stop, asked, later = await self._execute(task.later, task.done, unwrapped=True)
+        return await self._drive(task, self.prompt.prefix()[1],
+                                 (task.said, task.rows + confirmed + rows, stop, asked, later))
+
+    async def _drive(self, task: Task, tools: list[dict], ready: tuple | None = None) -> LoopResult:
+        span = Span('loop', 'run', user_len=len(task.request))
+        messages, done, text, stop, paused = task.messages, task.done, '', 'step_limit', None
         try:
-            for step in range(1, self.MAX_STEPS + 1):
-                response = await asyncio.to_thread(self.model.generate, messages=list(messages), tools=tools,
-                                                   max_tokens=self.MAX_TOKENS, temperature=0.2)
-                text = strip_reasoning_artifacts(response.text)
-                error = getattr(response, 'error', None)
-                unreadable = str(error or '').startswith('InvalidToolArguments') \
-                    or not response.tool_calls and bool(SPOKEN_CALL.search(response.text or ''))
-                if error and not unreadable:
-                    text, stop = '模型这会儿没有回应，这件事还没做完。', 'model_error'
-                    break
-                claims = not response.tool_calls and not done and CLAIM.search(text) and self._asks_for_action(request)
-                if unreadable or claims:
-                    if corrected:
-                        text = '这件事我没做成：没能正确调用工具。' if unreadable or claims else text
-                        stop = 'no_valid_call'
+            while ready or task.step < self.MAX_STEPS:
+                if ready is None:
+                    task.step += 1
+                    response = await asyncio.to_thread(self.model.generate, messages=list(messages), tools=tools,
+                                                       max_tokens=self.MAX_TOKENS, temperature=0.2)
+                    text = strip_reasoning_artifacts(response.text)
+                    error = getattr(response, 'error', None)
+                    unreadable = str(error or '').startswith('InvalidToolArguments') \
+                        or not response.tool_calls and bool(SPOKEN_CALL.search(response.text or ''))
+                    if error and not unreadable:
+                        text, stop = '模型这会儿没有回应，这件事还没做完。', 'model_error'
                         break
-                    corrected = True
-                    messages += [{'role': 'assistant', 'content': text or '（空）'},
-                                 {'role': 'user', 'content': UNREADABLE if unreadable else NOT_DONE}]
-                    continue
-                if not response.tool_calls:
-                    stop = 'model_returned'
+                    if unreadable or not response.tool_calls and self._claims(task, text):
+                        if task.corrected:
+                            text = '' if self._unresolved(done) else '这件事我没做成：没能正确调用工具。'     # '': say why it failed
+                            stop = 'no_valid_call'
+                            break
+                        task.corrected = True
+                        messages += [{'role': 'assistant', 'content': text or '（空）'},
+                                     {'role': 'user', 'content': UNREADABLE if unreadable else NOT_DONE}]
+                        continue
+                    if not response.tool_calls:
+                        stop = 'model_returned'
+                        break
+                    ready = (response.text, *await self._execute(response.tool_calls, done))
+                said, rows, stop_now, asked, later = ready
+                ready = None
+                for row in rows + asked:
+                    row['step'] = task.step
+                if asked:                                          # the prompt goes on only after the answer
+                    task.said, task.rows, task.asked, task.later = said, rows, asked, later
+                    text, stop, paused = '', 'needs_confirmation', task
                     break
-                rows, stop_now = await self._execute(response.tool_calls, done)
-                for row in rows:
-                    row['step'] = step
                 done += rows
-                messages += self._exchange(response.text, rows)
+                messages += self._exchange(said, rows)
                 if stop_now:
                     text, stop = '', stop_now
                     break
         except ModelCallLimitExceeded:
             stop = 'call_limit'
-        text = self._final(sanitize_for_speech_text(text) if len(text) < 600 else text, done, stop)
-        messages.append({'role': 'assistant', 'content': text})
-        self._remember(request, text, messages[start:])
-        span.end(steps=step, tools=len(done), stop=stop)
-        return LoopResult(text, 'sad' if self._unresolved(done) else 'neutral', done, step, stop)
+        shown = done + (task.rows + task.asked if paused else [])
+        text = self._final(sanitize_for_speech_text(text) if len(text) < 600 else text, shown, stop)
+        self._remember(task.request, text, messages[task.start:] + [{'role': 'assistant', 'content': text}])
+        span.end(steps=task.step, tools=len(shown), stop=stop)
+        return LoopResult(text, 'sad' if self._unresolved(shown) else 'neutral', shown, task.step, stop, paused)
+
+    def _claims(self, task: Task, text: str) -> bool:
+        """It says the work is done, though nothing that changes anything has worked."""
+        return bool(CLAIM.search(text)) and self._asks_for_action(task.request) \
+            and not any(r['success'] and r['name'] not in READ_ONLY for r in task.done)
 
     @staticmethod
     def _asks_for_action(request: str) -> bool:
+        if re.search('吗|没有|了没|多少|哪', request) and not re.search('能|可以|帮|把', request):
+            return False                                           # "报告写完了吗" asks, it does not order
         return bool(re.search(r'移|放到|放进|改|写|建|删|加|存|打开|关|调|截|发|整理|合并|复制|提醒|记住|播放|撤销|下载', request))
 
     # --- tools ----------------------------------------------------------------------------------------------------
-    async def _execute(self, calls: list[dict], done: list[dict]) -> tuple[list[dict], str]:
-        """Run the calls of one step. Returns their rows and why to stop, if anything says so."""
-        calls = [tool_catalog.unwrap(str(c.get('name') or ''), c.get('arguments') or {}) for c in calls]
+    async def _execute(self, calls: list, done: list[dict], unwrapped: bool = False) -> tuple[list[dict], str, list[dict], list]:
+        """Run the calls of one step: (their rows, why to stop, calls that wait for a yes, calls after those)."""
+        if not unwrapped:
+            calls = [tool_catalog.unwrap(str(c.get('name') or ''), c.get('arguments') or {}) for c in calls]
         if len(calls) > 1 and all(name in READ_ONLY for name, _ in calls):
-            return list(await asyncio.gather(*(self._run_tool(n, a) for n, a in calls))), ''
-        rows = []
-        for name, arguments in calls:
-            row = await self._run_tool(name, arguments)
-            rows.append(row)
+            return list(await asyncio.gather(*(self._run_tool(n, a) for n, a in calls))), '', [], []
+        rows, asked = [], []
+        for i, (name, arguments) in enumerate(calls):
+            if asked and not name == asked[0]['name'] == 'fs_trash':        # several deletions are one question
+                return rows, '', asked, list(calls[i:])
+            row = await self._run_tool(name, arguments)            # without a yes these only answer "needs one"
             if row['error_type'] == 'NeedConfirmation':
-                return rows, 'needs_confirmation'
+                asked.append(row)
+                continue
+            rows.append(row)
             if not row['success'] and any(not r['success'] and (r['name'], r['arguments']) == (row['name'], row['arguments'])
                                           for r in done):
-                return rows, 'same_failure_twice'
-        return rows, ''
+                return rows, 'same_failure_twice', [], []
+        return rows, '', asked, []
 
     async def _run_tool(self, name: str, arguments: dict) -> dict:
         log('loop', 'tool.call', name=name)
@@ -183,17 +233,20 @@ class AgenticLoop:
     # --- the answer -----------------------------------------------------------------------------------------------
     @staticmethod
     def _unresolved(done: list[dict]) -> dict | None:
-        """The latest failure that no later step made up for. Two moves in one step, one failed: still a failure."""
-        failed = next((r for r in reversed(done) if not r['success']), None)
-        if failed and not any(r['success'] and r['step'] > failed['step'] for r in done):
-            return failed
+        """The latest failure that nothing later made up for. Looking around does not make up for a failed action, and of
+        two moves in one step, one failed, it is still a failure."""
+        for failed in (r for r in reversed(done) if not r['success']):
+            if not any(r['success'] and r['step'] > failed['step']
+                       and (r['name'] not in READ_ONLY or failed['name'] in READ_ONLY) for r in done):
+                return failed
         return None
 
     def _final(self, text: str, done: list[dict], stop: str) -> str:
         failed = self._unresolved(done)
         if stop == 'needs_confirmation':
             return str(failed.get('error_message') or '这个操作需要你确认。')
-        if failed and (not text.strip() or not ADMITS.search(text)):
+        worked = any(r['success'] and r['name'] not in READ_ONLY for r in done)
+        if failed and (not ADMITS.search(text) or CLAIM.search(text) and not worked):
             return f'这件事没做成：{reason(failed)}。'.replace('。。', '。')
         if text.strip():
             return text
@@ -210,7 +263,7 @@ class AgenticLoop:
 
     def _history(self) -> list[dict]:
         """The session's turns, with the full exchange wherever this loop produced the turn."""
-        turns = [{'role': t['role'], 'content': t['content']} for t in self.session.get_history() or []]
+        turns = [{'role': t['role'], 'content': t['content']} for t in self.history() or []]
         out, i = [], 0
         while i < len(turns):
             answer, exchange = self._exchanges.get(turns[i]['content'].strip(), ('', None))

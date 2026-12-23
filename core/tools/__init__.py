@@ -6,7 +6,7 @@ All public functions are re-exported from their domain-specific modules.
 
 # File operations
 from core.tools.file_ops import (
-    fs_move, fs_rename, fs_write, fs_trash, fs_undo_last,
+    fs_copy, fs_move, fs_rename, fs_write, fs_trash, fs_undo_last,
     fs_search, fs_preview, fs_apply,
 )
 
@@ -44,7 +44,7 @@ from core.tools.html_ops import HTMLTextExtractor, strip_html_tags, truncate_out
 from core.tools.html_ops import MAX_OUTPUT_LENGTH, TRUNCATION_MARKER
 
 __all__ = [
-    "fs_move", "fs_rename", "fs_write", "fs_trash", "fs_undo_last",
+    "fs_copy", "fs_move", "fs_rename", "fs_write", "fs_trash", "fs_undo_last",
     "fs_search", "fs_preview", "fs_apply",
     "tinyfish_search", "tavily_search", "web_fetch", "smart_search", "search", "search_and_open",
     "parse_duckduckgo_html", "exec_command", "open_url", "open_app",

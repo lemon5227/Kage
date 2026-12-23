@@ -23,6 +23,12 @@ class PendingConfirmInferredCommand:
 class PendingConfirmTool:
     name: str
     arguments: dict[str, Any]
+    others: tuple = ()               # (name, arguments) asked about in the same sentence
+    task: Any = None                 # core.agentic_loop.Task: what is left of the request
+
+    @property
+    def calls(self) -> list[tuple[str, dict]]:
+        return [(self.name, dict(self.arguments)), *self.others]
 
 
 @dataclass(frozen=True)
@@ -55,10 +61,12 @@ def make_pending_confirm_inferred_command(name: str, arguments: Any) -> PendingC
     )
 
 
-def make_pending_confirm_tool(name: str, arguments: Any) -> PendingConfirmTool:
+def make_pending_confirm_tool(name: str, arguments: Any, others: tuple = (), task: Any = None) -> PendingConfirmTool:
     return PendingConfirmTool(
         name=str(name or ""),
         arguments=dict(arguments) if isinstance(arguments, dict) else {},
+        others=tuple(others),
+        task=task,
     )
 
 

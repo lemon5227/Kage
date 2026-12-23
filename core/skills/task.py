@@ -63,7 +63,10 @@ async def direct(text: str, app) -> Reply | None:
 def said(call: dict) -> str:
     a, name = call['arguments'], call['name']
     short = lambda path: os.path.basename(str(path or '').rstrip('/'))
-    return {'fs_move': lambda: f"{short(a.get('src'))} 移到了 {short(a.get('dest_dir'))}",
+    return {'fs_trash': lambda: f"{short(a.get('path'))} 移到了废纸篓",
+            'exec': lambda: '命令运行好了',
+            'fs_move': lambda: f"{short(a.get('src'))} 移到了 {short(a.get('dest_dir'))}",
+            'fs_copy': lambda: f"{short(a.get('src'))} 复制到了 {short(a.get('dest_dir'))}",
             'fs_rename': lambda: f"{short(a.get('path'))} 改名为 {a.get('new_name')}",
             'fs_write': lambda: f"写好了 {short(a.get('path'))}",
             'doc_replace': lambda: f"把“{a.get('old')}”改成了“{a.get('new')}”",
@@ -73,42 +76,70 @@ def said(call: dict) -> str:
 
 
 async def run(turn, app) -> Reply:
-    from core.tools.file_ops import set_doc_scope
-    hints, scope = await asyncio.to_thread(_facts, turn.text)
-    if app.doc_scope:
-        set_doc_scope(scope)
-    recorder = app.trajectories
+    recorder = None if app.saw_private() else app.trajectories       # a run that saw mail or WeChat is never kept
     if recorder is not None:
         recorder.begin(turn.id, turn.text)
-    experience, result, record = '', None, None
+    result, record = None, None
     try:
         experience = await app.earlier_experience(turn.text)
-        result = await app.loop.run(turn.text, turn.emotion, experience=experience, hints=hints)
+        hints, scope = await asyncio.to_thread(_facts, turn.text)
+        result = await _within(scope, app, app.loop.run(turn.text, turn.emotion, experience=experience, hints=hints))
     finally:
-        if app.doc_scope:
-            set_doc_scope([])
         if recorder is not None:
             try:
                 record = recorder.finish(result.final_text if result else '', result.tool_calls_executed if result else [])
             except Exception:
                 logger.warning('trajectory record failed', exc_info=True)
+    reply = _reply(result, record)
+    if reply.path == 'agentic_loop' and app.direct is not None and result.stop_reason == 'model_returned' \
+            and FAILURE_FOLLOW_UP not in reply.text:
+        await asyncio.to_thread(app.direct.note, turn.text, reply.tools)
+    return reply
+
+
+async def resume(task, confirmed: list[dict], done_so_far: str, app) -> Reply:
+    """The user said yes: the rest of the same request."""
+    _, scope = await asyncio.to_thread(_facts, task.request)
+    result = await _within(scope, app, app.loop.resume(task, confirmed))
+    if result.paused is None and result.stop_reason != 'model_returned':
+        return Reply(f'{done_so_far}{result.final_text}', 'pending_confirm_execute', result.tool_calls_executed)
+    reply = _reply(result, None)
+    if reply.pending is None:
+        reply.path = 'pending_confirm_execute'
+    return reply
+
+
+async def _within(scope: list[str], app, running):
+    """Run with document edits limited to the files the request names."""
+    from core.tools.file_ops import set_doc_scope
+    if app.doc_scope:
+        set_doc_scope(scope)
+    try:
+        return await running
+    finally:
+        if app.doc_scope:
+            set_doc_scope([])
+
+
+def _reply(result, record) -> Reply:
     tools, text = result.tool_calls_executed, result.final_text
-    asked = next((t for t in tools if t.get('error_type') == 'NeedConfirmation'), None)
-    if asked:
+    if result.paused is not None:
+        asked = result.paused.asked
+        first, *others = [(t['name'], t['arguments']) for t in asked]
         return Reply(f"{describe(asked)}确认就说“确认”，不要就说“取消”。", 'need_confirmation', tools,
-                     pending=make_pending_confirm_tool(asked['name'], asked['arguments']))
+                     pending=make_pending_confirm_tool(*first, others=others, task=result.paused))
     if classify('agentic_loop', text, tools)[0] == 'failed':
         text = f'{text}\n{FAILURE_FOLLOW_UP}'
-    elif app.direct is not None:
-        await asyncio.to_thread(app.direct.note, turn.text, tools)
     return Reply(text, 'agentic_loop', tools, review=record if record and record.get('kind') == 'task' else None)
 
 
-def describe(call: dict) -> str:
+def describe(calls: list[dict]) -> str:
     """What is about to happen, in full: the user decides on this sentence."""
-    name, a = call['name'], call.get('arguments') or {}
+    name, a = calls[0]['name'], calls[0].get('arguments') or {}
     if name == 'fs_trash':
-        return f"要把 {a.get('path')} 移到废纸篓。"
+        return f"要把 {'、'.join(str(c['arguments'].get('path')) for c in calls)} 移到废纸篓。"
+    if name == 'fs_move':                                          # into a trash folder (core.tool_executor.as_deletion)
+        return f"要把 {a.get('src')} 移到废纸篓。"
     if name == 'exec':
         return f"要运行这条命令：{a.get('command')}\n"
     return f"要运行 {name}：{', '.join(f'{k}={v}' for k, v in a.items())}。"

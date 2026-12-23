@@ -25,7 +25,7 @@ class Tools:
 @pytest.fixture
 def app(monkeypatch):
     from core import skills
-    app = SimpleNamespace(tools=Tools(), session=SessionState(), model=None, cache=Cache(), direct=None, desktop=None, doc_scope=False, can_run_in_background=False,
+    app = SimpleNamespace(saw_private=lambda: False, tools=Tools(), session=SessionState(), model=None, cache=Cache(), direct=None, desktop=None, doc_scope=False, can_run_in_background=False,
                           asked=[], looped=[], kind='other')
 
     async def classify(text):
@@ -49,7 +49,7 @@ def say(app, text):
 TRASH = ('fs_trash', {'path': '/tmp/a.txt'})
 
 
-@pytest.mark.parametrize('text', ['确认', '好的，确认', '嗯', '我确认删除', '是的', '行吧'])
+@pytest.mark.parametrize('text', ['确认', '好的，确认', '嗯，删吧', '我确认删除', '是的', '行吧'])
 def test_only_a_plain_yes_runs_what_was_asked_about(app, text):
     app.session.pending_action = make_pending_confirm_tool(*TRASH)
     assert say(app, text).path == 'pending_confirm_execute'

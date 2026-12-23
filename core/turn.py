@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import asyncio
 from dataclasses import dataclass, field, replace
+import json
 import logging
 import re
 import time
@@ -20,7 +21,9 @@ from core.interaction_state import PendingConfirmTool, PendingVideoFollowup
 
 logger = logging.getLogger(__name__)
 
-YES = re.compile(r'(好的?|嗯+|对|是的?|行|可以|没错|ok|okay|yes)?[，, ]*(我?确认|确定|执行吧?|删吧|删掉吧|好的?|嗯+|对|是的?|行|可以|没错|ok|okay|yes)(了|吧|的|啊|呀|删除|执行)?', re.I)
+# Spelled out, because filler sounds alike: "对了", "行了", "好了" and a bare "嗯" are not a yes to a deletion.
+_YES = r'(我?确认(删除|执行|发送)?|我?确定(删除|执行)?|执行吧?|删吧|删掉吧|删了吧|好(的|吧|啊|呀)?|对(的|啊|呀)?|是(的|啊)?|行(吧|啊|的)?|可以(的|啊|呀|吧)?|没错|ok|okay|yes)'
+YES = re.compile(f'((嗯+|{_YES})[，,、 ]*)?{_YES}', re.I)
 NO = re.compile(r'(还是|先)?(取消|算了|不|不要|不用|不行|不可以|不删|别|别删|停|no|nope)(了|吧|啊|删了?|要了?|确认|执行)?', re.I)
 CORRECTION = re.compile(r'^不(?:是|对)(?:这个)?\s*[，,]?\s*(?:我说的)?是\s*(.+)$')
 UNDO = re.compile(r'(帮我|请)?(撤销|撤回|还原)(一下)?(上一步|刚才的?(操作)?|上次的?(操作)?|刚刚的?(操作)?)?(操作)?(吧|一下)?')
@@ -47,6 +50,11 @@ class Reply:
     review: dict | None = None               # trajectory record the user may grade
     background: str = ''                     # hand the request to the background lane under this task type
     timings: dict = field(default_factory=dict)
+    private: bool = False                    # holds mail or WeChat content, or an answer drawn from it
+
+
+PRIVATE = frozenset({'mail_fastpath', 'wechat_fastpath', 'wechat_send', 'wechat_send_error'})
+FROM_THE_CONVERSATION = frozenset({'agentic_loop', 'chat_direct', 'need_confirmation', 'pending_confirm_execute'})
 
 
 def answer_to_question(text: str) -> bool | None:
@@ -59,6 +67,12 @@ def answer_to_question(text: str) -> bool | None:
 
 
 async def handle_turn(turn: Turn, app) -> Reply:
+    reply = await _handle(turn, app)
+    reply.private = reply.path in PRIVATE or reply.path in FROM_THE_CONVERSATION and app.saw_private()
+    return reply
+
+
+async def _handle(turn: Turn, app) -> Reply:
     from core import skills
     pending, app.session.pending_action = app.session.pending_action, None
     text = turn.text.strip()
@@ -81,6 +95,8 @@ async def handle_turn(turn: Turn, app) -> Reply:
         reply = await asyncio.to_thread(follow_up, text, app)
         if reply:
             return reply
+    from core import wechat_sender
+    wechat_sender.drop_draft()                    # another request: a later "对" must not send it
     if pending is None and re.fullmatch('(我?确认|确定)[了吧]?', text.strip(TRIM)):
         return Reply('现在没有等你确认的事。', 'nothing_pending')
 
@@ -100,6 +116,8 @@ async def handle_turn(turn: Turn, app) -> Reply:
             return reply or Reply('还是没找到，给我更完整的名字试试。', 'video_followup_retry')
 
     if UNDO.fullmatch(text.strip(TRIM)):
+        if '撤回' in text and wechat_sender.just_talked():
+            return Reply('微信消息我撤不回，要你在微信里长按那条消息撤回（两分钟内）。', 'undo_fastpath')
         return await _undo(app)
     reply = skills.instant.reply(text)
     if reply:
@@ -142,20 +160,36 @@ async def _by_skill(turn: Turn, app, skills) -> Reply | None:
 
 
 async def _confirmed(pending: PendingConfirmTool, app) -> Reply:
+    from core import skills
+    from core.agentic_loop import reason
+
     async def yes(_name, _arguments) -> bool:
         return True
-    done = await app.tools.execute(pending.name, dict(pending.arguments), require_confirmation=yes)
-    row = {'name': pending.name, 'arguments': dict(pending.arguments), 'success': done.success, 'result': done.result,
-           'error_type': done.error_type, 'error_message': done.error_message}
-    from core.agentic_loop import reason
-    failed = not done.success or done.outcome == 'no_results'
-    text = f'没做成：{reason(row)}。' if failed else '做好了。' + ('要恢复就说“撤销”。' if pending.name.startswith('fs_') else '')
-    return Reply(text, 'pending_confirm_execute', [row])
+    rows = []
+    for name, arguments in pending.calls:
+        done = await app.tools.execute(name, arguments, require_confirmation=yes)
+        rows.append({'name': name, 'arguments': arguments, 'success': done.success and done.outcome != 'no_results',
+                     'result': done.result, 'outcome': done.outcome, 'error_type': done.error_type,
+                     'error_message': done.error_message})
+    worked, failed = [r for r in rows if r['success']], [r for r in rows if not r['success']]
+    text = ''.join([f"{'；'.join(map(skills.task.said, worked))}。" if worked else '',
+                    *(f'没做成：{reason(r)}。' for r in failed)])
+    if worked and any(r['name'].startswith('fs_') for r in worked):
+        text += '要恢复就说“撤销”。'
+    if pending.task is not None and pending.task.more and not failed:
+        return await skills.task.resume(pending.task, rows, text, app)
+    return Reply(text, 'pending_confirm_execute', rows)
 
 
 async def _undo(app) -> Reply:
     from core.agentic_loop import reason
-    done = await app.tools.execute('fs_undo_last', {})
+    done = await app.tools.execute('fs_undo_last', {'within_hours': 24})
     row = {'name': 'fs_undo_last', 'arguments': {}, 'success': done.success, 'result': done.result,
            'error_type': done.error_type, 'error_message': done.error_message}
-    return Reply('撤销好了。' if done.success and done.outcome != 'no_results' else f'没能撤销：{reason(row)}。', 'undo_fastpath', [row])
+    if not done.success or done.outcome == 'no_results':
+        return Reply(f'没能撤销：{reason(row)}。', 'undo_fastpath', [row])
+    try:
+        what = json.loads(done.result).get('message') or ''
+    except (ValueError, AttributeError):
+        what = ''
+    return Reply('撤销好了' + (f'：{what}。' if what else '。'), 'undo_fastpath', [row])

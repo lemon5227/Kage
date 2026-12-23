@@ -9,6 +9,7 @@ from core import intent as intents
 from core.agentic_loop import AgenticLoop
 from core.prompt_builder import PromptBuilder
 from core.tool_executor import ToolExecutor
+from core.tool_registry import register_everyday_tools
 
 logger = logging.getLogger(__name__)
 
@@ -40,8 +41,23 @@ class Assistant:
         self.private_model = private_model or model          # local in every mode: mail and WeChat content
         self.direct = direct                                # core.direct_steps
         self.trajectories, self.experience, self.cache = trajectories, experience, Cache()
+        register_everyday_tools(registry)
         self.tools = executor or ToolExecutor(registry)
         self.loop = AgenticLoop(model, self.tools, PromptBuilder(identity, memory, registry, profile, memory_cfg), session)
+        self.loop.history = self.history
+
+    @property
+    def stays_here(self) -> bool:
+        """Whether the model that answers is this computer's own."""
+        mine, private = self.model, self.private_model
+        return mine is private or type(mine) is type(private) and getattr(mine, 'base_url', 0) == getattr(private, 'base_url', 1)
+
+    def history(self) -> list[dict]:
+        """The conversation as the answering model may read it: a cloud model never gets mail or WeChat turns."""
+        return self.session.get_history(private=self.stays_here)
+
+    def saw_private(self) -> bool:
+        return self.stays_here and self.session.has_private()
 
     async def classify(self, text: str) -> intents.Intent:
         return await intents.classify(text, self.private_model)

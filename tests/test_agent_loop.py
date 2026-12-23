@@ -109,7 +109,7 @@ def test_prompt_is_short(app):
 
 
 def test_a_failed_tool_is_never_reported_as_done(app):
-    loop, _, _ = app(call(RENAME), say('已经改好名字了！'))
+    loop, _, _ = app(call(RENAME), say('已经改好名字了！'), say('已经改好名字了！'))
     text = run(loop, '把 a.txt 改名 b.txt').final_text
     assert '没做成' in text and '未找到' in text
 

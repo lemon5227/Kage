@@ -12,7 +12,7 @@ New code should import from core.tools directly:
 # Re-export from the new modular structure for backward compatibility.
 # Explicit imports + __all__ keep static analyzers happy and provide a stable API.
 from core.tools import (
-    fs_move, fs_rename, fs_write, fs_trash, fs_undo_last,
+    fs_copy, fs_move, fs_rename, fs_write, fs_trash, fs_undo_last,
     fs_search, fs_preview, fs_apply,
     tinyfish_search, tavily_search, web_fetch, smart_search, search, search_and_open,
     parse_duckduckgo_html, exec_command, open_url, open_app,
@@ -29,7 +29,7 @@ from core.tools import (
 )
 
 __all__ = [
-    "fs_move", "fs_rename", "fs_write", "fs_trash", "fs_undo_last",
+    "fs_copy", "fs_move", "fs_rename", "fs_write", "fs_trash", "fs_undo_last",
     "fs_search", "fs_preview", "fs_apply",
     "tinyfish_search", "tavily_search", "web_fetch", "smart_search", "search", "search_and_open",
     "parse_duckduckgo_html", "exec_command", "open_url", "open_app",

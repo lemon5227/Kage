@@ -171,6 +171,10 @@ class MemorySystem:
     def add_fact(self, content: str, category: str = 'other', importance: int = 2, emotion: str = 'neutral') -> None:
         self.add_memory(content=content, importance=importance, emotion=emotion, type=f'fact:{category}')
 
+    def knows(self, content: str) -> bool:
+        with self._lock:
+            return any(e.get('content') == content for e in self._entries)
+
     def add_conversation_facts(self, user_input: str, assistant_response: str = '', emotion: str = 'neutral') -> list[dict]:
         from core.memory_extractor import MemoryExtractor
         extractor = MemoryExtractor()
@@ -224,8 +228,9 @@ class MemorySystem:
         return groups
 
     def deduplicate_memories(self, similarity_threshold: float = 0.85) -> int:
+        """Only when the user asks for it. The newest of a group stays: it may be a correction."""
         with self._lock:
-            return self._drop({j for group in self._twins(similarity_threshold) for j in group[1:]})
+            return self._drop({j for group in self._twins(similarity_threshold) for j in group[:-1]})
 
     def merge_similar_facts(self, similarity_threshold: float = 0.75) -> int:
         """Keep the most important entry of each group, with the fullest wording and the highest importance."""

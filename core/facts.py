@@ -66,10 +66,10 @@ class FactQueue:
             return 0
         facts = self._parse(answer.text)
         for fact in facts:
+            if self.memory.knows(fact['content']):
+                continue
             self.memory.add_fact(content=fact['content'], category=fact['category'], importance=fact['importance'])
             self._to_profile(fact)
-        if facts:
-            self.memory.deduplicate_memories()
         with self._lock:
             left = self._read()[len(batch):][-KEPT:]
             draft = self.path.with_suffix('.new')
