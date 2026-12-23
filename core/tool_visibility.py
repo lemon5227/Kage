@@ -49,7 +49,7 @@ SKILL_KEYWORDS = frozenset(("skill", "技能", "流程", "模板", "复用", "�
 REMINDER_KEYWORDS = frozenset(("提醒", "生日", "纪念日", "记得", "别忘", "截止", "deadline", "remind"))
 # D0: a request about a named or open document. Only the document tools are offered (in the first app test
 # the 4B model ran `open -a TextEdit /Users/yourname/...` with invented paths instead of reading the file).
-DOC_FILE_PATTERN = r"[\w\-\u4e00-\u9fff]+\.(?:txt|md|markdown|csv|json|log|py|yaml|yml)\b"
+DOC_FILE_PATTERN = r"[\w\-\u4e00-\u9fff]+\.(?:txt|md|markdown|csv|json|log|py|yaml|yml)(?![A-Za-z0-9_])"
 # D5: requests naming a website OpenCLI covers see only the OpenCLI tools (plus CORE); the server attaches the
 # site's read commands to the request.
 SITE_TOOLS = frozenset({"opencli_read", "opencli_write"})

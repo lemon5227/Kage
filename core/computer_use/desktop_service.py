@@ -78,28 +78,49 @@ def open_documents(max_apps: int = 40) -> list[dict]:
     return found
 
 
-NAMED_FILE = re.compile(r'(~?/[^\s，。,]+|[\w\-\u4e00-\u9fff]+\.(?:txt|md|markdown|csv|json|log|py|yaml|yml))', re.I)
+NAMED_FILE = re.compile(r'(~?/[^\s，。,]+|[\w\-\u4e00-\u9fff]+\.(?:txt|md|markdown|csv|json|log|py|yaml|yml)(?![A-Za-z0-9_]))', re.I)
 
 
-def document_scope(text: str) -> tuple[list[str], list[str]]:
-    """(paths this request may edit, names the user gave that matched nothing). A named file counts only if it
-    exists as given (absolute/~ path) or matches an open document; nothing else is ever in scope."""
-    names = NAMED_FILE.findall(str(text or ''))
+FOLDER_WORDS = {'桌面': 'Desktop', '下载': 'Downloads', '文稿': 'Documents', '文档': 'Documents'}
+BEFORE_NAME = re.compile(r'^(请|帮我|麻烦)*(把|将|读一下|读|看看|看一下|看|打开|总结一下|总结|删掉|删除|在|往|给)?(我)?(的)?'
+                         r'((桌面|下载|文稿|文档)(文件夹)?(上|里)?(面)?(的)?)?')
+NEW_FILE = re.compile(r'新建|创建|建一?个|写一?个')
+
+
+def _on_disk(name: str, text: str) -> list[str]:
+    """Files with exactly this name in the user's folders (only in the folder the user named, if they named one)."""
+    from core.tools.file_ops import PLACES, _walk
+    named = {folder for word, folder in FOLDER_WORDS.items() if word in text}
+    roots = [str(Path.home() / place) for place in named or PLACES]
+    return [p for p in _walk(roots, [name.lower()]) if Path(p).name.lower() == name.lower() and Path(p).is_file()]
+
+
+def _find_named(text: str) -> dict[str, list[str]]:
+    """Every file name in the request -> the real files it can mean: as given, open now, or in the user's folders."""
     try:
         documents = open_documents()
     except Exception:
         documents = []
-    paths, missing = [], []
-    for name in names:
+    found: dict[str, list[str]] = {}
+    for name in NAMED_FILE.findall(str(text or '')):
         if '/' in name:
             path = Path(name).expanduser()
-            (paths.append(str(path)) if path.is_file() else missing.append(name))
+            found[name] = [str(path)] if path.is_file() else []
             continue
-        hits = [d['path'] for d in documents if Path(d['path']).name.lower() == name.lower()]
-        paths += hits
-        if not hits:
-            missing.append(name)
-    return sorted(set(paths)), missing
+        for one in dict.fromkeys((name, BEFORE_NAME.sub('', name))):       # "把桌面的a.txt" said without spaces
+            hits = [d['path'] for d in documents if Path(d['path']).name.lower() == one.lower()] or _on_disk(one, text)
+            if hits:
+                break
+        found[one if hits else name] = sorted(set(hits))
+    return found
+
+
+def document_scope(text: str) -> tuple[list[str], list[str]]:
+    """(paths this request may edit, names that did not lead to exactly one file). Several files of the same name
+    are never chosen between here; nothing the user did not name is ever in scope."""
+    found = _find_named(text)
+    return (sorted({hits[0] for hits in found.values() if len(hits) == 1}),
+            [name for name, hits in found.items() if len(hits) != 1])
 
 
 def document_hint(text: str) -> str:
@@ -114,12 +135,23 @@ def document_hint(text: str) -> str:
         documents = open_documents()
     except Exception:
         return ''
-    scope, missing = document_scope(text)
+    found = _find_named(text)
+    if NEW_FILE.search(text) and not any(found.values()):
+        return ''
+    missing = [name for name, hits in found.items() if not hits]
     if missing:            # never offer other files in place of one the user named
-        return (f"\n[系统：没有找到用户说的文件 {'、'.join(missing)}（既不是已打开的文档，也不存在这个路径）。"
+        return (f"\n[系统：没有找到用户说的文件 {'、'.join(missing)}（打开的文档和桌面、文稿、下载里都没有）。"
                 '不要修改任何其他文件；告诉用户没找到，问清楚是哪个文件。]')
+    several = [path for hits in found.values() if len(hits) > 1 for path in hits]
+    if several:
+        return f"\n[系统：有几个同名文件：{'；'.join(several[:6])}。先问用户是哪一个，不要自己选，也不要改动。]"
+    scope = [hits[0] for hits in found.values()]
     lowered = str(text).lower()
     named = [d for d in documents if d['path'] in scope or Path(d['path']).stem.lower() in lowered]
+    closed = [path for path in scope if path not in {d['path'] for d in documents}]
+    if closed:
+        paths = '；'.join(closed + [d['path'] for d in named])
+        return f'\n[系统：用户说的文件是 {paths}。用这个完整路径，不用再找。做完要以工具结果为准，不要声称没做的事。]'
     shown = named or ([] if NAMED_FILE.search(lowered) else documents)
     if not shown:
         return '\n[系统：没有找到已打开的文档；不要猜路径，问用户是哪个文件。]'

@@ -1,0 +1,50 @@
+{"kind": "weather", "text": "今天天气怎么样"}
+{"kind": "weather", "text": "明天会下雨吗"}
+{"kind": "weather", "text": "上海明天天气如何"}
+{"kind": "weather", "text": "外面冷不冷"}
+{"kind": "weather", "text": "周末天气怎么样"}
+{"kind": "weather", "text": "今天要带伞吗"}
+{"kind": "weather", "text": "北京今天多少度"}
+{"kind": "calendar", "text": "今天有什么日程"}
+{"kind": "calendar", "text": "明天有会吗"}
+{"kind": "calendar", "text": "我今天下午有安排吗"}
+{"kind": "calendar", "text": "看看明天的日程"}
+{"kind": "mail_list", "text": "有新邮件吗"}
+{"kind": "mail_list", "text": "看看未读邮件"}
+{"kind": "mail_pick", "text": "读一下第二封"}
+{"kind": "mail_pick", "text": "总结第1封"}
+{"kind": "wechat_unread", "text": "微信有新消息吗"}
+{"kind": "wechat_unread", "text": "看看微信谁找我"}
+{"kind": "open_app", "text": "打开微信"}
+{"kind": "open_app", "text": "打开备忘录"}
+{"kind": "open_app", "text": "帮我打开日历"}
+{"kind": "open_app", "text": "把计算器打开"}
+{"kind": "open_app", "text": "打开浏览器"}
+{"kind": "command", "text": "声音小一点"}
+{"kind": "command", "text": "声音调到 50"}
+{"kind": "command", "text": "静音"}
+{"kind": "command", "text": "屏幕亮一点"}
+{"kind": "command", "text": "太亮了"}
+{"kind": "command", "text": "关掉 wifi"}
+{"kind": "command", "text": "打开蓝牙"}
+{"kind": "command", "text": "暂停"}
+{"kind": "command", "text": "下一首"}
+{"kind": "command", "text": "大点声"}
+{"kind": "time", "text": "现在几点了"}
+{"kind": "time", "text": "今天几号"}
+{"kind": "time", "text": "今天星期几"}
+{"kind": "sum", "text": "128 乘以 46 等于多少"}
+{"kind": "sum", "text": "1500 的 15% 是多少"}
+{"kind": "undo", "text": "撤销刚才的操作"}
+{"kind": "usage_log", "text": "你今天帮我做了什么"}
+{"kind": "chat", "text": "你好"}
+{"kind": "chat", "text": "谢谢"}
+{"kind": "chat", "text": "晚安"}
+{"kind": "website", "text": "知乎热榜有什么"}
+{"kind": "website", "text": "B站现在热门视频有哪些"}
+{"kind": "chat", "text": "你能做什么"}
+{"kind": "chat", "text": "给我讲个笑话"}
+{"kind": "other", "text": "把下载里的 report.pdf 移到文稿"}
+{"kind": "other", "text": "帮我查一下明天去苏州的高铁"}
+{"kind": "wechat_send", "text": "微信告诉小李我晚点到"}
+{"kind": "other", "text": "桌面上有哪些文件"}

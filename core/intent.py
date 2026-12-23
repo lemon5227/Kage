@@ -96,9 +96,44 @@ def rules(text: str) -> Intent:
     return Intent(next((name for name, check in checks if check(text)), 'other'), 0.6, _slots(text), 'rules')
 
 
+ASK_ = r'(帮我|给我|你|请|嗯|那|呃|我)*(看看|看一下|查一下|查查|说一下|读一下|想知道)?(我)?'
+END_ = r'[吗呢呀啊吧]*[?？。!！~]*'
+DAY_ = r'(今天|明天|后天|大后天|今晚|明早|明晚|明儿个?|今儿个?|周末|(这|下)?(周|星期)[一二三四五六日天]|现在|上午|下午|早上|晚上|的)*'
+CERTAIN = tuple((name, re.compile(f'{ASK_}(?:{pattern}){END_}', re.I)) for name, pattern in (
+    ('weather', DAY_ + r'((?!为什么|怎么|如果)[\u4e00-\u9fff]{2,4})?' + DAY_ + r'(外面)?(天气|气温)(怎么样|怎样|如何|预报|好不好|好)?'),
+    ('weather', DAY_ + r'((?!为什么|怎么|如果)[\u4e00-\u9fff]{2,4})?' + DAY_ + r'(外面)?(会|要)?(不会)?(下雨|下雪|多少度|几度|冷不冷|热不热)'),
+    ('weather', DAY_ + r'(出门)?(用|要|需要)(不要|不用)?带伞'),
+    ('calendar', DAY_ + r'(都)?(有没有|有|还有)?(什么|哪些|啥|几个)?(日程|安排|会议|会|行程)(安排)?'),
+    ('mail_list', r'(有没有|有)?(什么)?(新|未读)(的)?(邮件|邮箱)(没有)?'),
+    ('usage_log', r'今天(都)?(帮我)?(做|干)(了|过)?(什么|哪些事?|啥)|(你)?今天(都)?帮我(做|干)(了|过)?(什么|哪些事?|啥)'),
+    ('wechat_unread', r'(有没有|有)?微信(上|里)?(有没有|有)?(什么)?(新|未读)(的)?消息|微信(上|里)?(有)?(谁|没有?人)找我'),
+))
+
+
+def certain(text: str) -> Intent | None:
+    """The everyday questions, when the whole sentence is one of them. Costs nothing, so it is asked first."""
+    from core.activity_log import wants_log
+    from core.mail_reader import PICK
+    from core.tools.app_index import parse_open_request, resolve
+    s = text.strip()
+    if len(s) > 24:
+        return None
+    for name, pattern in CERTAIN:
+        if pattern.fullmatch(s):
+            return Intent(name, 1.0, _slots(s), 'certain')
+    app = parse_open_request(s)
+    if app and resolve(app)[0] == 'ok':
+        return Intent('open_app', 1.0, {}, 'certain')
+    if PICK.search(s) and len(s) <= 12:
+        return Intent('mail_pick', 1.0, _slots(s), 'certain')
+    return Intent('usage_log', 1.0, {}, 'certain') if wants_log(s) else None
+
+
 async def classify(text: str, model=None) -> Intent:
     text = str(text or '')
-    found = None
+    found = certain(text)
+    if found:
+        return found
     try:
         found = await asyncio.wait_for(asyncio.to_thread(cloud, text), float(get_config('decision_model.route_timeout_s', 1.0)))
     except Exception:

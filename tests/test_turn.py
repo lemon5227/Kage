@@ -25,7 +25,7 @@ class Tools:
 @pytest.fixture
 def app(monkeypatch):
     from core import skills
-    app = SimpleNamespace(tools=Tools(), session=SessionState(), model=None, cache=Cache(), can_run_in_background=False,
+    app = SimpleNamespace(tools=Tools(), session=SessionState(), model=None, cache=Cache(), direct=None, doc_scope=False, can_run_in_background=False,
                           asked=[], looped=[], kind='other')
 
     async def classify(text):
@@ -163,3 +163,7 @@ def test_intent_falls_from_cloud_to_local_to_rules(monkeypatch):
                                        ('微信给文件传输助手发：测试', 'wechat_send'), ('知乎热榜', 'website'), ('给我讲个笑话', 'other')])
 def test_rules(text, name):
     assert intents.rules(text).name == name
+
+
+def test_a_yes_with_nothing_to_confirm(app):
+    assert say(app, '确认').path == 'nothing_pending' and app.asked == []

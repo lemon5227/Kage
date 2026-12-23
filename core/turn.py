@@ -1,7 +1,7 @@
 """One request, start to finish: a fixed order of checks, each of which may answer.
 
-    waiting for a yes -> continuing the last answer -> correction -> undo -> volume and friends -> kind of request ->
-    its skill -> the model loop
+    waiting for a yes -> continuing the last answer -> correction -> undo -> clock, sums, volume and friends ->
+    done twice before -> kind of request -> its skill -> the model loop
 
 ``handle_turn`` only decides and acts. Speaking, showing and logging happen once, in the server, from the Reply.
 """
@@ -79,6 +79,8 @@ async def handle_turn(turn: Turn, app) -> Reply:
         reply = await asyncio.to_thread(follow_up, text, app)
         if reply:
             return reply
+    if pending is None and re.fullmatch('(我?确认|确定)[了吧]?', text.strip(TRIM)):
+        return Reply('现在没有等你确认的事。', 'nothing_pending')
 
     corrected = CORRECTION.match(text)
     if corrected:
@@ -90,6 +92,9 @@ async def handle_turn(turn: Turn, app) -> Reply:
 
     if UNDO.fullmatch(text.strip(TRIM)):
         return await _undo(app)
+    reply = skills.instant.reply(text)
+    if reply:
+        return reply
     command = quick_commands.match(text)
     if command:
         done = await app.tools.execute('system_control', command)
@@ -97,6 +102,9 @@ async def handle_turn(turn: Turn, app) -> Reply:
                'error_type': done.error_type, 'error_message': done.error_message}
         return Reply(quick_commands.reply(command, done.success, done.result), 'command_fastpath', [row])
 
+    reply = await skills.task.direct(text, app)
+    if reply:
+        return reply
     started = time.monotonic()
     turn = replace(turn, intent=await app.classify(text))
     timings = {'intent': turn.intent.name, 'intent_by': turn.intent.by, 'intent_ms': int((time.monotonic() - started) * 1000)}

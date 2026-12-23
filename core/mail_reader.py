@@ -110,7 +110,7 @@ def list_text(rows: list[dict], total: int) -> str:
     return '\n'.join(lines)
 
 
-PICK = re.compile(r'(读|看|打开|总结|概括)(一下)?\s*第\s*(\d+)\s*封')
+PICK = re.compile(r'(读|看|打开|总结|概括)(一下)?\s*第\s*(\d+|[一二两三四五六七八九十]+)\s*封')
 NUMBER = re.compile(r'第\s*(\d+|[一二两三四五六七八九十]+)\s*封')
 CN_NUM = {'一': 1, '二': 2, '两': 2, '三': 3, '四': 4, '五': 5, '六': 6, '七': 7, '八': 8, '九': 9, '十': 10}
 

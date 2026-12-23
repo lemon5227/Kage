@@ -34,9 +34,10 @@ class Assistant:
     doc_scope = True             # document edits only on files the request names
 
     def __init__(self, *, model, registry, memory, identity, session, profile=None, activity_log=None, trajectories=None,
-                 experience=None, executor=None, private_model=None, memory_cfg: dict | None = None):
+                 experience=None, executor=None, private_model=None, direct=None, memory_cfg: dict | None = None):
         self.model, self.memory, self.session, self.activity_log = model, memory, session, activity_log
         self.private_model = private_model or model          # local in every mode: mail and WeChat content
+        self.direct = direct                                # core.direct_steps
         self.trajectories, self.experience, self.cache = trajectories, experience, Cache()
         self.tools = executor or ToolExecutor(registry)
         self.loop = AgenticLoop(model, self.tools, PromptBuilder(identity, memory, registry, profile, memory_cfg), session)

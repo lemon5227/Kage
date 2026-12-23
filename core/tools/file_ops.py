@@ -168,39 +168,59 @@ def fs_list(path: str, limit: int = 200) -> str:
                        "hidden": hidden, "folders": folders[:limit], "files": files[:limit]}, ensure_ascii=False)
 
 
+PLACES = ("Desktop", "Documents", "Downloads")
+SKIP_FOLDERS = {"node_modules", "__pycache__", "venv", "Library"}
+
+
+def _walk(roots: list[str], words: list[str], seconds: float = 0.4):
+    """Names below the roots that contain every word, nearest first. Stops when the time is up."""
+    deadline, level = time.monotonic() + seconds, list(roots)
+    while level:
+        below = []
+        for folder in level:
+            if time.monotonic() > deadline:
+                return
+            try:
+                entries = sorted(os.scandir(folder), key=lambda e: e.name)
+            except OSError:
+                continue
+            for entry in entries:
+                if entry.name.startswith("."):
+                    continue
+                if all(w in entry.name.lower() for w in words):
+                    yield entry.path
+                if entry.is_dir(follow_symlinks=False) and entry.name not in SKIP_FOLDERS:
+                    below.append(entry.path)
+        level = below
+
+
 def fs_search(query: str, kind: str = "any", max_results: int = 20, scope: list[str] | None = None) -> str:
-    """Search files/folders using Spotlight (macOS)."""
-    q = str(query or "").strip()
-    if not q:
+    """Find files and folders by name: a direct look in the user's folders, then Spotlight for the rest of the Mac.
+
+    Spotlight alone misses a file made a moment ago, which then "does not exist"."""
+    words = str(query or "").replace("*", " ").lower().split()
+    if not words:
         return json.dumps({"success": False, "error": "InvalidInput", "message": "query 为空"}, ensure_ascii=False)
-    k = str(kind or "any").strip().lower()
-    if k not in ("any", "file", "dir"):
-        k = "any"
+    fits = {"dir": os.path.isdir, "file": os.path.isfile}.get(str(kind or "any").strip().lower(), os.path.exists)
     limit = max(1, min(200, int(max_results or 20)))
-    cmd = ["mdfind", "-name", q]
-    scopes = [os.path.expanduser(str(s)) for s in scope if str(s).strip()] if scope else []
+    scopes = [os.path.expanduser(str(s)) for s in scope or [] if str(s).strip()]
+    scopes = [s for s in scopes if os.path.isdir(s)]
+
+    def spotlight():
+        for one in scopes or [None]:
+            args = ["mdfind", *(["-onlyin", one] if one else []), "-name", " ".join(words)]
+            try:
+                found = subprocess.run(args, text=True, capture_output=True, timeout=5).stdout
+            except (OSError, subprocess.SubprocessError):
+                continue
+            yield from (line.strip() for line in found.splitlines() if line.strip())
+
     results: list[str] = []
-    seen: set[str] = set()
-
-    def _run(one_scope: str | None):
-        args = ["mdfind", "-onlyin", one_scope, "-name", q] if one_scope else list(cmd)
-        try:
-            out = subprocess.check_output(args, text=True, stderr=subprocess.DEVNULL)
-        except Exception:
-            return []
-        return [line.strip() for line in (out or "").splitlines() if line.strip()]
-
-    batches = [_run(s) for s in scopes if os.path.isdir(s)] if scopes else [_run(None)]
-    for batch in batches:
-        for p in batch:
-            if p in seen:
-                continue
-            seen.add(p)
-            if k == "dir" and not os.path.isdir(p):
-                continue
-            if k == "file" and not os.path.isfile(p):
-                continue
-            results.append(p)
+    roots = scopes or [os.path.expanduser(f"~/{place}") for place in PLACES]
+    for source in (_walk(roots, words), spotlight()):
+        for path in source:
+            if path not in results and fits(path):
+                results.append(path)
             if len(results) >= limit:
                 break
         if len(results) >= limit:

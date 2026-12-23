@@ -88,3 +88,29 @@ def test_mail_and_wechat_get_the_local_model_even_with_a_cloud_model(monkeypatch
     app = SimpleNamespace(model='cloud', private_model='local')
     desktop._handle('告诉小王晚点到', intents.Intent('wechat_send'), app)
     assert seen == ['local']
+
+
+def test_clock_and_sums():
+    from core.skills.instant import calculate, reply
+    today = datetime.datetime.now()
+    assert reply('现在几点了？').text.startswith('现在 ') and f'{today.month} 月 {today.day} 日' in reply('今天几号').text
+    want = {'128 乘以 46 等于多少': '5888', '1500 的 15% 是多少': '225', '1+1': '2', '(3+4)*2=': '14', '10除以4': '2.5'}
+    assert {text: calculate(text) for text in want} == want
+    for text in ('2026-12-23', '138-1234-5678', '第 3 封', '1/0', '9**9**9', 'a+b', '5', '今天几点开会'):
+        assert calculate(text) is None and reply(text) is None, text
+
+
+def test_everyday_requests_mostly_need_no_model():
+    from core.quick_commands import match
+    from core.skills.instant import reply
+    from core.turn import TRIM, UNDO
+    rows = [json.loads(line) for line in open('eval/assistant_v1/everyday.jsonl', encoding='utf-8')]
+    ways = [(row, 'undo' if UNDO.fullmatch(row['text'].strip(TRIM)) else 'command' if match(row['text'])
+             else 'instant' if reply(row['text']) else getattr(intents.certain(row['text']), 'name', None)) for row in rows]
+    assert not [(r, way) for r, way in ways if way not in (None, 'instant', r['kind'])]
+    assert sum(way is not None for r, way in ways if r['kind'] != 'open_app') >= 37       # apps depend on the computer
+
+
+def test_certain_leaves_doubtful_sentences_alone():
+    for text in ('为什么下雨', '我今天很冷', '天气之子好看吗', '有会计吗', '今天的会议纪要在哪', '安排会议', '打开那个文件'):
+        assert intents.certain(text) is None, text

@@ -644,12 +644,13 @@ class KageServer:
 
         # --- The assistant: every request goes through it (core.turn) ---
         from core.assistant import Assistant
+        from core.direct_steps import DirectSteps
         from core.facts import FactQueue
         from core.tool_notice import NoticingExecutor
         self.assistant = Assistant(
             model=self.model_provider, private_model=self.model_broker.private_provider, registry=self.tool_registry, memory=self.memory, identity=self.identity_store,
             session=self.session_manager, profile=memory_profile, activity_log=self.activity_log,
-            trajectories=self.trajectories, experience=self.real_experience,
+            trajectories=self.trajectories, experience=self.real_experience, direct=DirectSteps(),
             executor=NoticingExecutor(self.tool_executor,
                                       lambda phase, name: self.send_message("tool", {"phase": phase, "name": name})),
             memory_cfg=cfg.get("memory", {}) if isinstance(cfg.get("memory", {}), dict) else {})
@@ -1041,6 +1042,8 @@ class KageServer:
             return None
         record = await asyncio.to_thread(self.trajectories.feedback, turn_id, value)
         self._log_server_event("turn.feedback", turn_id=turn_id, value=value, found=record is not None)
+        if value == "down" and record is not None:
+            await asyncio.to_thread(self.assistant.direct.forget, str(record.get("user_input") or ""))
         if value == "down" and record is not None and record.get("source") == "real":
             await self._offer_teacher_redo(record)
         return record
