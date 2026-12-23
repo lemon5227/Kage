@@ -134,13 +134,13 @@ def test_save_settlement_deadline_keeps_live_page_and_unconfirmed_evidence(tmp_p
 def test_stale_browser_action_recovers_from_fresh_error_observation(tmp_path,packed):
     import asyncio
     from playwright.async_api import async_playwright
-    from core.agentic_loop import AgenticLoop
+    from core.evolution.frozen.agentic_loop import AgenticLoop
     from core.computer_use.browser import BrowserAdapter
     from core.computer_use.context_pack import BrowserContextProvider
     from core.computer_use.experiment import BROWSER_SOUL
     from core.computer_use.task_environment import browser_task_server
     from core.evolution.agent_provider import ExperimentIdentityStore,HistorySession
-    from core.prompt_builder import PromptBuilder
+    from core.evolution.frozen.prompt_builder import PromptBuilder
     from core.tool_executor import ToolExecutor
     from core.tool_registry import ToolRegistry
 

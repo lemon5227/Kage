@@ -2,7 +2,7 @@
 import asyncio
 from pathlib import Path
 
-from core.agentic_loop import AgenticLoop
+from core.evolution.frozen.agentic_loop import AgenticLoop
 from core.model_provider import ModelResponse
 from test_agentic_loop_multistep import make_loop, call
 

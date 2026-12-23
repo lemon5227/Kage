@@ -590,7 +590,7 @@ def chain_runner(journal, budget, workspaces: Path, model_factory, *, skill_runn
     protocol (10 calls / 8 steps, one page action per step; same for every arm); memory mode shows the
     remembered demonstration as earlier turns.
     """
-    from core.agentic_loop import AgenticLoop
+    from core.evolution.frozen.agentic_loop import AgenticLoop
     from core.evolution.agent_provider import KageChainProvider
     from core.evolution.contracts import RunSpec
     from core.evolution.bundle import RecoveryPolicy

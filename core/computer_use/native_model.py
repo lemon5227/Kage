@@ -9,12 +9,12 @@ from pathlib import Path
 import time
 from urllib.parse import urlparse,unquote
 
-from core.agentic_loop import AgenticLoop, LoopResult
+from core.evolution.frozen.agentic_loop import AgenticLoop, LoopResult
 from core.computer_use.native_ax import NativeAXAdapter
 from core.evolution.agent_provider import ExperimentIdentityStore, HistorySession, MeteredProvider, resolve_in_workspace
 from core.evolution.budget import BudgetExhaustedError
 from core.model_provider import ModelCallLimitExceeded
-from core.prompt_builder import PromptBuilder
+from core.evolution.frozen.prompt_builder import PromptBuilder
 from core.tool_executor import ToolExecutor
 from core.tool_registry import ToolRegistry,ToolDefinition
 

@@ -50,7 +50,7 @@ class TestDeadFunctionsRemoved:
 
 class TestModuleLevelConstants:
     def test_read_only_tools_hoisted(self):
-        from core.agentic_loop import _READ_ONLY_TOOLS
+        from core.evolution.frozen.agentic_loop import _READ_ONLY_TOOLS
         assert isinstance(_READ_ONLY_TOOLS, frozenset)
         # Sanity: contains the read-only set previously built per call
         assert "smart_search" in _READ_ONLY_TOOLS
@@ -60,7 +60,7 @@ class TestModuleLevelConstants:
         assert "fs_apply" not in _READ_ONLY_TOOLS
 
     def test_can_parallelize_uses_hoisted_set(self):
-        from core.agentic_loop import AgenticLoop
+        from core.evolution.frozen.agentic_loop import AgenticLoop
         # Two read-only tools — parallelizable
         assert AgenticLoop._can_parallelize_tool_calls([
             {"name": "smart_search"},
@@ -73,7 +73,7 @@ class TestModuleLevelConstants:
         ]) is False
 
     def test_tool_visibility_subsets_hoisted(self):
-        """Visibility sets live in core.tool_visibility as hoisted constants.
+        """Visibility sets live in core.evolution.frozen.tool_visibility as hoisted constants.
 
         (Previously asserted against PromptBuilder._TOOLS_* aliases; those aliases were
         removed because they could silently drift from the policy.)
@@ -128,7 +128,7 @@ class TestBehaviorPreserved:
         """Pure info queries previously returned `sorted(core)`. Must still
         return a sorted list (order matters for cache keys / log readability)."""
         from unittest.mock import MagicMock
-        from core.prompt_builder import PromptBuilder
+        from core.evolution.frozen.prompt_builder import PromptBuilder
         from core.tool_registry import ToolRegistry
         identity = MagicMock()
         identity.load_soul.return_value = ""

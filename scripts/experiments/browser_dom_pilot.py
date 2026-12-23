@@ -11,10 +11,10 @@ import time
 ROOT=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT))
 from playwright.async_api import async_playwright
-from core.agentic_loop import AgenticLoop
+from core.evolution.frozen.agentic_loop import AgenticLoop
 from core.computer_use.browser import BrowserAdapter
 from core.evolution.agent_provider import ExperimentIdentityStore, HistorySession, MeteredProvider
-from core.prompt_builder import PromptBuilder
+from core.evolution.frozen.prompt_builder import PromptBuilder
 from core.tool_executor import ToolExecutor
 from core.tool_registry import ToolRegistry
 from scripts.experiments.browser_fixture import profile_server,HTML_PATH

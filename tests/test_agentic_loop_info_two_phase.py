@@ -70,7 +70,7 @@ class _DummyExecutor:
 
 
 def test_info_route_uses_two_phase_planner_responder():
-    from core.agentic_loop import AgenticLoop
+    from core.evolution.frozen.agentic_loop import AgenticLoop
 
     tool_defs = [
         {

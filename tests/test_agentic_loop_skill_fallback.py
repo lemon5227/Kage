@@ -83,7 +83,7 @@ class _DummyExecutor:
 
 
 def test_skill_fallback_installs_backup_and_progresses():
-    from core.agentic_loop import AgenticLoop
+    from core.evolution.frozen.agentic_loop import AgenticLoop
 
     tool_defs = [
         {"type": "function", "function": {"name": "skills_find_remote", "description": "", "parameters": {"type": "object"}}},

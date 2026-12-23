@@ -60,7 +60,7 @@ class _DummyExecutor:
 
 
 def test_info_route_deterministic_search_fallback_when_model_no_tool_calls():
-    from core.agentic_loop import AgenticLoop
+    from core.evolution.frozen.agentic_loop import AgenticLoop
 
     tool_defs = [
         {
@@ -87,7 +87,7 @@ def test_info_route_deterministic_search_fallback_when_model_no_tool_calls():
 
 
 def test_video_reply_prefers_youtube_domain_when_available():
-    from core.agentic_loop import AgenticLoop
+    from core.evolution.frozen.agentic_loop import AgenticLoop
 
     tool_defs = [
         {
@@ -113,7 +113,7 @@ def test_video_reply_prefers_youtube_domain_when_available():
 
 
 def test_weather_failed_tools_returns_clean_fallback_text():
-    from core.agentic_loop import AgenticLoop
+    from core.evolution.frozen.agentic_loop import AgenticLoop
 
     tool_defs = [
         {
@@ -148,7 +148,7 @@ def test_weather_failed_tools_returns_clean_fallback_text():
 
 
 def test_weather_web_fetch_fallback_mentions_weather():
-    from core.agentic_loop import AgenticLoop
+    from core.evolution.frozen.agentic_loop import AgenticLoop
 
     payload = json.dumps(
         {

@@ -36,7 +36,7 @@ def _write_user(workspace: str, content: str) -> None:
 
 def _make_prompt_builder(workspace: str, memory=None, profile=None):
     from core.identity_store import IdentityStore
-    from core.prompt_builder import PromptBuilder
+    from core.evolution.frozen.prompt_builder import PromptBuilder
     from core.tool_registry import ToolRegistry
 
     identity = IdentityStore(workspace_dir=workspace)

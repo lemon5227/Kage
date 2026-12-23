@@ -3,7 +3,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from core.agentic_loop import AgenticLoop
+from core.evolution.frozen.agentic_loop import AgenticLoop
 from core.tool_notice import NoticingExecutor
 
 

@@ -8,7 +8,7 @@ import sys
 import time
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
-from core.agentic_loop import AgenticLoop
+from core.evolution.frozen.agentic_loop import AgenticLoop
 from core.evolution.agent_provider import KageChainProvider
 from core.evolution.archive import ExperienceArchive
 from core.evolution.budget import BudgetConfig, BudgetTracker

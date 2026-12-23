@@ -34,9 +34,9 @@ from typing import Any, Callable, TYPE_CHECKING
 if TYPE_CHECKING:
     from core.evolution.skills import SkillCatalog
 
-from core.agentic_loop import AgenticLoop
+from core.evolution.frozen.agentic_loop import AgenticLoop
 from core.model_provider import ModelProvider, ModelResponse, ModelCallLimitExceeded
-from core.prompt_builder import PromptBuilder
+from core.evolution.frozen.prompt_builder import PromptBuilder
 from core.tool_executor import ToolExecutor, ToolResult
 from core.tool_registry import ToolDefinition, ToolRegistry
 

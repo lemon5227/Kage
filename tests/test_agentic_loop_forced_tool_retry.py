@@ -56,7 +56,7 @@ class _DummyExecutor:
 
 
 def test_forced_tool_retry_on_file_intent():
-    from core.agentic_loop import AgenticLoop
+    from core.evolution.frozen.agentic_loop import AgenticLoop
 
     tool_defs = [
         {

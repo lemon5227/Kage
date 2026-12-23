@@ -6,7 +6,7 @@ thread-safe _pending_facts synchronization, and session isolation.
 
 import asyncio
 from unittest.mock import MagicMock
-from core.agentic_loop import AgenticLoop
+from core.evolution.frozen.agentic_loop import AgenticLoop
 from core.background_lane import BackgroundLane
 from core.background_worker import BackgroundWorker
 from core.session_state import SessionState

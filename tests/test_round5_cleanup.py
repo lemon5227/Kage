@@ -18,7 +18,7 @@ class TestSelectToolNamesIsWeather:
 
     @pytest.fixture
     def builder(self):
-        from core.prompt_builder import PromptBuilder
+        from core.evolution.frozen.prompt_builder import PromptBuilder
         from core.tool_registry import ToolRegistry
 
         identity = MagicMock()
@@ -223,12 +223,12 @@ class TestDeduplicateBM25:
 
 class TestAgenticLoopStatics:
     def test_needs_tool_action_works(self):
-        from core.agentic_loop import AgenticLoop
+        from core.evolution.frozen.agentic_loop import AgenticLoop
         assert AgenticLoop._needs_tool_action("帮我整理下载文件夹") is True
         assert AgenticLoop._needs_tool_action("你好") is False
 
     def test_primitive_tool_hint_works(self):
-        from core.agentic_loop import AgenticLoop
+        from core.evolution.frozen.agentic_loop import AgenticLoop
         h = AgenticLoop._primitive_tool_hint("把音量调大")
         assert "system_control" in h
 

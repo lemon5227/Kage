@@ -192,7 +192,7 @@ class TestCollapseRepeats:
 class TestEnforceBudget:
     def _make_builder(self):
         from unittest.mock import MagicMock
-        from core.prompt_builder import PromptBuilder
+        from core.evolution.frozen.prompt_builder import PromptBuilder
         from core.tool_registry import ToolRegistry
         identity = MagicMock()
         identity.load_soul.return_value = ""

@@ -57,7 +57,7 @@ class _DummyExecutor:
 
 
 def test_autosave_after_repeat_requests():
-    from core.agentic_loop import AgenticLoop
+    from core.evolution.frozen.agentic_loop import AgenticLoop
 
     # history contains 2 prior identical user requests
     hist = [

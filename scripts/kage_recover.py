@@ -16,7 +16,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from core.agentic_loop import AgenticLoop
+from core.evolution.frozen.agentic_loop import AgenticLoop
 from core.model_broker import ModelBroker
 from core.evolution.agent_provider import KageChainProvider
 from core.evolution.artifacts import atomic_json

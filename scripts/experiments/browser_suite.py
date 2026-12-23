@@ -12,7 +12,7 @@ import time
 ROOT=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT))
 from core.computer_use.experiment import BrowserChainProvider
-from core.agentic_loop import AgenticLoop
+from core.evolution.frozen.agentic_loop import AgenticLoop
 from core.evolution.budget import BudgetConfig,BudgetTracker
 from core.evolution.contracts import Candidate,RunSpec
 from core.evolution.journal import Journal

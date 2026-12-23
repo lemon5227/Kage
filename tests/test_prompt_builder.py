@@ -5,7 +5,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from core.prompt_builder import PromptBuilder
+from core.evolution.frozen.prompt_builder import PromptBuilder
 from core.tool_registry import ToolRegistry, ToolDefinition
 
 

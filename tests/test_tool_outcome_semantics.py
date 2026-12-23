@@ -24,9 +24,9 @@ import tempfile
 
 import pytest
 
-from core.agentic_loop import AgenticLoop
+from core.evolution.frozen.agentic_loop import AgenticLoop
 from core.model_provider import ModelResponse
-from core.prompt_builder import PromptBuilder
+from core.evolution.frozen.prompt_builder import PromptBuilder
 from core.session_state import SessionState
 from core.tool_executor import ToolExecutor, classify_tool_payload, render_history_line
 from core.tool_registry import ToolDefinition, ToolRegistry, create_default_registry

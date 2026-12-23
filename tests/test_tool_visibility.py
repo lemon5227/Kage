@@ -11,7 +11,7 @@ be reachable by some (route, intent), and anything unclassified is fail-open.
 from __future__ import annotations
 
 from core import tool_visibility as tv
-from core.prompt_builder import PromptBuilder
+from core.evolution.frozen.prompt_builder import PromptBuilder
 from core.tool_registry import ToolRegistry, create_default_registry
 
 # One representative utterance per capability trigger; used to prove reachability.
@@ -62,7 +62,7 @@ def _reachable_names() -> set[str]:
 def test_every_registered_tool_is_classified_by_the_policy():
     unclassified = _registered() - set(tv.CLASSIFIED)
     assert unclassified == set(), (
-        "these tools are not classified by core.tool_visibility, so their visibility is "
+        "these tools are not classified by core.evolution.frozen.tool_visibility, so their visibility is "
         f"accidental: {sorted(unclassified)}"
     )
 
@@ -104,7 +104,7 @@ def test_unclassified_tool_warns_once_not_every_request(caplog):
                                      parameters={"type": "object", "properties": {}},
                                      handler=lambda **kw: "{}"))
     builder = _builder(registry)
-    with caplog.at_level(logging.WARNING, logger="core.prompt_builder"):
+    with caplog.at_level(logging.WARNING, logger="core.evolution.frozen.prompt_builder"):
         for _ in range(5):
             builder._select_tool_names("随便聊聊", route="chat")
     warnings = [r for r in caplog.records if "not classified" in r.message]
@@ -119,7 +119,7 @@ def test_prompt_builder_logs_unclassified_tools(caplog):
                                      parameters={"type": "object", "properties": {}},
                                      handler=lambda **kw: "{}"))
     builder = _builder(registry)
-    with caplog.at_level(logging.WARNING, logger="core.prompt_builder"):
+    with caplog.at_level(logging.WARNING, logger="core.evolution.frozen.prompt_builder"):
         names = builder._select_tool_names("随便聊聊", route="chat")
     assert "brand_new_capability" in (names or [])
     assert any("not classified" in record.message for record in caplog.records)

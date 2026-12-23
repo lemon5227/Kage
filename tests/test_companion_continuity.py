@@ -44,7 +44,7 @@ def _bm25_only_memory(workspace_dir: str | None = None):
 
 
 def _make_prompt_builder(memory=None, profile=None, registry=None):
-    from core.prompt_builder import PromptBuilder
+    from core.evolution.frozen.prompt_builder import PromptBuilder
     from core.tool_registry import ToolRegistry
 
     identity = MagicMock()
@@ -362,7 +362,7 @@ class TestRouteAwarePromptSizing:
         assert builder.classify_route("帮我截个屏") == "command"
 
     def test_info_route_returns_minimal_tool_set(self):
-        from core.tool_visibility import INFO_DEFAULT
+        from core.evolution.frozen.tool_visibility import INFO_DEFAULT
         builder = _make_prompt_builder()
         tools = builder._select_tool_names("查一下汇率", route="info")
         # Only the search/get_time tools, no fs_*, system_control, etc.

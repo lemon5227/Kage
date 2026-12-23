@@ -7,10 +7,10 @@ import json
 
 import pytest
 
-from core.agentic_loop import AgenticLoop
+from core.evolution.frozen.agentic_loop import AgenticLoop
 from core.evolution.agent_provider import ExperimentIdentityStore, HistorySession
 from core.model_provider import ModelResponse
-from core.prompt_builder import PromptBuilder
+from core.evolution.frozen.prompt_builder import PromptBuilder
 from core.tool_executor import ToolExecutor
 from core.tool_registry import ToolRegistry
 

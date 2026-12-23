@@ -70,8 +70,8 @@ def test_agentic_loop_memory_integration():
 
     from core.memory import MemorySystem
     from core.memory_profile import MemoryProfile
-    from core.prompt_builder import PromptBuilder
-    from core.agentic_loop import AgenticLoop
+    from core.evolution.frozen.prompt_builder import PromptBuilder
+    from core.evolution.frozen.agentic_loop import AgenticLoop
 
     tmpdir = tempfile.mkdtemp()
     profile_path = os.path.join(tmpdir, "profile.json")
@@ -172,7 +172,7 @@ def test_prompt_injection():
 
     from core.memory import MemorySystem
     from core.memory_profile import MemoryProfile
-    from core.prompt_builder import PromptBuilder
+    from core.evolution.frozen.prompt_builder import PromptBuilder
 
     tmpdir = tempfile.mkdtemp()
     profile_path = os.path.join(tmpdir, "profile.json")

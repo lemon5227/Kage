@@ -100,7 +100,7 @@ def test_restore_reverifies_and_revoke_unregisters(tmp_path, promoted):
 
 
 def test_adopted_tools_are_visible_without_unclassified_warning():
-    from core.tool_visibility import select
+    from core.evolution.frozen.tool_visibility import select
     decision = select("帮我整理一下", "chat", {"get_time", "custom_sum_csv"})
     assert "custom_sum_csv" in decision.names and decision.unclassified == ()
 

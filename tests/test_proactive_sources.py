@@ -92,7 +92,7 @@ def test_remember_date_tool_validates_and_stores():
 
 
 def test_remember_date_visible_on_reminder_intent():
-    from core.tool_visibility import select
+    from core.evolution.frozen.tool_visibility import select
     assert "remember_date" in select("下周三是我妈生日，记得提醒我", "chat").names
     assert "remember_date" not in select("今天天气怎么样", "info").names
 

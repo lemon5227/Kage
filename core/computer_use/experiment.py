@@ -9,12 +9,12 @@ from pathlib import Path
 import subprocess
 import time
 
-from core.agentic_loop import AgenticLoop,LoopResult
+from core.evolution.frozen.agentic_loop import AgenticLoop,LoopResult
 from core.computer_use.browser import BrowserAdapter
 from core.computer_use.skills import BrowserSkillCatalog,BrowserPrimitiveQuota
 from core.computer_use.task_environment import browser_task_server,checkpoint,atomic_json,unconfirmed_checkpoint
 from core.evolution.agent_provider import KageChainProvider,ExperimentIdentityStore,HistorySession,run_sync
-from core.prompt_builder import PromptBuilder
+from core.evolution.frozen.prompt_builder import PromptBuilder
 from core.tool_executor import ToolExecutor,ToolResult
 from core.tool_registry import ToolRegistry
 from core.model_provider import ModelProvider,ModelCallLimitExceeded

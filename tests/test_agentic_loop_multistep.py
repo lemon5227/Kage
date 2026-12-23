@@ -2,12 +2,12 @@
 import asyncio
 import json
 
-from core.agentic_loop import AgenticLoop
+from core.evolution.frozen.agentic_loop import AgenticLoop
 from core.evolution.agent_provider import (
     ExperimentIdentityStore, HistorySession, build_workspace_registry,
 )
 from core.model_provider import ModelResponse
-from core.prompt_builder import PromptBuilder
+from core.evolution.frozen.prompt_builder import PromptBuilder
 from core.tool_executor import ToolExecutor
 from core.tool_registry import ToolDefinition
 
@@ -89,7 +89,7 @@ def test_repeated_prose_does_not_discard_a_valid_tool_call(tmp_path):
 
 
 def test_normal_explanation_with_recurring_terms_is_not_a_generation_loop():
-    from core.agentic_loop import detect_repetition
+    from core.evolution.frozen.agentic_loop import detect_repetition
     text = (
         "The function should return low if the value is below low, high if the value "
         "is above high, and the value itself otherwise. Additionally, I need to raise "

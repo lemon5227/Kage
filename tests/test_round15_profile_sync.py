@@ -78,7 +78,7 @@ class TestProfileIdentitySync:
         assert "职业：Engineer" in context
 
     def test_prompt_builder_renders_unified_context(self, workspace):
-        from core.prompt_builder import PromptBuilder
+        from core.evolution.frozen.prompt_builder import PromptBuilder
         from core.tool_registry import ToolRegistry
 
         ident = IdentityStore(workspace_dir=workspace)

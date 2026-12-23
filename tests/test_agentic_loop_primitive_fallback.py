@@ -75,7 +75,7 @@ class _DummyExecutor:
 
 
 def test_primitive_fallback_after_skill_stalls():
-    from core.agentic_loop import AgenticLoop
+    from core.evolution.frozen.agentic_loop import AgenticLoop
 
     tool_defs = [
         {"type": "function", "function": {"name": "skills_find_remote", "description": "", "parameters": {"type": "object"}}},

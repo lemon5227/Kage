@@ -5,7 +5,7 @@ from unittest.mock import MagicMock, AsyncMock
 
 import pytest
 
-from core.agentic_loop import (
+from core.evolution.frozen.agentic_loop import (
     AgenticLoop, LoopResult, detect_repetition, DEFAULT_REPLY, VALID_EMOTIONS,
 )
 from core.model_provider import ModelResponse

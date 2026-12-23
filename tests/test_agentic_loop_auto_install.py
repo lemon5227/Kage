@@ -71,7 +71,7 @@ class _DummyExecutor:
 
 
 def test_agentic_loop_auto_installs_after_remote_find():
-    from core.agentic_loop import AgenticLoop
+    from core.evolution.frozen.agentic_loop import AgenticLoop
 
     tool_defs = [
         {
@@ -102,7 +102,7 @@ def test_agentic_loop_auto_installs_after_remote_find():
 
 def test_agentic_loop_does_not_auto_install_by_default():
     """T12: installing third-party skills needs the user's opt-in or confirmation."""
-    from core.agentic_loop import AgenticLoop
+    from core.evolution.frozen.agentic_loop import AgenticLoop
 
     tool_defs = [{"type": "function", "function": {
         "name": "skills_find_remote", "description": "",

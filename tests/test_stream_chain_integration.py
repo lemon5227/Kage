@@ -137,7 +137,7 @@ class RecordingStudent(ModelProvider):
 def test_chain_runner_lifts_companion_tool_reply_cap(tmp_path):
     # AgenticLoop's companion default (300 tokens per tool turn) truncated every real
     # student write_file in the first E-0 attempt; experiment runs use their own cap.
-    from core.agentic_loop import AgenticLoop
+    from core.evolution.frozen.agentic_loop import AgenticLoop
     assert AgenticLoop.TOOL_MAX_TOKENS == 300
     boot = tmp_path / 'boot'
     boot.mkdir()

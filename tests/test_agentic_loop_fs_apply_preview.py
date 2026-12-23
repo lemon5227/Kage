@@ -65,7 +65,7 @@ class _DummyExecutor:
 
 
 def test_agentic_loop_previews_before_fs_apply():
-    from core.agentic_loop import AgenticLoop
+    from core.evolution.frozen.agentic_loop import AgenticLoop
 
     tool_defs = [
         {

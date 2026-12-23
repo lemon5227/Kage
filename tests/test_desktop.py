@@ -74,7 +74,7 @@ def test_app_desktop_tools_register_and_detect_corrections(tmp_path):
 
 
 def test_arithmetic_alone_does_not_surface_desktop_tools():
-    from core.tool_visibility import select
+    from core.evolution.frozen.tool_visibility import select
     assert 'desktop_task' not in select('帮我算一下 (15 + 27) × 3', 'chat').names
     assert 'desktop_task' in select('系统设置里边栏图标大小是多少', 'chat').names
 
@@ -94,7 +94,7 @@ def test_doc_tools_edit_by_piece_and_line_and_are_undoable(tmp_path):
 
 
 def test_doc_task_surfaces_the_locate_then_edit_tools():
-    from core.tool_visibility import select
+    from core.evolution.frozen.tool_visibility import select
     names = select('把 TextEdit 里打开的会议纪要文档的错字改掉', 'command').names
     assert {'open_documents', 'doc_read', 'doc_replace'} <= set(names)
 

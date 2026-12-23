@@ -1,4 +1,4 @@
-from core.agentic_loop import AgenticLoop
+from core.evolution.frozen.agentic_loop import AgenticLoop
 
 
 def test_primitive_hint_file_search():

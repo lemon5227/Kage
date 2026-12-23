@@ -3,9 +3,9 @@
 import asyncio
 import json
 
-from core.agentic_loop import AgenticLoop
+from core.evolution.frozen.agentic_loop import AgenticLoop
 from core.model_provider import ModelResponse
-from core.prompt_builder import PromptBuilder
+from core.evolution.frozen.prompt_builder import PromptBuilder
 from core.session_state import SessionState
 from core.tool_executor import ToolExecutor
 from core.tool_registry import create_default_registry

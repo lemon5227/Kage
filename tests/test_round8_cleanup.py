@@ -119,13 +119,13 @@ class TestExecOneExtracted:
     closure in `run()`. Tests verify its contract independently."""
 
     def _make_loop(self, executor):
-        from core.agentic_loop import AgenticLoop
+        from core.evolution.frozen.agentic_loop import AgenticLoop
         loop = object.__new__(AgenticLoop)
         loop.tools = executor
         return loop
 
     def test_exec_one_is_method_on_class(self):
-        from core.agentic_loop import AgenticLoop
+        from core.evolution.frozen.agentic_loop import AgenticLoop
         assert hasattr(AgenticLoop, "_exec_one")
         assert asyncio.iscoroutinefunction(AgenticLoop._exec_one)
 
@@ -171,11 +171,11 @@ class TestExecOneExtracted:
 
 class TestSkillLifecycleToolsHoisted:
     def test_hoisted_frozenset_exists(self):
-        from core.agentic_loop import _SKILL_LIFECYCLE_TOOLS
+        from core.evolution.frozen.agentic_loop import _SKILL_LIFECYCLE_TOOLS
         assert isinstance(_SKILL_LIFECYCLE_TOOLS, frozenset)
 
     def test_contains_expected_skill_tools(self):
-        from core.agentic_loop import _SKILL_LIFECYCLE_TOOLS
+        from core.evolution.frozen.agentic_loop import _SKILL_LIFECYCLE_TOOLS
         assert _SKILL_LIFECYCLE_TOOLS == frozenset({
             "skills_find_remote", "web_fetch", "skills_install", "skills_read"
         })

@@ -1,7 +1,7 @@
 """P0 hook interface: policies see why they were called and may ask for help."""
 import asyncio
 
-from core.agentic_loop import recovery_context
+from core.evolution.frozen.agentic_loop import recovery_context
 from core.model_provider import ModelResponse
 from test_agentic_loop_multistep import call
 from test_evolution_self_modify import Policy, configured_loop

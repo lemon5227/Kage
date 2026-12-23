@@ -96,7 +96,7 @@ def test_weather_fastpath_uses_cache_when_present():
 
 
 def test_weather_without_a_city_is_the_weather_here():
-    from core.agentic_loop import AgenticLoop
+    from core.evolution.frozen.agentic_loop import AgenticLoop
     asked = []
 
     def ask(text, here):
