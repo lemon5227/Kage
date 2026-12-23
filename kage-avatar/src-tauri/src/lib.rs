@@ -257,6 +257,7 @@ fn start_bundled_backend(app: &AppHandle) -> Result<Child, String> {
         .current_dir(work_dir)
         .env("PYTHONHOME", "") // Clear to prevent conflicts
         .env("PYTHONPATH", "") // Clear to prevent conflicts
+        .env("KAGE_APP_PID", std::process::id().to_string())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
@@ -297,6 +298,7 @@ fn start_dev_backend(_app: &AppHandle) -> Result<Child, String> {
                 .arg(main_py)
                 .current_dir(work_dir)
                 .env("KAGE_NO_TRAY", "1")
+                .env("KAGE_APP_PID", std::process::id().to_string())
                 .env("KAGE_MODE", "control")
                 .env("PYTHONUNBUFFERED", "1")
                 .stdout(Stdio::piped())

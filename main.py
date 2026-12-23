@@ -35,10 +35,31 @@ def _single_instance():
     return handle            # keep a reference: the lock lives as long as the file stays open
 
 
+def _quit(*_):
+    """Asked to end: the model server is a process of its own and would stay in memory."""
+    try:
+        from core.local_model_runtime import LocalModelRuntime
+        LocalModelRuntime(os.path.expanduser("~/.kage"), lambda _: None).stop_orphan()
+    except Exception:
+        import traceback
+        traceback.print_exc()
+    finally:
+        os._exit(0)
+
+
+def _keep_running():
+    """Until told to end, or until the window that started this backend is gone (KAGE_APP_PID)."""
+    import time
+    app = int(os.environ.get("KAGE_APP_PID") or 0)
+    while not app or os.getppid() == app:
+        time.sleep(1)
+    _quit()
+
+
 def main():
     # Set before the sound library loads: SDL takes over an unhandled SIGTERM and then ignores it.
     import signal
-    signal.signal(signal.SIGTERM, lambda *_: os._exit(0))
+    signal.signal(signal.SIGTERM, _quit)
     _instance_lock = _single_instance()  # noqa: F841
     print("\n================================================")
     print("   👻 Project Kage (Shadow) - Phase 4: The Body")
@@ -71,9 +92,7 @@ def main():
         print("🔧 Skipping Python tray (Tauri handles it)")
         # Just keep server running without tray
         try:
-            while True:
-                import time
-                time.sleep(1)
+            _keep_running()
         except KeyboardInterrupt:
             print("\n⚠️ Server Stopped.")
     else:

@@ -225,8 +225,12 @@ class KageEars:
 
     def forget(self, echo_s: float = 0.25) -> None:
         """Drop what was heard so far: Kage's own voice."""
-        with self._lock:
+        if not self._lock.acquire(timeout=1):
+            return                                    # the microphone is still being opened: nothing was heard
+        try:
             time.sleep(echo_s)
             self._mic.clear()
             self._finished = None
             self._new_sentence()
+        finally:
+            self._lock.release()

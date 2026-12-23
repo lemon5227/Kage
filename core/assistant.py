@@ -32,6 +32,7 @@ class Cache:
 
 class Assistant:
     can_run_in_background = False
+    topic = None                 # the last weather or calendar question, for "那后天呢" (core.turn)
     desktop = None               # core.computer_use.desktop_service: the last desktop task can be corrected
     doc_scope = True             # document edits only on files the request names
 

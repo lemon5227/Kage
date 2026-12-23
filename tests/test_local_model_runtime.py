@@ -138,20 +138,60 @@ def test_server_of_a_killed_kage_is_stopped_before_a_new_one(tmp_path):
     import shutil
     import subprocess
     import sys
-    program = tmp_path / "llama-server"
-    shutil.copy("/bin/sleep", program)
-    orphan = subprocess.Popen([str(program), "60"])
+    orphan = _pretend_server(tmp_path)
     stranger = subprocess.Popen(["/bin/sleep", "60"])
     try:
         runtime = LocalModelRuntime(user_dir=str(tmp_path), managed_model_getter=lambda _: None)
         os.makedirs(tmp_path / "run")
         (tmp_path / "run/llama-server.pid").write_text(str(stranger.pid))
-        runtime._stop_orphan()
+        runtime.stop_orphan()
         assert stranger.poll() is None                      # the number now belongs to another program
         (tmp_path / "run/llama-server.pid").write_text(str(orphan.pid))
+        assert orphan.poll() is None
         threading.Thread(target=orphan.wait, daemon=True).start()
-        runtime._stop_orphan()
+        runtime.stop_orphan()
         assert orphan.poll() is not None
     finally:
         orphan.kill()
         stranger.kill()
+
+
+def _pretend_server(folder):
+    """A running process called llama-server. A copy of /bin/sleep will not do: macOS kills it at once."""
+    import subprocess
+    import sys
+    import time
+    program = folder / "llama-server"
+    program.symlink_to(os.path.realpath(sys.executable))
+    server = subprocess.Popen([str(program), "-c", "import time; time.sleep(60)"],
+                              env={**os.environ, "PYTHONHOME": sys.base_prefix})
+    time.sleep(0.3)
+    assert server.poll() is None
+    return server
+
+
+def _quit_by(code, tmp_path):
+    import pathlib
+    import subprocess
+    import sys
+    import threading
+    server = _pretend_server(tmp_path)
+    try:
+        os.makedirs(tmp_path / ".kage/run")
+        (tmp_path / ".kage/run/llama-server.pid").write_text(str(server.pid))
+        threading.Thread(target=server.wait, daemon=True).start()
+        done = subprocess.run([sys.executable, "-c", code], cwd=pathlib.Path(__file__).parents[1], timeout=20,
+                              env={**os.environ, "HOME": str(tmp_path)}, capture_output=True, text=True)
+        assert done.returncode == 0, done.stderr
+        assert server.poll() is not None                    # the model does not stay in memory
+    finally:
+        server.kill()
+
+
+def test_a_backend_told_to_end_takes_the_model_with_it(tmp_path):
+    _quit_by("import main; main._quit()", tmp_path)
+
+
+def test_a_backend_whose_window_was_killed_ends_too(tmp_path):
+    """Its output pipe is broken then, every print fails, and a new window would talk to a backend that never answers."""
+    _quit_by("import main, os; os.environ['KAGE_APP_PID'] = '1234567'; main._keep_running()", tmp_path)

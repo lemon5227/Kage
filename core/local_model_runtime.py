@@ -84,7 +84,7 @@ class LocalModelRuntime:
     def _pid_path(self) -> str:
         return os.path.join(self.user_dir, "run", "llama-server.pid")
 
-    def _stop_orphan(self) -> None:
+    def stop_orphan(self) -> None:
         """Stop the server of an earlier Kage that was killed: it still holds the port and the memory."""
         try:
             with open(self._pid_path, encoding="utf-8") as handle:
@@ -306,7 +306,7 @@ class LocalModelRuntime:
                     return RuntimeStartResult(False, {"error": "llama-server already running (use force_restart=true)"})
 
             self._stop_locked()
-            self._stop_orphan()
+            self.stop_orphan()
 
             os.makedirs(os.path.dirname(self._pid_path), exist_ok=True)
             os.makedirs(self.prompts.folder, mode=0o700, exist_ok=True)

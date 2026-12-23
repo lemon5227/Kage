@@ -193,6 +193,8 @@ from core.routes.launch import router as launch_router
 app.include_router(launch_router)
 
 class KageServer:
+    _stuck_hearing: asyncio.Task | None = None          # a microphone call that does not return (see _hear)
+
     def __init__(self, config: dict | None = None):
         logger.info("Initializing Kage Server (Heavy Load)...")
 
@@ -834,7 +836,7 @@ class KageServer:
 
     async def _monitor_voice_barge_in(self, speech_revision: int) -> None:
         """"Hey Kage" while she speaks stops her; the main loop then listens on in the same sentence."""
-        while speech_revision == self._speech_revision and str(self._ui_state or "") == "SPEAKING":
+        while speech_revision == self._speech_revision and str(self._ui_state or "") == "SPEAKING" and not self._stuck_hearing:
             if await asyncio.to_thread(self.ears.wait_for_wakeword, 0.3, True):
                 if speech_revision == self._speech_revision:
                     await self._notify_audio_event("speech_activity", source="voice_barge_in")
@@ -893,6 +895,26 @@ class KageServer:
             "final_text": str(loop_result.final_text or "").strip(),
             "tool_calls_executed": len(loop_result.tool_calls_executed or []),
         }
+
+    async def _hear(self, listen, *args, **kwargs):
+        """What the microphone gives, or None when something was typed and the microphone does not let go.
+
+        Opening it blocks for as long as the system's permission question stays open. Until that call returns it is
+        not opened again."""
+        if self._stuck_hearing is None:
+            hearing = asyncio.create_task(asyncio.to_thread(listen, *args, **kwargs))
+        else:
+            hearing, listen = self._stuck_hearing, None
+        typed_at = None
+        while not hearing.done():
+            await asyncio.wait({hearing}, timeout=0.1)
+            if not self._text_input_queue.empty():
+                typed_at = typed_at or time.monotonic()
+                if time.monotonic() - typed_at > (0.5 if listen else 0):
+                    self._stuck_hearing = hearing
+                    return None
+        self._stuck_hearing = None
+        return hearing.result() if listen else None          # what an abandoned call heard is out of date
 
     async def run_loop(self):
         """The Main Async Event Loop"""
@@ -960,7 +982,7 @@ class KageServer:
                             # Use short timeout so we can check text_input_queue frequently
                             if self._ui_state != "IDLE":
                                 await self.send_state("IDLE")
-                            wakeword_detected = await asyncio.to_thread(ears.wait_for_wakeword, 0.3)
+                            wakeword_detected = await self._hear(ears.wait_for_wakeword, 0.3)
 
                             if not wakeword_detected:
                                 # 超时，回到循环顶部检查文字输入队列
@@ -975,7 +997,7 @@ class KageServer:
                             in_conversation = True
                     else:
                         await self.send_state("LISTENING")
-                    listen_result = await asyncio.to_thread(ears.listen, stop=lambda: not self._text_input_queue.empty())
+                    listen_result = await self._hear(ears.listen, stop=lambda: not self._text_input_queue.empty())
 
                     outcome = self.audio_orchestrator.normalize_listen_result(listen_result)
                     user_input = outcome.text

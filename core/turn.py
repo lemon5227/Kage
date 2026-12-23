@@ -66,6 +66,42 @@ def answer_to_question(text: str) -> bool | None:
     return True if YES.fullmatch(s) else None
 
 
+# --- "那后天呢": the day or the place changes, the question stays --------------------------------------------------
+TOPIC_S = 180
+SHORT = re.compile('(那|那么)?(?P<rest>.{1,10}?)呢')
+DAYS = re.compile(intents.DAY_.removesuffix('*').replace('|的)', ')'))
+ABOUT = {'weather': '天气', 'calendar': '日程'}
+
+
+def _day_and_place(text: str) -> tuple[str, str] | None:
+    """What "后天上海" names; None when there is anything else in it."""
+    import jieba.posseg
+    day = ''.join(m[0] for m in DAYS.finditer(text))
+    place = DAYS.sub('', text).strip('的 ')
+    if place and not (any(kind == 'ns' for _, kind in jieba.posseg.cut(place)) or len(place) > 3 and intents.is_place(place)):
+        return None                                      # "小王" is tagged as a name too, but nobody asks for his weather
+    return day, place
+
+
+def continued(text: str, app) -> tuple[str, str] | None:
+    """(kind of request, the whole question) when `text` only changes the day or place of the last one."""
+    short, topic = SHORT.fullmatch(text.strip(TRIM)), getattr(app, 'topic', None)
+    if not short or not topic or time.monotonic() - topic[2] > TOPIC_S:
+        return None
+    named = _day_and_place(short['rest'])
+    if not named or named[1] and topic[0] == 'calendar':
+        return None
+    from core.weather_text import city_of
+    before = topic[1]
+    day = named[0] or ''.join(m[0] for m in DAYS.finditer(before))
+    place = named[1] or (city_of(before, default='') if topic[0] == 'weather' else '')
+    return topic[0], f'{day}{place}的{ABOUT[topic[0]]}'
+
+
+def keep_topic(app, kind: str, text: str) -> None:
+    app.topic = (kind, text, time.monotonic()) if kind in ABOUT else None
+
+
 async def handle_turn(turn: Turn, app) -> Reply:
     reply = await _handle(turn, app)
     reply.private = reply.path in PRIVATE or reply.path in FROM_THE_CONVERSATION and app.saw_private()
@@ -129,11 +165,17 @@ async def _handle(turn: Turn, app) -> Reply:
                'error_type': done.error_type, 'error_message': done.error_message}
         return Reply(quick_commands.reply(command, done.success, done.result), 'command_fastpath', [row])
 
-    reply = await skills.task.direct(text, app)
+    more = continued(text, app)
+    app.topic = None
+    reply = None if more else await skills.task.direct(text, app)
     if reply:
         return reply
     started = time.monotonic()
-    turn = replace(turn, intent=await app.classify(text))
+    if more:
+        turn = replace(turn, text=more[1], intent=intents.Intent(more[0], by='continued'))
+    else:
+        turn = replace(turn, intent=await app.classify(text))
+    keep_topic(app, turn.intent.name, turn.text)
     timings = {'intent': turn.intent.name, 'intent_by': turn.intent.by, 'intent_ms': int((time.monotonic() - started) * 1000)}
     reply = await _by_skill(turn, app, skills)
     if reply is None and turn.intent.name == 'other' and LONG.search(text) and app.can_run_in_background:

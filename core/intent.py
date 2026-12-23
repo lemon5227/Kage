@@ -114,7 +114,7 @@ FILE_NAME = re.compile(r'[\w\-\u4e00-\u9fff]+\.(?:txt|md|markdown|csv|json|log|p
 ABOUT_A_FILE = frozenset({'calendar', 'weather', 'usage_log', 'mail_list', 'mail_pick', 'chat'})      # not when a file is named
 
 
-def _is_place(words: str) -> bool:
+def is_place(words: str) -> bool:
     """巴黎, 布达佩斯; not 烤箱 or 喜欢."""
     import jieba.posseg
     return words in ('外面', '外边', '这边', '这里') \
@@ -131,7 +131,7 @@ def certain(text: str) -> Intent | None:
         return None
     for name, pattern in CERTAIN:
         found = pattern.fullmatch(s)
-        if found and (not found.groupdict().get('place') or _is_place(found['place'])):
+        if found and (not found.groupdict().get('place') or is_place(found['place'])):
             return Intent(name, 1.0, _slots(s), 'certain')
     app = parse_open_request(s)
     if app and is_exact(app):

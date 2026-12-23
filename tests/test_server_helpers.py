@@ -383,3 +383,60 @@ def test_without_a_microphone_she_stays_quiet_and_typing_works(monkeypatch):
         await asyncio.wait_for(loop, 3)
     asyncio.run(go())
     assert said == ['Kage 在这。'] and answered == ['你好'] and len(tries) <= 3
+
+
+def test_typing_is_answered_while_the_microphone_waits_for_permission():
+    """Opening the microphone blocks until the user answers the system's question; that must not block typing."""
+    import threading
+    from types import SimpleNamespace
+    server = object.__new__(KageServer)
+    answered, opened, allowed = [], [], threading.Event()
+
+    class Ears:
+        on_partial = None
+
+        def wait_for_wakeword(self, seconds):
+            opened.append(1)
+            allowed.wait(8)
+            return False
+
+    async def nothing(*a, **k):
+        pass
+
+    async def answer(text, emotion):
+        answered.append(text)
+        server.is_running = len(answered) < 2
+    server.is_running, server._heartbeat_enabled, server._text_only_mode, server._ui_state = True, False, False, 'IDLE'
+    server.ears, server._active_turn_id = Ears(), None
+    server.audio_orchestrator = SimpleNamespace(should_wait_for_wakeword=lambda **k: True)
+    server.mouth_speak, server._answer, server.send_state, server.send_message = nothing, answer, nothing, nothing
+
+    async def go():
+        server._text_input_queue = asyncio.Queue()
+        loop = asyncio.create_task(server.run_loop())
+        await asyncio.sleep(0.2)
+        for text in ('你好', '在吗'):
+            await server._text_input_queue.put(('t', text))
+            await asyncio.sleep(1.5)
+        try:
+            await asyncio.wait_for(loop, 1)
+        finally:
+            allowed.set()
+    asyncio.run(go())
+    assert answered == ['你好', '在吗'] and len(opened) == 1       # and it is not opened a second time meanwhile
+
+
+def test_an_answer_ends_although_the_microphone_is_stuck():
+    """The thread that opens the microphone holds the ears' lock; forgetting her own voice must not wait for it."""
+    import threading
+    import time
+
+    from core.ears import KageEars
+    ears = object.__new__(KageEars)
+    ears._lock = threading.Lock()
+    ears._lock.acquire()                                  # another thread is inside, waiting for the system
+    done = threading.Thread(target=ears.forget, daemon=True)
+    started = time.monotonic()
+    done.start()
+    done.join(3)
+    assert not done.is_alive() and time.monotonic() - started < 1.5
