@@ -74,27 +74,6 @@ class TestRealtimeHandlersHoistedPatterns:
 
 
 # ---------------------------------------------------------------------------
-# mouth — hoisted TTS cleanup patterns
-# ---------------------------------------------------------------------------
-
-class TestMouthHoistedPatterns:
-    def test_module_patterns_exist(self):
-        from core import mouth
-        assert isinstance(mouth._RE_TTS_DISALLOWED_CHARS, re.Pattern)
-        assert isinstance(mouth._RE_TTS_REPEATED_CHARS, re.Pattern)
-
-    def test_disallowed_chars_pattern_strips_emoji(self):
-        from core.mouth import _RE_TTS_DISALLOWED_CHARS
-        # Emoji 🎵 is outside the whitelist
-        assert _RE_TTS_DISALLOWED_CHARS.sub("", "你好 🎵 world") == "你好  world"
-
-    def test_repeated_chars_pattern_collapses_runs(self):
-        from core.mouth import _RE_TTS_REPEATED_CHARS
-        assert _RE_TTS_REPEATED_CHARS.sub(r"\1", "haaaaha") == "haha"
-        assert _RE_TTS_REPEATED_CHARS.sub(r"\1", "...!!!") == ".!"
-
-
-# ---------------------------------------------------------------------------
 # realtime_lane.extract_correction_text — hoisted
 # ---------------------------------------------------------------------------
 

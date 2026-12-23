@@ -82,7 +82,7 @@
         }
     },
     "voice": {
-        "tts_voice": "zh-CN-XiaoyiNeural",
+        "tts_voice": "zh-CN-XiaoxiaoNeural",
         "available_voices": [
             "zh-CN-XiaoyiNeural",
             "zh-CN-XiaoxiaoNeural",

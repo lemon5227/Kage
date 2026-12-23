@@ -44,7 +44,7 @@ class ModelConfig:
 class VoiceConfig:
     """语音配置"""
     tts_enabled: bool = True
-    tts_voice: str = "zh-CN-XiaoyiNeural"
+    tts_voice: str = "zh-CN-XiaoxiaoNeural"
     available_voices: List[str] = field(default_factory=lambda: [
         "zh-CN-XiaoyiNeural",
         "zh-CN-XiaoxiaoNeural",

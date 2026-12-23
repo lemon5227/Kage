@@ -3,7 +3,7 @@ funasr>=1.0.0
 modelscope
 pyaudio
 numpy
-edge-tts
+edge-tts>=7.4.2  # 7.2.7 gets 403 from the speech service (2026-12-23)
 pygame
 fastapi
 uvicorn

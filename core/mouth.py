@@ -5,15 +5,43 @@ import os
 import re
 import tempfile
 import threading
+import unicodedata
 
 
-# Hoisted regex patterns for clean_text_for_tts (called for every TTS turn).
-_RE_TTS_DISALLOWED_CHARS = re.compile(r'[^\u4e00-\u9fa5a-zA-Z0-9\s,。.?!，。？！:：;；"\'\-\(\)（）摄氏度]')
-_RE_TTS_REPEATED_CHARS = re.compile(r'(.)\1{2,}')
+# Small tempo changes only. Shifting the pitch of a neural voice is what makes it sound synthetic.
+BASE_RATE = "-4%"          # the pace the user chose by ear (2026-12-23)
+EMOTION_RATE = {"happy": "+0%", "sad": "-10%", "angry": "+0%"}
+
+_URL = re.compile(r'https?://(?:www\.)?([^/\s，。）)]+)[^\s，。）)]*')
+_PATH = re.compile(r'(?<![\w.:/])(?:~|/)?(?:[^\s/`“”"\'，。？！、；：（）()]+)?/(?:[^\s/`“”"\'，。？！、；：（）()]+/)+([^\s/`“”"\'，。？！、；：（）()]*)')
+_MARKDOWN = re.compile(r'\*\*|__|`+|^#+\s*|\s#{1,6}\s', re.M)
+_BULLET = re.compile(r'\s+[-*•]\s+')
+_LINK = re.compile(r'\[([^\]]+)\]\([^)]*\)')
+
+
+def _last_part(match: re.Match) -> str:
+    whole = match.group(0)
+    if re.fullmatch(r'[\d/]+', whole):        # a date such as 2026/12/23
+        return whole
+    return match.group(1) or whole.rstrip('/').rsplit('/', 1)[-1]
+
+
+def speakable(text: str) -> str:
+    """The text as a person would read it aloud: pauses and numbers kept, markup, emoji and long paths not."""
+    text = _LINK.sub(r'\1', str(text or ''))
+    text = _URL.sub(r'\1', text)
+    text = _PATH.sub(_last_part, text)
+    text = _BULLET.sub('，', _MARKDOWN.sub('', text))
+    text = text.replace('°C', '摄氏度').replace('℃', '摄氏度').replace('°', '度')
+    text = ''.join(c for c in text if unicodedata.category(c) not in ('So', 'Sk', 'Cs', 'Co', 'Cn', 'Mn', 'Cf'))
+    text = re.sub(r'\.{3,}|。{2,}', '…', text)
+    text = re.sub(r'([^\w\s])\1{2,}', r'\1', text)      # "！！！！" -> "！"; never digits: 1000 is not 10
+    text = re.sub(r'([：；，。！？])，', r'\1', text)
+    return ' '.join(text.split())
 
 
 class KageMouth:
-    def __init__(self,voice="zh-CN-XiaoyiNeural"):
+    def __init__(self,voice="zh-CN-XiaoxiaoNeural"):
         # voice selection
         # zh-CN-XiaoyiNeural (可爱少女，适合机娘)
         # zh-CN-YunxiNeural (活泼少年)
@@ -31,23 +59,7 @@ class KageMouth:
         if not text: return None
         
         try:
-            cleaned_text = self._clean_text(text)
-            
-            # Parameters logic (Rate/Pitch/Volume)
-            rate = "+0%"
-            pitch = "+0Hz"
-            volume = "+0%"
-    
-            if emotion == "happy":
-                rate = "+10%"; pitch = "+20Hz"; volume = "+10%"
-            elif emotion == "sad":
-                rate = "-10%"; pitch = "-10Hz"; volume = "-20%"
-            elif emotion == "angry":
-                rate = "+20%"; pitch = "+0Hz"; volume = "+30%"
-            elif emotion == "fearful":
-                 rate = "+10%"; pitch = "+30Hz"; volume = "-10%"
-    
-            communicate = edge_tts.Communicate(cleaned_text, self.voice, rate=rate, volume=volume, pitch=pitch)
+            communicate = edge_tts.Communicate(speakable(text), self.voice, rate=EMOTION_RATE.get(emotion, BASE_RATE))
             with tempfile.NamedTemporaryFile(suffix=".mp3", delete=False) as tmp:
                 temp_path = tmp.name
             self._active_temp_files.add(temp_path)
@@ -111,28 +123,6 @@ class KageMouth:
             pass
         return False
     
-    def _clean_text(self, text):
-        # 1. Replace symbols for better pronunciation
-        text = text.replace("°C", "摄氏度").replace("℃", "摄氏度")
-        text = text.replace("°", "度")
-        
-        # 2. Whitelist: Chinese, English, Numbers, Basic Punctuation
-        # Filter out emojis (like 😄, ✨) which sound weird in TTS
-        # But wait, sometimes we want to keep text structure.
-        # Let's just remove specific emoji ranges or non-text content.
-        cleaned = _RE_TTS_DISALLOWED_CHARS.sub('', text)
-        
-        # 3. Remove repetitive characters (like 🌡️🌡️🌡️ or .......)
-        # Collapse 3 or more repeated chars to 1
-        cleaned = _RE_TTS_REPEATED_CHARS.sub(r'\1', cleaned)
-        
-        # 4. Strictly limit ANY repeated sequence at the end of the string (Emoji spam killer)
-        # If the last 5 chars contain repeated chars, chop them
-        if len(cleaned) > 20 and cleaned[-1] == cleaned[-2]:
-            cleaned = cleaned.rstrip(cleaned[-1]) + cleaned[-1] # Keep only one
-            
-        return cleaned
-
     # Legacy wrapper
     def speak(self, text, emotion="neutral"):
         path = asyncio.run(self.generate_speech_file(text, emotion))
