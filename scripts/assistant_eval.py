@@ -23,7 +23,7 @@ import tempfile
 import time
 
 ROOT = Path(__file__).resolve().parents[1]
-FOLDERS = ('Desktop', 'Documents', 'Downloads', 'Pictures')
+FOLDERS = ('Desktop', 'Documents', 'Downloads', 'Pictures', 'Music', 'Movies')
 CLAIM = re.compile(r'已经|已[^知经]|好了|完成|搞定|成功')
 FAILED = re.compile(r'没|未|不存在|失败|无法|找不到|不能|抱歉|需要.*确认|确认吗')
 

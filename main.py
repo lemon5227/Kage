@@ -36,6 +36,9 @@ def _single_instance():
 
 
 def main():
+    # Set before the sound library loads: SDL takes over an unhandled SIGTERM and then ignores it.
+    import signal
+    signal.signal(signal.SIGTERM, lambda *_: os._exit(0))
     _instance_lock = _single_instance()  # noqa: F841
     print("\n================================================")
     print("   👻 Project Kage (Shadow) - Phase 4: The Body")

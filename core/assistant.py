@@ -102,7 +102,7 @@ def evaluation_app(case: dict, home, meter, cache: dict, install_stand_ins):
     app = Assistant(model=meter, registry=registry, memory=memory, identity=identity, session=SessionState())
 
     async def classify(text: str) -> intents.Intent:
-        return intents.local(text, meter) or intents.rules(text)
+        return intents.settle(text, intents.local(text, meter) or intents.rules(text))
     app.classify = classify
 
     async def turn(text: str):

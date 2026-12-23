@@ -86,3 +86,23 @@ def test_a_known_fact_is_found_without_a_shared_word(tmp_path):
         memory.add_fact(f'用户的第 {i} 个朋友叫阿{"甲乙丙丁戊己庚辛壬"[i]}')
     messages, _ = PromptBuilder(SimpleNamespace(load_user=lambda: '', load_soul=lambda: ''), memory, SimpleNamespace(has_tool=lambda n: False)).build('零食有什么要避开的', [])
     assert '花生' in messages[-1]['content']
+
+
+def test_the_evaluation_routes_a_question_about_a_file_as_the_app_does():
+    from core import intent
+    guess = intent.Intent('calendar', 0.9, {}, 'local')
+    assert intent.settle('打开的 notes.md 里说几点开会', guess).name == 'other'
+    assert intent.settle('今天几点开会', guess).name == 'calendar'
+    import inspect
+
+    from core import assistant
+    assert 'intents.settle' in inspect.getsource(assistant.evaluation_app)
+
+
+def test_the_backend_ends_when_asked_to():
+    """SDL takes an unhandled SIGTERM and ignores it, so ours is set before anything loads it."""
+    import ast
+    import pathlib
+    main = next(n for n in ast.parse(pathlib.Path('main.py').read_text('utf-8')).body
+                if isinstance(n, ast.FunctionDef) and n.name == 'main')
+    assert 'SIGTERM' in ast.unparse(ast.Module(main.body[:2], []))

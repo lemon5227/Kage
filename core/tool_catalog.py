@@ -26,7 +26,7 @@ RESIDENT = [
           src=TEXT, dest_dir=TEXT, new_name=TEXT),
     _tool('fs_rename', '改文件或文件夹的名字，位置不变。', ('path', 'new_name'), path=TEXT, new_name=TEXT),
     _tool('fs_write', '新建文本文件，或整篇覆盖。', ('path', 'content'), path=TEXT, content=TEXT),
-    _tool('fs_trash', '移到废纸篓。系统会自己请用户确认，直接调用。', ('path',), path=TEXT),
+    _tool('fs_trash', '移到废纸篓。要删的东西在哪就从哪直接删，不要先移动；系统会自己请用户确认。', ('path',), path=TEXT),
     _tool('fs_undo_last', '撤销上一次文件操作。'),
     _tool('doc_read', '读一个文本文件的全文。', ('path',), path=TEXT),
     _tool('doc_replace', '把文件里的一段原文（只出现一次）换成新文字，其余不动。删一行就把那行连同换行换成空。',

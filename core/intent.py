@@ -143,7 +143,10 @@ def certain(text: str) -> Intent | None:
 
 async def classify(text: str, model=None) -> Intent:
     text = str(text or '')
-    found = await _classify(text, model)
+    return settle(text, await _classify(text, model))
+
+
+def settle(text: str, found: Intent) -> Intent:
     if found.name in ABOUT_A_FILE and FILE_NAME.search(text):          # "plan.txt 里写的是几点集合" is not the calendar
         return Intent('other', found.confidence, found.slots, found.by, found.ms)
     return found
