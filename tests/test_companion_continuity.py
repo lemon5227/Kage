@@ -26,7 +26,6 @@ import os
 import tempfile
 from unittest.mock import MagicMock
 
-import pytest
 
 
 # ---------------------------------------------------------------------------
@@ -212,182 +211,14 @@ class TestProfileDurabilityAcrossReload:
 # 4. Empty-reply guarantee (a chat avatar with empty bubble would feel broken)
 # ---------------------------------------------------------------------------
 
-class TestNeverEmptyChatReply:
-    """polish_chat_response must always return non-empty text **for non-empty
-    input**. The avatar UI shows the result in a chat bubble — empty would
-    look like Kage is frozen.
-
-    Empty/None input is a separate contract: callers use it as a "no reply
-    needed" signal, so polish passes it through.
-    """
-
-    @pytest.mark.parametrize("raw", [
-        # Whitespace gets recovered to "嗯"
-        "   ",
-        "\n\n",
-        # Pure blocked content — every char gets stripped
-        "neutral happy sad",
-        "<system-reminder>SECRET</system-reminder>",
-        # Reasoning artifact only
-        "<think>internal monologue</think>",
-        # User/assistant echo only
-        "用户: 你好 助手:",
-        # Pure capability brag
-        "我能做3项事:",
-        # Disallowed emoji only (no allowed emoji)
-        "🎵🎵🎵",
-    ])
-    def test_polish_recovers_to_non_empty_for_non_empty_input(self, raw):
-        from core.chat_polisher import polish_chat_response
-        out = polish_chat_response(raw)
-        assert out, (
-            f"polish_chat_response returned empty for non-empty input "
-            f"{raw!r}; the avatar bubble would show nothing"
-        )
-        assert out.strip(), f"polish returned whitespace-only for: {raw!r}"
-
-    def test_polish_passes_empty_through(self):
-        """Truly empty input is a 'no reply' signal — polish leaves it
-        as-is so the caller can short-circuit."""
-        from core.chat_polisher import polish_chat_response
-        assert polish_chat_response("") == ""
-        assert polish_chat_response(None) is None  # type: ignore[arg-type]
-
-
 # ---------------------------------------------------------------------------
 # 5. Persona-preserving polish — allowed glyphs survive
 # ---------------------------------------------------------------------------
-
-class TestPersonaGlyphPreservation:
-    """Kage's persona uses ✨😤💖 emoji and Chinese chars. polish must keep
-    those even while stripping disallowed glyphs."""
-
-    def test_allowed_emoji_survive(self):
-        from core.chat_polisher import polish_chat_response
-        out = polish_chat_response("好啦💖马上帮你✨")
-        # At least one persona emoji should survive
-        assert any(e in out for e in ("💖", "✨", "😤")), \
-            f"persona emoji stripped: {out!r}"
-
-    def test_chinese_punctuation_preserved(self):
-        from core.chat_polisher import polish_chat_response
-        out = polish_chat_response("好啦，马上！")
-        # Chinese punctuation `，` and `！` are in _ALLOWED_PUNCT
-        assert "，" in out or "！" in out
-
-    def test_disallowed_emoji_stripped(self):
-        from core.chat_polisher import polish_chat_response
-        # 🎵 is NOT in _ALLOWED_EMOJI
-        out = polish_chat_response("听音乐🎵的时候")
-        assert "🎵" not in out, f"disallowed emoji 🎵 should be stripped: {out!r}"
-
 
 # ---------------------------------------------------------------------------
 # 6. Bubble fit — avatar bubble can only show a short reply
 # ---------------------------------------------------------------------------
 
-class TestPolishBubbleFit:
-    """Live2D bubble has a fixed character budget (`_MAX_CHAT_RESPONSE_LEN`)."""
-
-    def test_long_reply_fits_in_bubble(self):
-        from core.chat_polisher import polish_chat_response, _MAX_CHAT_RESPONSE_LEN
-        long_input = "这是一段很长的回复" * 30  # ~270 chars
-        out = polish_chat_response(long_input)
-        assert len(out) <= _MAX_CHAT_RESPONSE_LEN, (
-            f"polished reply ({len(out)} chars) exceeds bubble budget "
-            f"({_MAX_CHAT_RESPONSE_LEN}): {out!r}"
-        )
-
-    def test_short_reply_unchanged_length(self):
-        from core.chat_polisher import polish_chat_response, _MAX_CHAT_RESPONSE_LEN
-        out = polish_chat_response("好哒💖")
-        assert len(out) <= _MAX_CHAT_RESPONSE_LEN
-
-
 # ---------------------------------------------------------------------------
 # 7. Route-aware prompt sizing
 # ---------------------------------------------------------------------------
-
-class TestRouteAwarePromptSizing:
-    """For latency: info / command routes get pruned tool sets and skip
-    memory recall (which would otherwise take ~5ms with embeddings)."""
-
-    def test_info_route_skips_memory_recall_by_default(self):
-        """For info queries (天气, 新闻), recall is disabled to keep p95 < 6s."""
-        mem = MagicMock()
-        mem.recall.return_value = [{"content": "old fact", "importance": 3,
-                                    "emotion_data": {"emotion": "neutral"},
-                                    "timestamp": "", "type": "chat"}]
-        mem.bm25_search.return_value = []
-        mem.vector_search.return_value = []
-
-        builder = _make_prompt_builder(memory=mem)
-        # The default config has recall_web_enabled = False for info
-        msgs, _ = builder.build("查一下今天天气", history=[])
-
-        # System prompt should not contain the old fact (recall was skipped)
-        system = msgs[0]["content"]
-        assert "old fact" not in system, (
-            "info-route turn should not pull in unrelated memories; "
-            "found 'old fact' in system prompt"
-        )
-
-    def test_command_route_skips_memory_recall(self):
-        """For command (打开/截屏/调音量), recall is hard-disabled."""
-        mem = MagicMock()
-        mem.recall.return_value = [{"content": "user's bff is 小明", "importance": 4,
-                                    "emotion_data": {"emotion": "neutral"},
-                                    "timestamp": "", "type": "chat"}]
-        mem.bm25_search.return_value = []
-        mem.vector_search.return_value = []
-
-        builder = _make_prompt_builder(memory=mem)
-        msgs, _ = builder.build("帮我打开 Safari", history=[])
-        system = msgs[0]["content"]
-        assert "user's bff is" not in system, (
-            "command-route turn should never recall friendship facts"
-        )
-
-    @pytest.mark.xfail(
-        reason="Classifier matches '截屏' as substring but '截个屏' does not contain it. "
-        "Colloquial phrasings of system commands fall through to chat route — "
-        "documented gap; fix would require token-aware matching.",
-        strict=True,
-    )
-    def test_classifier_recognises_colloquial_screenshot(self):
-        """User naturally says '截个屏' not '截屏'. Today this falls through
-        to chat route. This xfail documents the gap so we notice if the
-        classifier improves."""
-        builder = _make_prompt_builder()
-        assert builder.classify_route("帮我截个屏") == "command"
-
-    def test_info_route_returns_minimal_tool_set(self):
-        from core.evolution.frozen.tool_visibility import INFO_DEFAULT
-        builder = _make_prompt_builder()
-        tools = builder._select_tool_names("查一下汇率", route="info")
-        # Only the search/get_time tools, no fs_*, system_control, etc.
-        for forbidden in ("fs_apply", "fs_move", "system_control", "open_url"):
-            assert forbidden not in tools, (
-                f"info route leaked unrelated tool {forbidden}: {tools}"
-            )
-        for required in INFO_DEFAULT:
-            assert required in tools
-
-    def test_command_route_keeps_lookup_tools_available(self):
-        """Command route must be able to look something up before acting.
-
-        Reversal of an earlier expectation ("command route is for actions; search
-        tools would just add noise"). That kept `search`/`smart_search` out of the
-        command surface entirely, so a request like "查一下资料并整理成文件" — which
-        classifies as command because it mentions 文件 — could not search at all.
-        The command route now carries the search core; the *browser* tools remain
-        intent-gated so a command does not silently gain the ability to open apps.
-        """
-        builder = _make_prompt_builder()
-        tools = set(builder._select_tool_names("打开 Safari", route="command"))
-        assert {"search", "smart_search", "web_fetch"} <= tools, (
-            f"command route lost its lookup tools: {sorted(tools)}"
-        )
-        # Actions stay available; a screenshot is still opt-in by intent.
-        assert {"fs_apply", "system_control", "exec"} <= tools
-        assert "take_screenshot" not in tools

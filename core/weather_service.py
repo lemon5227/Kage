@@ -1,10 +1,8 @@
 """
 Weather Service — multi-provider weather queries with caching.
 
-Providers (tried in order):
-1. wttr.in (simple, no API key)
-2. Open-Meteo (detailed, no API key)
-3. MET Norway (compact, no API key)
+Providers:
+- Open-Meteo and wttr.in, asked at the same time; the first answer wins. Neither needs a key.
 
 Design:
 - Accepts a CacheProtocol for dependency injection (can use KageServer._fast_cache)
@@ -14,10 +12,12 @@ Design:
 
 from __future__ import annotations
 
+from datetime import datetime
 import json
 import logging
 from typing import Protocol
 from urllib.parse import urlencode
+from zoneinfo import ZoneInfo
 from urllib.request import Request, urlopen
 
 logger = logging.getLogger(__name__)
@@ -117,7 +117,7 @@ def fetch_open_meteo(
             "latitude": lat,
             "longitude": lon,
             "current_weather": "true",
-            "daily": "weather_code,temperature_2m_max,temperature_2m_min",
+            "daily": "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max",
             "timezone": "auto",
         })
     )
@@ -136,140 +136,47 @@ def fetch_open_meteo(
     except (ValueError, TypeError):
         t = temp
 
-    when = "明天" if int(day_offset or 0) == 1 else "今天"
-
+    from core.weather_text import day_name, rain_words
+    day = int(day_offset or 0)
     daily = data.get("daily") or {}
-    tmax = daily.get("temperature_2m_max") or []
-    tmin = daily.get("temperature_2m_min") or []
-    dcode = daily.get("weather_code") or []
-    idx = 1 if int(day_offset or 0) == 1 else 0
 
-    hi = tmax[idx] if isinstance(tmax, list) and len(tmax) > idx else None
-    lo = tmin[idx] if isinstance(tmin, list) and len(tmin) > idx else None
-    dc = dcode[idx] if isinstance(dcode, list) and len(dcode) > idx else code
-    ddesc = _wmo_desc(int(dc) if dc is not None else None)
-
-    if hi is not None and lo is not None:
-        try:
-            hi_v = int(round(float(hi)))
-            lo_v = int(round(float(lo)))
-            return f"{disp}{when}，{ddesc}，气温{lo_v}到{hi_v}度，当前{t}度。"
-        except (ValueError, TypeError):
-            pass
-    return f"{disp}{when}，{ddesc}，当前{t}度。"
-
-
-def fetch_metno(
-    city: str, cache: CacheProtocol | None = None
-) -> str:
-    """MET Norway provider: compact current temperature."""
-    coords = resolve_coords(city, cache)
-    if not coords:
-        return ""
-    lat, lon, disp = coords
-
-    url = (
-        "https://api.met.no/weatherapi/locationforecast/2.0/compact?"
-        + urlencode({"lat": lat, "lon": lon})
-    )
-    headers = {"User-Agent": "Kage/1.0 (kage assistant)"}
-    try:
-        req = Request(url, headers=headers)
-        with urlopen(req, timeout=3) as resp:
-            data = json.loads(resp.read().decode("utf-8", errors="replace"))
-    except Exception:
-        return ""
-
-    ts = ((data.get("properties") or {}).get("timeseries") or [])
-    if not ts:
-        return ""
-    first = ts[0] if isinstance(ts[0], dict) else {}
-    details = (((first.get("data") or {}).get("instant") or {}).get("details") or {})
-    temp = details.get("air_temperature")
-    if temp is None:
-        return ""
-    try:
-        t = int(round(float(temp)))
-    except (ValueError, TypeError):
-        t = temp
-    return f"{disp}今天，当前约{t}度。"
-
-
-def fetch_wttr(city: str) -> str:
-    """wttr.in provider: simple format 3."""
-    from urllib.parse import quote
-    url = f"https://wttr.in/{quote(city)}?format=3"
-    try:
-        req = Request(url, headers=_HEADERS)
-        with urlopen(req, timeout=5) as resp:
-            return (resp.read().decode("utf-8", errors="replace") or "").strip()
-    except Exception:
-        return ""
+    def of(name):
+        values = daily.get(name) or []
+        return values[day] if len(values) > day else None
+    high, low = of("temperature_2m_max"), of("temperature_2m_min")
+    if high is None or low is None:
+        return f"{disp}今天{_wmo_desc(code)}，现在{t}度。" if day == 0 else ""
+    sky = _wmo_desc(of('weather_code'))
+    said = f"{disp}{day_name(day)}{sky}，{round(low)}到{round(high)}度"
+    return said + rain_words(of("precipitation_probability_max"), sky) + (f"，现在{t}度" if day == 0 else "") + "。"
 
 
 def fetch_wttr_j1(city: str) -> dict | None:
     """wttr.in provider: j1 JSON format."""
     from urllib.parse import quote
-    url = f"https://wttr.in/{quote(str(city or 'Shanghai'))}?format=j1"
-    return _fetch_json(url, timeout=2)
+    url = f"https://wttr.in/{quote(str(city or 'Shanghai'))}?format=j1&lang=zh"
+    return _fetch_json(url, timeout=6)
 
 
 
-class WeatherService:
-    """High-level weather service with provider fallback chain."""
-
-    def __init__(self, cache: CacheProtocol | None = None):
-        self._cache = cache
-
-    def get_weather(self, city: str) -> str:
-        """Get weather for a city, trying multiple providers with caching."""
-        cache_key = f"weather:{city.lower()}"
-        cached = self._cache_get(cache_key, ttl=1800)
-        if cached:
-            return cached
-
-        # Provider 1: wttr.in
-        weather = fetch_wttr(city)
-        if weather:
-            self._cache_set(cache_key, weather)
-            return weather
-
-        # Provider 2: Open-Meteo
-        try:
-            alt = fetch_open_meteo(city, cache=self._cache)
-            if alt:
-                self._cache_set(cache_key, alt)
-                return alt
-        except Exception:
-            pass
-
-        # Fallback: stale cache
-        stale = self._cache_get(cache_key, ttl=86400)
-        return stale or "天气查询超时了，等会儿再试。"
-
-    def get_local_city(self) -> str:
-        """Detect local city from IP geolocation."""
-        cached = self._cache_get("local_city", ttl=86400)
-        if cached:
-            return cached
-        try:
-            req = Request("https://ipinfo.io/city", headers=_HEADERS)
-            with urlopen(req, timeout=4) as resp:
-                city = (resp.read().decode("utf-8", errors="replace") or "").strip()
-        except Exception:
-            city = ""
-        if city:
-            self._cache_set("local_city", city)
-        return city
-
-    def _cache_get(self, key: str, ttl: int) -> str | None:
-        if self._cache:
-            return self._cache.get(key, ttl)
-        return None
-
-    def _cache_set(self, key: str, value: str) -> None:
-        if self._cache:
-            self._cache.set(key, value)
+def local_city(cache: CacheProtocol | None = None) -> str:
+    """The city this computer's network is in (cached for a day). Nothing when the network's time zone is not the
+    computer's: that is a proxy in another country, not where the user is."""
+    known = cache.get("local_city", 86400) if cache else None
+    if known:
+        return str(known)
+    try:
+        req = Request("https://ipinfo.io/json", headers=_HEADERS)
+        with urlopen(req, timeout=4) as resp:
+            place = json.loads(resp.read().decode("utf-8", errors="replace"))
+        here = datetime.now().astimezone().utcoffset()
+        there = datetime.now(ZoneInfo(place["timezone"])).utcoffset()
+        city = str(place.get("city") or "").strip() if here == there else ""
+    except Exception:
+        return ""
+    if city and cache:
+        cache.set("local_city", city)
+    return city
 
 
 # ============================================================================

@@ -149,6 +149,7 @@ class ModelBroker:
             "realtime": resolve_profile("realtime_provider", "local"),
             "background": resolve_profile("background_provider", "local"),
             "fallback_cloud": resolve_profile("fallback_provider", "cloud"),
+            "private": ProviderProfile(name="private", mode="local", provider=make_local()),
         }
 
     def profile(self, name: str) -> ProviderProfile:
@@ -165,6 +166,11 @@ class ModelBroker:
     @property
     def background_provider(self) -> ModelProvider:
         return self.profile("background").provider
+
+    @property
+    def private_provider(self) -> ModelProvider:
+        """This computer's model in every mode: what mail and WeChat content is given to."""
+        return self.profile("private").provider
 
     @property
     def fallback_provider(self) -> ModelProvider:

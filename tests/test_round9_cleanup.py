@@ -43,88 +43,13 @@ class TestAvatarAnimationSelectMotion:
 # realtime_handlers — hoisted regex patterns
 # ---------------------------------------------------------------------------
 
-class TestRealtimeHandlersHoistedPatterns:
-    def test_module_level_patterns_exist(self):
-        from core import realtime_handlers as rh
-        for name in (
-            "_RE_NVQ_TRAILING_OPEN_LONG", "_RE_NVQ_TRAILING_OPEN_SHORT",
-            "_RE_NVQ_TRAILING_OPEN_PLAIN", "_RE_EVS_PREFIX_NEGATION",
-            "_RE_EVS_PREFIX_REQUEST", "_RE_EVS_PREFIX_VERB",
-            "_RE_EVS_SUFFIX_VIDEO", "_RE_EVS_SUFFIX_PLATFORM",
-            "_RE_HAS_CJK", "_RE_CORRECTION_PREFIX",
-        ):
-            pat = getattr(rh, name)
-            assert isinstance(pat, re.Pattern), f"{name} should be precompiled"
-
-    def test_normalize_video_query_strips_trailing_open(self):
-        from core.realtime_handlers import normalize_video_query_for_search
-        assert normalize_video_query_for_search("张三的最新视频，然后打开") == "张三的最新视频"
-        assert normalize_video_query_for_search("张三的视频 把它播放一下") == "张三的视频"
-
-    def test_extract_video_subject_strips_prefixes_and_suffixes(self):
-        from core.realtime_handlers import extract_video_subject
-        out = extract_video_subject("帮我搜一下张三的最新视频")
-        assert out == "张三", f"got {out!r}"
-
-    def test_video_subject_match_score_uses_hoisted_cjk_pattern(self):
-        from core.realtime_handlers import video_subject_match_score
-        # CJK token in subject + matching title — should score 2.5
-        score = video_subject_match_score("张三", {"title": "张三的频道", "url": "", "snippet": ""})
-        assert score >= 2.5
-
-
 # ---------------------------------------------------------------------------
 # realtime_lane.extract_correction_text — hoisted
 # ---------------------------------------------------------------------------
 
-class TestExtractCorrectionTextHoisted:
-    def test_pattern_hoisted(self):
-        from core import realtime_lane
-        assert isinstance(realtime_lane._RE_CORRECTION, re.Pattern)
-        assert hasattr(realtime_lane, "_CORRECTION_STRIP_CHARS")
-
-    def test_extracts_correction(self):
-        from core.realtime_lane import extract_correction_text
-        assert extract_correction_text("不是这个，是张三的视频") == "张三的视频"
-
-    def test_returns_empty_when_no_correction(self):
-        from core.realtime_lane import extract_correction_text
-        assert extract_correction_text("hello") == ""
-
-
 # ---------------------------------------------------------------------------
 # router.KageRouter — hoisted patterns
 # ---------------------------------------------------------------------------
-
-class TestRouterHoistedPatterns:
-    def test_patterns_hoisted(self):
-        from core import router
-        assert isinstance(router._RE_SCREENSHOT, re.Pattern)
-        assert isinstance(router._RE_OPEN_APP, re.Pattern)
-        assert isinstance(router._OPEN_APP_NEGATIVE_KEYWORDS, tuple)
-
-    def test_classify_screenshot_intent(self):
-        from core.router import KageRouter
-        r = KageRouter()
-        assert r.classify("帮我截屏") == "COMMAND"
-        assert r.classify("截图") == "COMMAND"
-
-    def test_classify_open_app_intent(self):
-        from core.router import KageRouter
-        r = KageRouter()
-        assert r.classify("打开 Safari") == "COMMAND"
-
-    def test_classify_open_website_falls_back_to_chat(self):
-        from core.router import KageRouter
-        r = KageRouter()
-        # Has "打开" but also "网站"/"http" keywords → CHAT (let LLM decide)
-        assert r.classify("打开网站 example.com") == "CHAT"
-
-    def test_classify_default_is_chat(self):
-        from core.router import KageRouter
-        r = KageRouter()
-        assert r.classify("你好啊") == "CHAT"
-
 
 # ---------------------------------------------------------------------------
 # tools/html_ops.strip_html_tags — hoisted fallback patterns

@@ -1,53 +1,64 @@
-"""D7: intent routing on eval/intent_v1 — the old pattern chain vs the decision model (Clef).
+"""D7: intent routing on eval/intent_v1: patterns, the local model, and (with --cloud) the cloud decision model.
 
-  python scripts/experiments/intent_eval.py eval/intent_v1/dev.jsonl [--out OUT.json] [--threshold 0.8]
+  python scripts/experiments/intent_eval.py eval/intent_v1/dev.jsonl [--cloud] [--url http://127.0.0.1:18080] [--out OUT.json]
 
-For Clef, a prediction below the threshold goes to the general local-model path ("other"), as in the server
-(dev run 1 showed the pattern fallback misrouting "知乎是什么网站"); raw and combined accuracy, with latency.
+--cloud spends from the shared budget (core/evolution/teacher_budget.py). A cloud answer below the threshold counts as
+"other", as in the app.
 """
 import argparse
 import json
 from pathlib import Path
 import statistics
 import sys
+import time
+from types import SimpleNamespace
+import urllib.request
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
-from core import desktop_router as intent_router  # noqa: E402
+from core import intent as intents  # noqa: E402
+
+
+class LocalModel:
+    def __init__(self, url: str):
+        self.url = url
+
+    def generate(self, messages, max_tokens, temperature):
+        body = {'messages': messages, 'max_tokens': max_tokens, 'temperature': temperature, 'cache_prompt': True,
+                'chat_template_kwargs': {'enable_thinking': False}}
+        request = urllib.request.Request(self.url + '/v1/chat/completions', json.dumps(body).encode(),
+                                         {'Content-Type': 'application/json'})
+        with urllib.request.urlopen(request, timeout=60) as response:
+            return SimpleNamespace(text=json.load(response)['choices'][0]['message']['content'], error=None)
 
 
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument('data')
-    ap.add_argument('--out')
+    ap.add_argument('--cloud', action='store_true')
+    ap.add_argument('--url', default='http://127.0.0.1:18080')
     ap.add_argument('--threshold', type=float, default=0.8)
+    ap.add_argument('--out')
     args = ap.parse_args()
     rows = [json.loads(line) for line in open(args.data, encoding='utf-8') if line.strip()]
-    results = []
+    model = LocalModel(args.url)
+    ways = {'rules': intents.rules, 'local': lambda text: intents.local(text, model)}
+    if args.cloud:
+        ways['cloud'] = intents.cloud
+    for name, ask in ways.items():
+        seconds, right = [], 0
+        for row in rows:
+            started = time.monotonic()
+            found = ask(row['text'])
+            seconds.append(time.monotonic() - started)
+            row[name] = found.name if found and found.confidence >= (args.threshold if name == 'cloud' else 0) else 'other'
+            right += row[name] == row['intent']
+        print(f'{name:6s} {right}/{len(rows)}  median {statistics.median(seconds) * 1000:.0f} ms, max {max(seconds) * 1000:.0f} ms')
     for row in rows:
-        legacy = intent_router.legacy_intent(row['text'])
-        clef = intent_router.classify(row['text'])
-        if clef is None:
-            raise SystemExit('decision model unavailable')
-        # unsure -> the general local-model path ("other"); patterns only when the decision model is unavailable
-        combined = clef['intent'] if clef['confidence'] >= args.threshold else 'other'
-        results.append({**row, 'legacy': legacy, 'clef': clef['intent'], 'conf': round(clef['confidence'], 3),
-                        'combined': combined, 'clef_day': clef['day'], 'legacy_day': intent_router.legacy_day(row['text']),
-                        'latency_s': clef['latency_s']})
-    n = len(results)
-    for key in ('legacy', 'clef', 'combined'):
-        ok = sum(r[key] == r['intent'] for r in results)
-        print(f'{key:9s} {ok}/{n} = {ok / n:.2f}')
-    cal = [r for r in results if r['intent'] == 'calendar']
-    print(f"day (calendar rows): clef {sum(r['clef_day'] == r['day'] for r in cal)}/{len(cal)}  "
-          f"legacy {sum(r['legacy_day'] == r['day'] for r in cal)}/{len(cal)}")
-    print(f"latency median {statistics.median(r['latency_s'] for r in results):.2f}s  "
-          f"max {max(r['latency_s'] for r in results):.2f}s; below threshold: {sum(r['conf'] < args.threshold for r in results)}")
-    for r in results:
-        if r['combined'] != r['intent'] or r['legacy'] != r['intent']:
-            print(f"  {r['text'][:28]:30s} gold={r['intent']:13s} legacy={r['legacy']:13s} clef={r['clef']}({r['conf']}) -> {r['combined']}")
+        if any(row[name] != row['intent'] for name in list(ways)[1:]):
+            print(f"  {row['text'][:30]:32s} want {row['intent']:13s} " + '  '.join(f'{n}={row[n]}' for n in ways))
     if args.out:
-        Path(args.out).write_text(json.dumps(results, ensure_ascii=False, indent=1))
+        Path(args.out).write_text(json.dumps(rows, ensure_ascii=False, indent=1), encoding='utf-8')
 
 
 if __name__ == '__main__':

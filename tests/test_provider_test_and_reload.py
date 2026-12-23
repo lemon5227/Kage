@@ -274,6 +274,7 @@ def _build_partial_kage_server(initial_config: dict):
     server.model_provider = server.background_model_provider
     server.fallback_model_provider = broker.fallback_provider
     server.agentic_loop = _FakeAgenticLoop(server.background_model_provider)
+    server.assistant = _FakeAgenticLoop(server.background_model_provider)
     return server
 
 
@@ -330,6 +331,8 @@ class TestReloadModelBroker:
         # (a NEW object), not the original one.
         assert kage.agentic_loop.model is kage.background_model_provider
         assert kage.agentic_loop.model is not original_model
+        assert kage.assistant.model is kage.background_model_provider
+        assert kage.assistant.private_model is kage.model_broker.private_provider
 
     def test_reload_safe_when_no_agentic_loop(self, monkeypatch):
         from core import server as srv

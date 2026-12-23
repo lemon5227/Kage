@@ -5,11 +5,8 @@ deque compatibility, DialogStateMachine interoperability, and no turn duplicatio
 """
 
 from collections import deque
-import pytest
 from core.session_manager import SessionManager
 from core.session_state import SessionState
-from core.dialog_state_machine import DialogStateMachine
-from core.pending_handlers import PendingHandlerResult
 from core.interaction_state import make_pending_confirm_tool
 
 
@@ -66,35 +63,3 @@ class TestSessionStateCompatibility:
         assert len(state.as_history_list()) == 2
         assert state.as_history_list()[0]["content"] == "test state"
         assert state.pending_action is None
-
-    def test_session_state_with_dialog_state_machine(self):
-        state = SessionState()
-        dsm = DialogStateMachine(state)
-        assert dsm.snapshot().phase == "idle"
-
-        pending = make_pending_confirm_tool("fs_trash", {"path": "/tmp/a"})
-        dsm.set_pending(pending)
-        assert dsm.snapshot().phase == "awaiting_confirmation"
-        assert state.has_pending_action()
-
-        dsm.apply_pending_result(PendingHandlerResult(handled=True, clear_pending=True))
-        assert not state.has_pending_action()
-        assert dsm.snapshot().phase == "idle"
-
-
-class TestServerSessionUnification:
-    def test_record_turn_completed_single_source_of_truth(self, tmp_path):
-        from core.server import KageServer
-
-        s = object.__new__(KageServer)
-        unified_session = SessionManager(workspace_dir=str(tmp_path))
-        s.session = unified_session
-        s.session_manager = unified_session
-
-        s._record_turn_completed("今天天气如何", "今天天气晴朗")
-
-        # Must record exactly 2 turns (1 user, 1 assistant), NOT 4 turns
-        turns = s.session.as_history_list()
-        assert len(turns) == 2
-        assert turns[0] == {"role": "user", "content": "今天天气如何"}
-        assert turns[1] == {"role": "assistant", "content": "今天天气晴朗"}

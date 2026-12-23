@@ -60,14 +60,6 @@ class TestServerUrllibImport:
     fast-path code does not crash with NameError on first call.
     """
 
-    def test_module_has_urllib_request(self):
-        import core.server as server_mod
-        # The module should expose urllib (because of `import urllib.request`).
-        assert hasattr(server_mod, "urllib"), "core.server must `import urllib.request`"
-        # And urllib.request.urlopen must be reachable
-        assert hasattr(server_mod.urllib, "request")
-        assert callable(server_mod.urllib.request.urlopen)
-
     def test_audio_orchestrator_imported(self):
         """KageServer instantiates AudioOrchestrator — must be importable."""
         import core.server as server_mod

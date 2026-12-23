@@ -131,18 +131,39 @@ class SystemControlResult:
         )
 
 
+MEDIA_KEYS = {"playpause": 16, "next": 17, "previous": 18}          # NX_KEYTYPE_PLAY / NEXT / PREVIOUS
+
+
+def _press_media_key(key: int) -> tuple[bool, str]:
+    """The keyboard's own playback keys: they reach whichever app is playing."""
+    try:
+        from AppKit import NSEvent
+        from ApplicationServices import AXIsProcessTrusted
+        from Quartz import CGEventPost, kCGHIDEventTap
+    except ImportError:
+        return False, "播放键需要 pyobjc"
+    if not AXIsProcessTrusted():
+        return False, "需要在“系统设置 › 隐私与安全性 › 辅助功能”里允许 Kage"
+    for state in (0xA, 0xB):                                            # down, up
+        event = NSEvent.otherEventWithType_location_modifierFlags_timestamp_windowNumber_context_subtype_data1_data2_(
+            14, (0, 0), state << 8, 0, 0, None, 8, (key << 16) | (state << 8), -1)
+        CGEventPost(kCGHIDEventTap, event.CGEvent())
+    return True, "pressed"
+
+
 def system_capabilities() -> str:
     caps = {
         "targets": {
             "volume": ["up", "down", "mute", "unmute", "set"],
             "brightness": ["up", "down"],
+            "media": ["playpause", "next", "previous"],
             "wifi": ["on", "off"],
             "bluetooth": ["on", "off"],
             "app": ["open", "close"],
         },
         "notes": {
             "shortcuts": "Shortcuts are optional. If shortcuts exist (e.g. kage_wifi_on/off), Kage will use them; otherwise it falls back automatically.",
-            "fallback": "Wi-Fi uses networksetup; Bluetooth may require blueutil or will open Settings as fallback.",
+            "fallback": "Wi-Fi uses networksetup; Bluetooth needs blueutil; without it the settings page opens for the user.",
         },
     }
     return SystemControlResult(True, "capabilities", caps).to_json()
@@ -177,9 +198,9 @@ def system_control(target: str, action: str, value: str | None = None) -> str:
             code, _out, err = _osascript(f"set volume output volume {n}")
             ok = code == 0
             return SystemControlResult(ok, f"volume set to {n}" if ok else f"set failed: {err}").to_json()
-        # up/down: step by 6
+        # up/down: a step one can hear
         if a in ("up", "down"):
-            delta = 6 if a == "up" else -6
+            delta = 10 if a == "up" else -10
             script = (
                 "set cur to output volume of (get volume settings)\n"
                 f"set nv to cur + ({delta})\n"
@@ -195,6 +216,13 @@ def system_control(target: str, action: str, value: str | None = None) -> str:
             return SystemControlResult(ok, msg, data).to_json()
 
         return SystemControlResult(False, "unsupported volume action").to_json()
+
+    # --- Music and video playback ---
+    if t in ("media", "music"):
+        if a not in MEDIA_KEYS:
+            return SystemControlResult(False, "unsupported media action").to_json()
+        ok, message = _press_media_key(MEDIA_KEYS[a])
+        return SystemControlResult(ok, message).to_json()
 
     # --- Brightness ---
     if t in ("brightness", "screen"):
@@ -259,7 +287,7 @@ def system_control(target: str, action: str, value: str | None = None) -> str:
 
         # Fallback: open Settings page
         _ = _run(["open", "x-apple.systempreferences:com.apple.Bluetooth"], timeout=5)
-        return SystemControlResult(True, "opened bluetooth settings (manual toggle needed)").to_json()
+        return SystemControlResult(False, "这台电脑没装 blueutil，我打开了蓝牙设置，要你自己点一下").to_json()
 
     # --- App ---
     if t in ("app", "application"):

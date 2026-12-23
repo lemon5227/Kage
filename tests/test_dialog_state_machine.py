@@ -30,32 +30,6 @@ def test_session_state_pending_helpers():
     assert session.has_pending_action() is False
 
 
-def test_dialog_state_machine_applies_set_pending():
-    session = SessionState()
-    dialog = DialogStateMachine(session)
-    pending = PendingConfirmTool(name="fs_apply", arguments={"confirmed": False})
-
-    dialog.apply_pending_result(PendingResultStub(set_pending=pending))
-
-    snapshot = dialog.snapshot()
-    assert snapshot.pending_action == pending
-    assert snapshot.pending_kind == "confirm_tool"
-    assert snapshot.phase == "awaiting_confirmation"
-
-
-def test_dialog_state_machine_applies_clear_pending():
-    session = SessionState()
-    dialog = DialogStateMachine(session)
-    dialog.set_pending(PendingConfirmTool(name="fs_apply", arguments={"confirmed": False}))
-
-    dialog.apply_pending_result(PendingResultStub(clear_pending=True))
-
-    snapshot = dialog.snapshot()
-    assert snapshot.pending_action is None
-    assert snapshot.pending_kind == ""
-    assert snapshot.phase == "idle"
-
-
 def test_interaction_state_factories_normalize_values():
     video = make_pending_video_followup(source="bilibili", sort="relevance", last_url=123)
     inferred = make_pending_confirm_inferred_command("system_control", {"target": "volume"})

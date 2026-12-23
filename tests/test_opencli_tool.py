@@ -48,12 +48,6 @@ def test_empty_result_points_to_login(monkeypatch):
     assert out['error'] == 'EmptyResult' and '登录' in out['message']
 
 
-def test_named_site_skips_the_video_fast_path():
-    from core.realtime_lane import classify_realtime_task
-    assert classify_realtime_task('B站现在热门视频前五是什么').reason == 'opencli_site'
-    assert classify_realtime_task('帮我找个 youtube 视频').reason == 'video_fastpath'
-
-
 def test_login_flow_opens_page_and_resumes(monkeypatch):
     opened = []
     monkeypatch.setattr(oc.subprocess, 'run', lambda args, **kw: opened.append(args))

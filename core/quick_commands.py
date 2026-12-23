@@ -1,78 +1,70 @@
-"""Volume, brightness, Wi-Fi and Bluetooth from plain words, without a model."""
+"""Volume, brightness, Wi-Fi, Bluetooth and playback from plain words, without a model.
+
+Only acts when the words name both the thing and the direction ("声音小一点"). A remark ("声音不错"), a question or a
+sentence with a second request in it is left to the model.
+"""
 from __future__ import annotations
 
+import json
+import re
 
-def infer_scored(user_input: str) -> tuple[dict | None, float]:
-    """Infer deterministic command call with confidence score [0, 1]."""
-    s = str(user_input or "")
-    low = s.lower()
-
-    def _has_any(text: str, words: tuple[str, ...]) -> bool:
-        return any(w in text for w in words)
-
-    def _confidence(base: float) -> float:
-        conf = float(base)
-        if _has_any(s, ("帮我", "请", "麻烦", "把", "调", "打开", "关闭", "关掉", "开启")):
-            conf += 0.2
-        if _has_any(s, ("吗", "什么", "怎么", "为何", "意思", "介绍", "教程", "查询", "搜索", "了解", "是什么")):
-            conf -= 0.6
-        if "?" in s or "？" in s:
-            conf -= 0.2
-        return max(0.0, min(1.0, conf))
-
-    if "亮度" in s or _has_any(s, ("太暗", "太亮", "屏幕暗", "屏幕亮")):
-        action = "up"
-        # Brightness intent from natural phrases
-        if _has_any(s, ("太亮", "刺眼", "晃眼", "降低", "调低", "调暗", "暗一点")):
-            action = "down"
-        elif _has_any(s, ("太暗", "看不清", "调高", "调亮", "亮一点")):
-            action = "up"
-        return ({"name": "system_control", "arguments": {"target": "brightness", "action": action}}, _confidence(0.8))
-
-    if "音量" in s or "声音" in s or _has_any(s, ("太小声", "太大声", "太吵", "听不清")):
-        action = "up"
-        if _has_any(s, ("太大声", "太吵", "降低", "调低", "小一点", "轻一点")):
-            action = "down"
-        if "静音" in s or "mute" in low:
-            action = "mute"
-        elif _has_any(s, ("太小声", "听不清", "大一点", "响一点", "调高")):
-            action = "up"
-        return ({"name": "system_control", "arguments": {"target": "volume", "action": action}}, _confidence(0.8))
-
-    if "蓝牙" in s:
-        action = "off" if any(k in s for k in ("关", "关闭", "关掉")) else "on"
-        return ({"name": "system_control", "arguments": {"target": "bluetooth", "action": action}}, _confidence(0.75))
-
-    if "wifi" in low or "wi-fi" in low or "无线网" in s:
-        action = "off" if any(k in s for k in ("关", "关闭", "关掉")) else "on"
-        return ({"name": "system_control", "arguments": {"target": "wifi", "action": action}}, _confidence(0.75))
-
-    return (None, 0.0)
+UP = r'大一?点|大一?些|大声|响一?点|调大|调高|调亮|亮一?点|亮一?些|高一?点|高一?些|增大|提高|加大|太小声?|太暗|太轻|听不清|听不见|看不清'
+DOWN = r'小一?点|小一?些|小声|轻一?点|调小|调低|调暗|暗一?点|暗一?些|低一?点|低一?些|减小|降低|太大声?|太吵|太响|太亮|刺眼|晃眼|有点大|有点吵|有点亮'
+QUESTION = re.compile(r'吗|呢|[?？]|什么|怎么|怎样|为什么|多少|几格|是不是|能不能.*(查|告诉)|如何|教程|介绍')
+SECOND = re.compile(r'然后|接着|再(把|帮|打开|关)|顺便|同时|并且|[，,].*(打开|关闭|播放|搜|查|发|写)')
+SOUND, SCREEN = re.compile(r'音量|声音|太吵|太响|大声|小声|听不清|听不见|静音'), re.compile(r'亮度|屏幕|屏太|刺眼|晃眼|太暗|太亮')
+WIFI, BLUETOOTH = re.compile(r'wi-?fi|无线网', re.I), re.compile(r'蓝牙|bluetooth', re.I)
+OFF, ON = re.compile(r'关(?!于)|断开|停用|turn off', re.I), re.compile(r'开(?!始)|连上|启用|turn on', re.I)
+MEDIA = (('next', re.compile(r'下一(首|曲|个歌)|切歌|换(一)?首')), ('previous', re.compile(r'上一(首|曲)')),
+         ('playpause', re.compile(r'^(先)?(暂停|继续)(一下)?(播放|音乐|歌|视频)?(吧|一下)?[。!！]?$|(停|暂停)(一下|掉)?(音乐|歌|视频)|(音乐|歌|视频)(停|暂停|继续)|别(放|唱)了')))
+NAMES = {'volume': '音量', 'brightness': '亮度', 'wifi': 'Wi-Fi', 'bluetooth': '蓝牙', 'media': '播放'}
 
 
-def command_reply(tool_calls: list[dict]) -> str:
-    """Return concise user-facing text for command route."""
-    for tc in reversed(tool_calls or []):
-        if not isinstance(tc, dict):
-            continue
-        name = str(tc.get("name") or "")
-        ok = bool(tc.get("success"))
-        if name != "system_control":
-            continue
-        args = tc.get("arguments") if isinstance(tc.get("arguments"), dict) else {}
-        target = str((args or {}).get("target") or "")
-        action = str((args or {}).get("action") or "")
-        if not ok:
-            return "系统操作失败了，要我再试一次吗？"
-        if target == "brightness":
-            return "亮度已调高。" if action == "up" else "亮度已调低。"
-        if target == "volume":
-            if action == "mute":
-                return "已静音。"
-            return "音量已调高。" if action == "up" else "音量已调低。"
-        if target == "wifi":
-            return "Wi-Fi 已打开。" if action == "on" else "Wi-Fi 已关闭。"
-        if target == "bluetooth":
-            return "蓝牙已打开。" if action == "on" else "蓝牙已关闭。"
-        return "系统设置已完成。"
-    return ""
+def match(text: str) -> dict | None:
+    """system_control arguments, or None when this is not plainly one of these commands."""
+    s = str(text or '').strip()
+    if not s or len(s) > 24 or QUESTION.search(s) or SECOND.search(s) or re.search(r'不要|别(关|开|调|暂停|停)', s):
+        return None
+    for action, words in MEDIA:
+        if words.search(s) and not re.search('打开|播放.*的', s):
+            return {'target': 'media', 'action': action}
+    if WIFI.search(s) or BLUETOOTH.search(s):
+        off, on = bool(OFF.search(s)), bool(ON.search(s))
+        if off == on or re.search(r'设置|密码|名字|耳机|设备', s):
+            return None
+        return {'target': 'wifi' if WIFI.search(s) else 'bluetooth', 'action': 'off' if off else 'on'}
+    target = 'volume' if SOUND.search(s) else 'brightness' if SCREEN.search(s) else None
+    if target is None:
+        return None
+    if target == 'volume' and re.search(r'取消静音|解除静音|恢复声音|打开声音', s):
+        return {'target': target, 'action': 'unmute'}
+    if target == 'volume' and re.search(r'静音|关掉?声音|声音关', s):
+        return {'target': target, 'action': 'mute'}
+    level = re.search(r'(?:到|成|为)\s*(?:百分之)?\s*(\d{1,3})', s)
+    if target == 'volume' and level and int(level[1]) <= 100:
+        return {'target': target, 'action': 'set', 'value': level[1]}
+    # "太小声了，大一点": the wish at the end decides
+    found = [(m.start(), way) for way, words in (('up', UP), ('down', DOWN)) for m in re.finditer(words, s)]
+    return {'target': target, 'action': max(found)[1]} if found else None
+
+
+def reply(arguments: dict, success: bool, result: str) -> str:
+    target, action = arguments['target'], arguments['action']
+    try:
+        data = json.loads(result or '{}')
+    except ValueError:
+        data = {}
+    name = NAMES.get(target, '设置')
+    if not success:
+        return f"{name}没调成：{data.get('message') or '系统没有响应'}。"
+    if target == 'media':
+        return {'next': '切到下一首了。', 'previous': '切回上一首了。', 'playpause': '按了播放/暂停键。'}[action]
+    if target in ('wifi', 'bluetooth'):
+        return f"{name}已{'打开' if action == 'on' else '关闭'}。"
+    if action in ('mute', 'unmute'):
+        return '已静音。' if action == 'mute' else '声音恢复了。'
+    value = str(data.get('value') or arguments.get('value') or '')
+    way = {'up': '调高', 'down': '调低', 'set': '调到'}[action]
+    if value:
+        return f'{name}{way}{"" if action == "set" else "到 "}{value}%。'.replace('调到', '调到 ').replace('  ', ' ')
+    return f'{name}已{way}。'

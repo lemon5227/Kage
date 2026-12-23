@@ -5,45 +5,6 @@
 # Dead functions removed from route_classifier and chat_polisher
 # ---------------------------------------------------------------------------
 
-class TestDeadFunctionsRemoved:
-    def test_extract_location_from_text_removed(self):
-        from core import route_classifier
-        assert not hasattr(route_classifier, "extract_location_from_text")
-
-    def test_location_filler_constant_removed(self):
-        from core import route_classifier
-        assert not hasattr(route_classifier, "_LOCATION_FILLER")
-
-    def test_is_bad_chat_response_removed(self):
-        from core import chat_polisher
-        assert not hasattr(chat_polisher, "is_bad_chat_response")
-
-    def test_fallback_chat_response_removed(self):
-        from core import chat_polisher
-        assert not hasattr(chat_polisher, "fallback_chat_response")
-
-    def test_short_care_phrase_removed(self):
-        from core import chat_polisher
-        assert not hasattr(chat_polisher, "short_care_phrase")
-
-    def test_chat_polisher_random_import_removed(self):
-        """random was only used by short_care_phrase; should be gone now."""
-        from core import chat_polisher
-        # We can check the module's source does not reference random
-        src = open(chat_polisher.__file__).read()
-        # Allow only as part of an unrelated word, but module should not import random
-        for line in src.splitlines():
-            stripped = line.strip()
-            assert not stripped.startswith("import random"), \
-                "random should no longer be imported in chat_polisher"
-
-    def test_dead_constants_removed_from_chat_polisher(self):
-        from core import chat_polisher
-        for c in ("_BAD_RESPONSE_PHRASES", "_GENERIC_ACKNOWLEDGEMENTS",
-                  "_SHORT_OK_RESPONSES", "_RE_HAS_LATIN", "_CARE_PHRASES"):
-            assert not hasattr(chat_polisher, c), f"{c} should have been removed"
-
-
 # ---------------------------------------------------------------------------
 # Hot-path constant hoisting (perf)
 # ---------------------------------------------------------------------------

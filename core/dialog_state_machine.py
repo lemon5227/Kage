@@ -4,7 +4,6 @@ from dataclasses import dataclass
 from typing import Any
 
 from core.interaction_state import pending_kind
-from core.pending_handlers import PendingHandlerResult
 from core.session_state import SessionState
 
 
@@ -43,9 +42,3 @@ class DialogStateMachine:
 
     def clear_pending(self) -> None:
         self._session.clear_pending_action()
-
-    def apply_pending_result(self, result: PendingHandlerResult) -> None:
-        if result.set_pending is not None:
-            self.set_pending(result.set_pending)
-        elif result.clear_pending:
-            self.clear_pending()

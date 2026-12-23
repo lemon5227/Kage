@@ -38,12 +38,13 @@ Kage should be evaluated as a local LLM Agent Runtime, not only as a desktop com
 
 ## Runner Stages
 
-### Stage 1: Static route benchmark
+### Stage 1: Routing
 
-`scripts/kage_eval_runner.py` imports the realtime lane classifier directly and checks route/reason matches. This stage is cheap, deterministic, and can run without launching the full app.
+`scripts/experiments/intent_eval.py` scores the patterns and the local model on the labelled sentences in `eval/intent_v1`; `scripts/assistant_eval.py` runs whole requests (`core.turn.handle_turn`) and checks the results.
 
 ```bash
-python scripts/kage_eval_runner.py
+python scripts/experiments/intent_eval.py eval/intent_v1/dev.jsonl
+python scripts/assistant_eval.py eval/assistant_v1/dev.jsonl --out /tmp/dev.json
 ```
 
 ### Stage 2: Text-only E2E benchmark

@@ -65,9 +65,9 @@ class AgenticLoop:
 
     def __init__(self, model_provider, tool_executor, prompt_builder, session_manager):
         self.model, self.tools, self.prompt, self.session = model_provider, tool_executor, prompt_builder, session_manager
-        # (request, answer) -> the messages really exchanged. Sending them again next turn keeps the model's cache
+        # request -> (answer, the messages really exchanged). Sending them again next turn keeps the model's cache
         # valid and lets it see what it did ("再移回去").
-        self._exchanges: OrderedDict[tuple[str, str], list[dict]] = OrderedDict()
+        self._exchanges: OrderedDict[str, tuple[str, list[dict]]] = OrderedDict()
 
     def create_isolated_runner(self, session_manager=None, model_provider=None, tool_executor=None) -> 'AgenticLoop':
         """The same assistant with its own conversation: background jobs, practice, a teacher's redo."""
@@ -203,7 +203,8 @@ class AgenticLoop:
 
     # --- conversation ---------------------------------------------------------------------------------------------
     def _remember(self, request: str, answer: str, messages: list[dict]) -> None:
-        self._exchanges[(request, answer)] = messages
+        self._exchanges[request] = (answer, messages)
+        self._exchanges.move_to_end(request)
         while len(self._exchanges) > 12:
             self._exchanges.popitem(last=False)
 
@@ -212,9 +213,9 @@ class AgenticLoop:
         turns = [{'role': t['role'], 'content': t['content']} for t in self.session.get_history() or []]
         out, i = [], 0
         while i < len(turns):
-            pair = tuple(t['content'].strip() for t in turns[i:i + 2])
-            if turns[i]['role'] == 'user' and pair in self._exchanges:
-                out += self._exchanges[pair]
+            answer, exchange = self._exchanges.get(turns[i]['content'].strip(), ('', None))
+            if exchange and turns[i]['role'] == 'user' and i + 1 < len(turns) and turns[i + 1]['content'].startswith(answer.strip()):
+                out += exchange
                 i += 2
             else:
                 out.append(turns[i])

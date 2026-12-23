@@ -30,6 +30,7 @@
 | `reports/r2/` | R2 训练数据 `sft-v21.jsonl.gz`（1900 条，带指导的 4 组）、对照组样本 `sft-v21-control.jsonl.gz`（193 条，不进训练）、各组 stats.json；R3 从这里读 | R2 结果 |
 | `reports/*` | 由 `stream_report.py` 生成的 report.md / summary.json / curves.png；技术报告里的数字只从这些 summary.json 取 | — |
 | `reports/speech-2026-12-23/` | 4 个转写模型在 45 句合成语音上的原始输出、耗时与评分脚本；提示词缓存测量脚本 | 2026-12-23 语音重做 |
+| `reports/refactor-2026-12-23/` | 60 道日常任务题：旧版（开发两轮、留出一轮）与重构后的逐题结果 | 2026-12-23 整体重构 |
 
 每个结果包内：每臂一个目录（config.json 冻结配置、stream.jsonl、checkpoints.jsonl、competence.json、library.json、模型轨迹、技能提案），共享的 teacher-cache，以及 `kaggle-status.jsonl`（任务启动/重启/内存记录）。
 新的运行结果按同样方式追加：结果包放 `kaggle/vN-results.tar.gz`，报告放 `reports/<实验名>/`，再更新 SHA256SUMS 与本表。

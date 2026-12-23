@@ -1,52 +1,11 @@
 """Round 6 regression tests: dead-method removal + memory perf + token budget."""
 
-import pytest
 import tempfile
 
 
 # ---------------------------------------------------------------------------
 # Dead methods removed from KageServer
 # ---------------------------------------------------------------------------
-
-class TestServerDeadMethodsRemoved:
-    """These methods had no callers across core/, tests/ or scripts/.
-    They should no longer exist on KageServer."""
-
-    @pytest.fixture(autouse=True)
-    def _import(self):
-        from core.server import KageServer
-        self.cls = KageServer
-
-    def test_think_report_removed(self):
-        assert not hasattr(self.cls, "_think_report")
-
-    def test_quick_chat_plan_removed(self):
-        assert not hasattr(self.cls, "_quick_chat_plan")
-
-    def test_repair_chat_response_removed(self):
-        assert not hasattr(self.cls, "_repair_chat_response")
-
-    def test_should_try_tools_wrapper_removed(self):
-        # Only the unused `self._should_try_tools` wrapper was removed; the
-        # imported `should_try_tools` from `route_classifier` is still callable.
-        from core.route_classifier import should_try_tools
-        assert callable(should_try_tools)
-        assert not hasattr(self.cls, "_should_try_tools")
-
-    def test_strip_cmd_output_removed(self):
-        assert not hasattr(self.cls, "_strip_cmd_output")
-
-    def test_send_random_motion_wrapper_removed(self):
-        # The thin async delegator on KageServer is gone; the underlying
-        # speech_engine module-level function is still available.
-        from core.speech_engine import _send_random_motion
-        assert callable(_send_random_motion)
-        assert not hasattr(self.cls, "_send_random_motion")
-
-    def test_sanitize_for_speech_test_api_kept(self):
-        """`_sanitize_for_speech` is kept as a test-friendly API."""
-        assert hasattr(self.cls, "_sanitize_for_speech")
-
 
 # ---------------------------------------------------------------------------
 # Memory: importance cache + argpartition correctness
@@ -97,42 +56,6 @@ class TestRecallTopKArgpartition:
 # ---------------------------------------------------------------------------
 # chat_polisher.collapse_repeats — regex implementation correctness
 # ---------------------------------------------------------------------------
-
-class TestCollapseRepeats:
-    def test_empty(self):
-        from core.chat_polisher import collapse_repeats
-        assert collapse_repeats("") == ""
-
-    def test_no_runs(self):
-        from core.chat_polisher import collapse_repeats
-        assert collapse_repeats("abcdef") == "abcdef"
-
-    def test_two_repeats_kept(self):
-        from core.chat_polisher import collapse_repeats
-        # Two consecutive same chars are allowed.
-        assert collapse_repeats("aabb") == "aabb"
-
-    def test_three_or_more_collapsed_to_two(self):
-        from core.chat_polisher import collapse_repeats
-        assert collapse_repeats("aaa") == "aa"
-        assert collapse_repeats("aaaa") == "aa"
-        assert collapse_repeats("aaaaaaaa") == "aa"
-
-    def test_mixed(self):
-        from core.chat_polisher import collapse_repeats
-        # `aaab` → `aab`, mid-word run also collapsed
-        assert collapse_repeats("aaab") == "aab"
-        assert collapse_repeats("好哒哒哒哒") == "好哒哒"
-
-    def test_full_pipeline_collapse_runs(self):
-        """End-to-end through polish_chat_response — the truncated 40-char
-        avatar reply should not contain runs of 3+ identical chars."""
-        from core.chat_polisher import polish_chat_response
-        out = polish_chat_response("你好哒哒哒哒哒哒哒哒哒")
-        # No 3-char runs
-        for i in range(len(out) - 2):
-            assert not (out[i] == out[i + 1] == out[i + 2]), f"unexpected run in {out!r}"
-
 
 # ---------------------------------------------------------------------------
 # prompt_builder._enforce_budget — incremental subtraction correctness

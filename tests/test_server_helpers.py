@@ -2,34 +2,7 @@ import asyncio
 import pytest
 
 from core.dialog_state_machine import DialogStateSnapshot
-from core.realtime_handlers import format_video_evidence, video_selection_evidence
 from core.server import KageServer, _with_config_defaults
-
-
-def test_video_selection_evidence_prefers_channel_and_domain():
-    ev = video_selection_evidence(
-        "曹操说",
-        {
-            "title": "润不了怎么活？",
-            "snippet": "曹操说",
-            "url": "https://www.youtube.com/watch?v=abc",
-        },
-    )
-    assert ev["subject_in_channel"] is True
-    assert ev["youtube_domain"] is True
-
-
-def test_format_video_evidence_contains_reason_tokens():
-    text = format_video_evidence(
-        {
-            "subject_in_channel": True,
-            "subject_in_title": False,
-            "youtube_domain": True,
-            "bilibili_domain": False,
-        }
-    )
-    assert "频道名命中" in text
-    assert "YouTube来源" in text
 
 
 def test_with_config_defaults_adds_local_runtime_defaults():
@@ -93,36 +66,6 @@ def test_state_payload_includes_dialog_snapshot():
     }
 
 
-def test_log_turn_done_includes_dialog_snapshot(monkeypatch):
-    server = object.__new__(KageServer)
-
-    class DialogStateStub:
-        @staticmethod
-        def snapshot():
-            return DialogStateSnapshot(
-                pending_action=object(),
-                pending_kind="chat_followup",
-            )
-
-    captured = {}
-
-    def fake_log(component, event, **fields):
-        captured["component"] = component
-        captured["event"] = event
-        captured["fields"] = fields
-
-    monkeypatch.setattr("core.server.log", fake_log)
-    server.dialog_state = DialogStateStub()
-
-    server._log_turn_done(path="agentic_loop", route="chat", elapsed_ms="12.3")
-
-    assert captured["component"] == "server"
-    assert captured["event"] == "turn.done"
-    assert captured["fields"]["dialog_phase"] == "awaiting_followup"
-    assert captured["fields"]["pending_kind"] == "chat_followup"
-    assert captured["fields"]["path"] == "agentic_loop"
-
-
 def test_job_event_payload_includes_dialog_snapshot():
     server = object.__new__(KageServer)
 
@@ -169,12 +112,6 @@ def test_audio_event_payload_includes_dialog_snapshot():
     }
 
 
-def test_background_ack_text_prefers_human_friendly_message():
-    server = object.__new__(KageServer)
-
-    assert "后台处理" in server._background_ack_text("multi_step_or_long_task")
-
-
 def test_background_completion_notification_only_when_idle():
     server = object.__new__(KageServer)
     server.active_websocket = object()
@@ -206,7 +143,7 @@ def test_background_completion_notification_handles_failure():
         {"task_type": "cleanup", "notify_on_finish": True},
     )
 
-    assert "失败了" in text
+    assert "没做成" in text
 
 
 @pytest.mark.parametrize('task_status,check_available,check_passed,expected', [
@@ -306,40 +243,6 @@ def test_interrupt_speech_updates_state_when_playing():
     assert logged["fields"]["reason"] == "text_input"
 
 
-def test_think_action_uses_realtime_model_provider():
-    server = object.__new__(KageServer)
-
-    class ProviderStub:
-        @staticmethod
-        def generate(messages, tools=None, max_tokens=200, temperature=0.7):
-            class Response:
-                text = "short reply"
-
-            return Response()
-
-    server.realtime_model_provider = ProviderStub()
-
-    result = server._think_action("hi", [], [], "neutral", "chat")
-
-    assert result == ["short reply"]
-
-
-def test_classify_route_by_model_uses_routing_provider():
-    server = object.__new__(KageServer)
-
-    class ProviderStub:
-        @staticmethod
-        def generate(messages, tools=None, max_tokens=8, temperature=0.0):
-            class Response:
-                text = "info"
-
-            return Response()
-
-    server.routing_model_provider = ProviderStub()
-
-    assert server._classify_route_by_model("查一下今天新闻") == "info"
-
-
 def test_a_replaced_window_does_not_cut_off_the_new_one():
     server = object.__new__(KageServer)
     old, new = object(), object()
@@ -410,3 +313,34 @@ def test_proactive_notification_without_content_is_not_spoken():
     asyncio.run(server._deliver_proactive_notifications([{"type": "x", "content": "  "}]))
     assert spoken == []
     assert len(sent) == 1
+
+
+def test_one_request_is_said_remembered_and_logged_once(monkeypatch, tmp_path):
+    from types import SimpleNamespace
+
+    from core.session_state import SessionState
+    from core.turn import Reply
+    server = object.__new__(KageServer)
+    said, sent, noted, logged = [], [], [], []
+    server.session, server.assistant, server._active_turn_id = SessionState(), object(), 't1'
+    server.facts = SimpleNamespace(note=lambda a, b: noted.append((a, b)))
+    server.activity_log = SimpleNamespace(record=lambda **k: logged.append(k))
+    server._log_server_event = lambda *a, **k: None
+
+    async def speak(text, emotion):
+        said.append(text)
+
+    async def send(*a, **k):
+        sent.append(a)
+    server.mouth_speak, server.send_message, server.send_state = speak, send, send
+    pending = object()
+
+    async def handle(turn, app):
+        assert turn.id == 't1' and app is server.assistant
+        return Reply('做好了', 'agentic_loop', [{'name': 'x'}], pending=pending, review={'id': 't1'})
+    monkeypatch.setattr('core.server.handle_turn', handle)
+    asyncio.run(server._answer('做件事', 'neutral'))
+    assert said == ['做好了'] and noted == [('做件事', '做好了')] and server.session.pending_action is pending
+    assert [t['content'] for t in server.session.get_history()] == ['做件事', '做好了']
+    assert len(logged) == 1 and logged[0]['path'] == 'agentic_loop' and logged[0]['tools'] == [{'name': 'x'}]
+    assert ('turn_review', {'turn_id': 't1', 'auto_check': {}}) in sent
