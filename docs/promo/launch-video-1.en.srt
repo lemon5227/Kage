@@ -1,0 +1,35 @@
+1
+00:00:00,000 --> 00:00:03,500
+This local 4B model just got (15 + 27) × 3 wrong.
+
+2
+00:00:03,500 --> 00:00:07,500
+It typed straight through. Calculator multiplied first: 96, not 126.
+
+3
+00:00:07,500 --> 00:00:10,000
+A teacher model looks at the failure.
+
+4
+00:00:10,000 --> 00:00:15,000
+It writes one rule: finish the group, press Equals, then go on.
+
+5
+00:00:15,000 --> 00:00:18,000
+Now a different problem, with the rule beside it.
+
+6
+00:00:18,000 --> 00:00:22,000
+It plans first: get 15, then multiply by 4.
+
+7
+00:00:22,000 --> 00:00:27,000
+Equals first. Then × 4. The answer is 60. Correct.
+
+8
+00:00:27,000 --> 00:00:33,500
+Then we tested 10 new problems, 3 runs each.
+
+9
+00:00:33,500 --> 00:00:37,000
+Kage: teach it once. Open source.
