@@ -127,3 +127,5 @@ dialog .row { justify-content: flex-end; margin-top: 20px; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
 @media (max-width: 860px) { .takes { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 760px) { body { grid-template-columns: 300px 1fr; } .page, .tabs { padding-inline: 20px; } .assembly { grid-template-columns: 1fr; } }
+.size { margin-top: 24px; }
+.size input { width: 280px; accent-color: var(--pine); }

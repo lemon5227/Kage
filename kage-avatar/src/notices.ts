@@ -39,11 +39,12 @@ function ensureStyles(): void {
     .kage-notice .tag { font-size: 11px; color: #6b7280; margin-bottom: 2px; }
     .kage-notice .title { font-weight: 650; margin-bottom: 4px; }
     .kage-notice .body { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 9em; overflow-y: auto; }
-    .kage-notice .actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10px; }
+    .kage-notice .actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; margin-top: 10px; }
     .kage-notice button { border: 0; border-radius: 8px; padding: 6px 10px; font: inherit; cursor: pointer;
       background: #eef0f3; color: #1f2329; }
     .kage-notice button.primary { background: #2563eb; color: white; }
-    .kage-toast { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); padding: 8px 12px;
+    .kage-toast { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); box-sizing: border-box;
+      width: max-content; max-width: calc(100vw - 16px); padding: 8px 12px;
       border-radius: 10px; background: rgba(31,35,41,0.9); color: white; font: 12px -apple-system, sans-serif;
       z-index: 9001; }
     @media (prefers-color-scheme: dark) {

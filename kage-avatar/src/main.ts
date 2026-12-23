@@ -2,6 +2,7 @@ import './style.css';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { AVATAR_STORAGE_KEY, DEFAULT_AVATAR, chosenAvatar, type AvatarView } from './avatar';
 import { handleProactive, initNotices, showTurnReview } from './notices';
+import { SIZE_STORAGE_KEY, applySize } from './size';
 
 const canvas = document.createElement('canvas');
 // CRITICAL: Apply drag region to the canvas itself so clicks on it trigger drag
@@ -17,9 +18,13 @@ canvas.addEventListener('mousedown', () => {
 });
 canvas.addEventListener('pointerdown', () => canvas.focus());
 
-// The launcher changes the character: load the new one.
+const resize = () => applySize().catch((error) => console.error('cannot resize the window', error));
+resize();
+
+// The console changes the character or its size.
 window.addEventListener('storage', (e) => {
   if (e.key === AVATAR_STORAGE_KEY) location.reload();
+  if (e.key === SIZE_STORAGE_KEY) resize();
 });
 
 // Debug log collector for on-screen display

@@ -1208,7 +1208,7 @@ export class Live2DWebGL2Renderer {
     const totalHeadRot = neckBodyRot + azRad * 0.78;
 
     const yawRad = (p.angleX * Math.PI) / 180;
-    const headDepthPx = faceRxPx * 1.05;
+    const headDepthPx = faceRxPx * 0.75; // flatter than a real head: at full depth a drawn face looks uncanny
     const chinY = headPivotY - headCenterY;
     const headBulge = (dx: number, dy: number): number => {
       const across = 1 - Math.min(1, (dx / (faceRxPx * 1.65)) ** 2);

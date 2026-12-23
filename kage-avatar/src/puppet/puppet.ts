@@ -31,6 +31,7 @@ const RENDER: RenderOptions = {
 };
 const FADE_SEC = 0.25;
 const BLINK_SEC = 0.2;
+const GAZE_MAX = 0.35;
 
 export function sample(keys: Key[], t: number): number {
   if (t <= keys[0][0]) return keys[0][1];
@@ -66,8 +67,8 @@ export class Puppet {
   // `random` is a parameter so that a recording can be repeated exactly.
   constructor(private canvas: HTMLCanvasElement, private random: () => number = Math.random) {
     this.renderer = new Live2DWebGL2Renderer(canvas);
-    // The system takes the canvas away when the GPU is short of memory, e.g. while the language model loads.
-    canvas.addEventListener('webglcontextlost', (event) => event.preventDefault()); // = please give it back
+    // The system takes the canvas away when the GPU is short of memory, and only gives it back if asked to.
+    canvas.addEventListener('webglcontextlost', (event) => event.preventDefault());
     canvas.addEventListener('webglcontextrestored', () => {
       this.renderer = new Live2DWebGL2Renderer(canvas);
       if (this.model) this.renderer.syncModel(this.model);
@@ -150,7 +151,7 @@ export class Puppet {
     this.glance.y += (target.y - this.glance.y) * ease;
     p.eyeBallX = this.glance.x;
     p.eyeBallY = this.glance.y;
-    if (this.look) { p.angleX = this.glance.x * 18; p.angleY = this.glance.y * 14; }
+    if (this.look) { p.angleX = this.glance.x * 12; p.angleY = this.glance.y * 14; }
 
     for (const layer of this.layers) {
       layer.time += dt;
@@ -181,6 +182,9 @@ export class Puppet {
     const voice = this.speaking ? 0.15 + 0.6 * Math.abs(Math.sin(this.clock * 9) * Math.cos(this.clock * 3.1)) : 0;
     this.mouth += (voice - this.mouth) * (1 - Math.exp(-dt * 22));
     p.mouthOpenY = Math.max(p.mouthOpenY, this.mouth);
+    // The irises never reach the corner of the eye: a sideways stare with much white showing is frightening.
+    p.eyeBallX = GAZE_MAX * Math.tanh(p.eyeBallX / GAZE_MAX);
+    p.eyeBallY = GAZE_MAX * Math.tanh(p.eyeBallY / GAZE_MAX);
     return p;
   }
 

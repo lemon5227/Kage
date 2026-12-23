@@ -15,15 +15,20 @@ addEventListener('message', (event) => {
   if (play in ACTIONS) puppet.play(play);
 });
 
+function draw(seconds: number) {
+  // Fill the height; the body runs out of the bottom edge behind the dialogue box.
+  puppet.zoom = innerHeight / Math.min(innerHeight, innerWidth / 0.75);
+  puppet.frame(seconds, innerWidth, innerHeight);
+}
+
 async function start() {
   await puppet.load(rigUrl(character));
   let last = performance.now();
+  draw(0);                                   // a covered window gets no animation frames: never leave the stage empty
   const tick = (now: number) => {
     requestAnimationFrame(tick);
     if (!puppet.busy && now - last < 31) return;
-    // Fill the height; the body runs out of the bottom edge behind the dialogue box.
-    puppet.zoom = innerHeight / Math.min(innerHeight, innerWidth / 0.75);
-    puppet.frame((now - last) / 1000, innerWidth, innerHeight);
+    draw((now - last) / 1000);
     last = now;
   };
   requestAnimationFrame(tick);

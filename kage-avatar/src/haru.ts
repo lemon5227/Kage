@@ -42,7 +42,7 @@ function applyCrop(canvas: HTMLCanvasElement, px: number) {
   canvas.style.width = '100%';
   canvas.style.height = '100%';
 
-  const clip = `inset(0px 0px ${cropBottomPx}px 0px)`;
+  const clip = `inset(0px 0px ${(cropBottomPx / 5.5).toFixed(2)}% 0px)`;
   canvas.style.clipPath = clip;
   // Safari/WebKit
   (canvas.style as any).webkitClipPath = clip;

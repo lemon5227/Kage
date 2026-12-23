@@ -526,6 +526,19 @@ qs('copy-log').addEventListener('click', async () => {
   shell.event.listen('backend-log', ({ payload }) => log(payload?.line ?? ''));
 })();
 
+/* -- size on the desktop -- */
+
+{
+  const slider = qs('size');
+  const label = () => { qs('size-value').textContent = slider.value + '%'; };
+  try { slider.value = localStorage.getItem('kage.size') ?? 75; } catch { slider.value = 75; }
+  label();
+  slider.addEventListener('input', () => {
+    label();
+    try { localStorage.setItem('kage.size', slider.value); } catch { /* private window */ }   // the character's window listens to this
+  });
+}
+
 /* -- Haru's crop -- */
 
 (() => {
