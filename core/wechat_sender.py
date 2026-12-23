@@ -303,7 +303,8 @@ def _send(to: str, text: str) -> str:
     title, before = _read_pane()
     if _norm(title) != _norm(to):
         _close_search()                      # Escape: leave the search, type nothing
-        return f'没有发送：搜索“{to}”打开的是“{title or '（没认出）'}”，和收件人对不上。'
+        shown = title or '（没认出）'            # no nested quotes: the app runs Python 3.11
+        return f'没有发送：搜索“{to}”打开的是“{shown}”，和收件人对不上。'
     _set_clipboard(text)
     _ensure_front()                                       # right before the paste …
     _keys('keystroke "v" using command down', 'delay 0.4')
