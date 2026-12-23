@@ -4,13 +4,14 @@ System and configuration API routes.
 
 from __future__ import annotations
 
-import json
 import logging
 import os
 import threading
 import time
 from typing import Any
 from fastapi import APIRouter, Response
+
+from core import config
 
 logger = logging.getLogger(__name__)
 
@@ -30,8 +31,7 @@ async def health():
 
 @router.get("/api/config")
 async def get_config():
-    import core.server as srv
-    return srv._load_effective_config()
+    return config.load_effective_config()
 
 
 @router.post("/api/config")
@@ -39,7 +39,7 @@ async def set_config(payload: dict):
     import core.server as srv
     if not isinstance(payload, dict):
         return {"error": "invalid payload"}
-    saved = srv._save_user_config_patch(payload)
+    saved = config.save_user_config_patch(payload)
     voice = (payload.get("voice") or {}).get("tts_voice")
     if voice and getattr(srv.kage_server, "mouth", None):
         srv.kage_server.mouth.voice = voice          # heard from the next sentence on
@@ -49,10 +49,9 @@ async def set_config(payload: dict):
 @router.get("/api/voice/preview")
 async def voice_preview(voice: str):
     """One spoken sentence, so that a voice can be heard before it is chosen."""
-    import core.server as srv
     import edge_tts
     from core.mouth import BASE_RATE
-    if voice not in srv._load_effective_config().get("voice", {}).get("available_voices", []):
+    if voice not in config.load_effective_config().get("voice", {}).get("available_voices", []):
         return Response(status_code=404)
     audio = b""
     try:
@@ -104,7 +103,7 @@ def start_runtime() -> dict[str, Any]:
             logger.info("Runtime boot requested")
             with srv._runtime_lock:
                 srv._runtime_state.update({"stage": "loading_config", "updated_at": time.time()})
-            cfg = srv._load_effective_config()
+            cfg = config.load_effective_config()
             with srv._runtime_lock:
                 srv._runtime_state.update({"stage": "initializing_runtime", "updated_at": time.time()})
 
@@ -165,8 +164,7 @@ def start_runtime() -> dict[str, Any]:
 @router.get("/api/settings/hybrid")
 async def get_hybrid_settings():
     """Return current hybrid + cloud_api configuration for the settings UI."""
-    import core.server as srv
-    cfg = srv._load_effective_config()
+    cfg = config.load_effective_config()
     model_cfg = cfg.get("model", {}) if isinstance(cfg, dict) else {}
     hybrid_cfg = model_cfg.get("hybrid", {}) if isinstance(model_cfg, dict) else {}
     cloud_cfg = model_cfg.get("cloud_api", {}) if isinstance(model_cfg, dict) else {}
@@ -239,7 +237,7 @@ async def update_hybrid_settings(payload: dict):
     if cloud_patch:
         patch["model"]["cloud_api"] = cloud_patch
 
-    saved = srv._save_user_config_patch(patch)
+    saved = config.save_user_config_patch(patch)
 
     server = srv._get_kage_server()
     reload_status = "skipped"
@@ -257,7 +255,6 @@ async def update_hybrid_settings(payload: dict):
 @router.post("/api/settings/test_provider")
 async def test_provider_endpoint(payload: dict):
     """Probe a cloud provider with a tiny ping to verify credentials."""
-    import core.server as srv
     if not isinstance(payload, dict):
         return {"ok": False, "error": "InvalidInput: expected object body"}
 
@@ -269,7 +266,7 @@ async def test_provider_endpoint(payload: dict):
 
     api_key = ""
     if payload.get("use_stored"):
-        cfg = srv._load_effective_config()
+        cfg = config.load_effective_config()
         cloud_cfg = (cfg.get("model") or {}).get("cloud_api") or {}
         api_key = str(cloud_cfg.get("api_key") or "").strip()
         if not provider_type or provider_type == "openai":

@@ -2,11 +2,12 @@ import asyncio
 import pytest
 
 from core.dialog_state_machine import DialogStateSnapshot
-from core.server import KageServer, _with_config_defaults
+from core.config import with_config_defaults
+from core.server import KageServer
 
 
 def test_with_config_defaults_adds_local_runtime_defaults():
-    cfg = _with_config_defaults({"model": {"path": "Qwen/Qwen3-4B-GGUF"}})
+    cfg = with_config_defaults({"model": {"path": "Qwen/Qwen3-4B-GGUF"}})
 
     runtime = cfg["model"]["local_runtime"]
     assert runtime["engine"] == "llama.cpp"
@@ -22,7 +23,7 @@ def test_with_config_defaults_adds_local_runtime_defaults():
 
 
 def test_with_config_defaults_preserves_overrides():
-    cfg = _with_config_defaults({"model": {"local_runtime": {"port": 9009, "ngl": 42}}})
+    cfg = with_config_defaults({"model": {"local_runtime": {"port": 9009, "ngl": 42}}})
 
     runtime = cfg["model"]["local_runtime"]
     assert runtime["port"] == 9009
@@ -31,7 +32,7 @@ def test_with_config_defaults_preserves_overrides():
 
 
 def test_with_config_defaults_preserves_existing_profiles():
-    cfg = _with_config_defaults(
+    cfg = with_config_defaults(
         {
             "model": {
                 "local_profiles": [

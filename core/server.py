@@ -4,13 +4,10 @@ from concurrent.futures import ThreadPoolExecutor
 import json
 import logging
 import time
-import re
 import threading
-import hashlib
 import sys
 import datetime
 import os
-import shutil
 import uvicorn
 from uuid import uuid4
 from typing import Any, Awaitable, Callable, Optional
@@ -22,12 +19,13 @@ from core.audio_orchestrator import AudioOrchestrator
 from core.background_lane import BackgroundLane
 from core.background_worker import BackgroundWorker
 from core.dialog_state_machine import DialogStateMachine
-from core.job_store import InMemoryJobStore
 from core.local_model_runtime import LocalModelRuntime
 from core.model_broker import ModelBroker
 from core.speech_engine import Speech, mouth_speak as _mouth_speak_engine
 from core.trace import log
 from core.turn import Turn, handle_turn
+from core import config as config_store
+from core.routes import models as model_routes
 
 logger = logging.getLogger(__name__)
 
@@ -110,254 +108,6 @@ _runtime_state: dict[str, Any] = {
 }
 
 
-def _get_user_dir() -> str:
-    return os.path.expanduser("~/.kage")
-
-
-def _get_user_config_path() -> str:
-    return os.path.join(_get_user_dir(), "config.json")
-
-
-def _get_models_dir() -> str:
-    return os.path.join(_get_user_dir(), "models")
-
-
-def _get_models_manifest_path() -> str:
-    return os.path.join(_get_models_dir(), "manifest.json")
-
-
-def _load_json(path: str) -> dict:
-    if not os.path.exists(path):
-        return {}
-    try:
-        with open(path, "r", encoding="utf-8") as f:
-            data = json.load(f)
-            return data if isinstance(data, dict) else {}
-    except Exception:
-        return {}
-
-
-def _save_json(path: str, data: dict) -> None:
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, "w", encoding="utf-8") as f:
-        json.dump(data, f, ensure_ascii=False, indent=2)
-
-
-def _load_models_manifest() -> dict:
-    """Return manifest dict: {"models": {<id>: {...}}}."""
-    path = _get_models_manifest_path()
-    data = _load_json(path)
-    if not isinstance(data, dict):
-        return {"models": {}}
-    models = data.get("models")
-    if not isinstance(models, dict):
-        data["models"] = {}
-    return data
-
-
-def _save_models_manifest(data: dict) -> None:
-    _save_json(_get_models_manifest_path(), data)
-
-
-def _make_model_id(repo_id: str, filename: str | None = None, revision: str | None = None) -> str:
-    base = "|".join(
-        [
-            str(repo_id or "").strip(),
-            str(filename or "").strip(),
-            str(revision or "").strip(),
-        ]
-    )
-    digest = hashlib.md5(base.encode("utf-8")).hexdigest()[:10]
-    safe_repo = re.sub(r"[^a-zA-Z0-9._-]+", "-", str(repo_id or "model")).strip("-")
-    return f"{safe_repo}-{digest}".lower()
-
-
-def _guess_qwen3_gguf_filename(repo_id: str, variant: str) -> str | None:
-    """Best-effort mapping from repo_id + variant to a gguf filename for Qwen3 official repos."""
-    rid = str(repo_id or "")
-    v = str(variant or "").strip()
-    if not rid or not v:
-        return None
-    if not rid.startswith("Qwen/") or not rid.endswith("-GGUF"):
-        return None
-    # Official Qwen GGUF repos use filenames like: Qwen3-4B-Q4_K_M.gguf
-    name = rid.split("/", 1)[1]
-    m = re.match(r"^Qwen3-(\d+(?:\.\d+)?)(B)-GGUF$", name)
-    if not m:
-        return None
-    size = m.group(1)
-    v_norm = v.upper()
-    return f"Qwen3-{size}B-{v_norm}.gguf"
-
-
-def _register_managed_model(entry: dict) -> dict:
-    manifest = _load_models_manifest()
-    models = manifest.setdefault("models", {})
-    mid = str(entry.get("id") or "").strip()
-    if not mid:
-        raise ValueError("model id required")
-    models[mid] = dict(entry)
-    _save_models_manifest(manifest)
-    return dict(models[mid])
-
-
-def _list_managed_models() -> list[dict]:
-    manifest = _load_models_manifest()
-    models = manifest.get("models")
-    if not isinstance(models, dict):
-        return []
-    out = []
-    for _, v in models.items():
-        if isinstance(v, dict):
-            out.append(dict(v))
-    out.sort(key=lambda x: float(x.get("created_at") or 0), reverse=True)
-    return out
-
-
-def _get_managed_model(model_id: str) -> dict | None:
-    mid = str(model_id or "").strip()
-    if not mid:
-        return None
-    manifest = _load_models_manifest()
-    models = manifest.get("models")
-    if not isinstance(models, dict):
-        return None
-    v = models.get(mid)
-    return dict(v) if isinstance(v, dict) else None
-
-
-def _delete_managed_model(model_id: str) -> dict:
-    mid = str(model_id or "").strip()
-    if not mid:
-        return {"status": "error", "message": "model_id required"}
-    manifest = _load_models_manifest()
-    models = manifest.get("models")
-    if not isinstance(models, dict) or mid not in models:
-        return {"status": "error", "message": "model not found"}
-    entry = models.get(mid) if isinstance(models.get(mid), dict) else {}
-    path = str((entry or {}).get("path") or "").strip()
-    # Remove manifest first to avoid partial state if deletion fails.
-    try:
-        del models[mid]
-        manifest["models"] = models
-        _save_models_manifest(manifest)
-    except Exception:
-        pass
-    # Delete on-disk model directory/file.
-    try:
-        if path and os.path.exists(path):
-            # If path points to a file inside a model directory, delete the directory.
-            target = path
-            if os.path.isfile(target):
-                target = os.path.dirname(target)
-            if os.path.isdir(target) and os.path.realpath(target).startswith(os.path.realpath(_get_models_dir())):
-                shutil.rmtree(target)
-            elif os.path.isfile(path) and os.path.realpath(path).startswith(os.path.realpath(_get_models_dir())):
-                os.remove(path)
-    except Exception as e:
-        return {"status": "error", "message": str(e)}
-    return {"status": "success", "message": f"Deleted {mid}"}
-
-
-def _deep_merge(base: dict, override: dict) -> dict:
-    out = dict(base)
-    for k, v in override.items():
-        if isinstance(v, dict) and isinstance(out.get(k), dict):
-            out[k] = _deep_merge(out[k], v)
-        else:
-            out[k] = v
-    return out
-
-
-def _with_config_defaults(cfg: dict) -> dict:
-    out = dict(cfg) if isinstance(cfg, dict) else {}
-    model_cfg = dict(out.get("model") or {})
-    local_runtime = dict(model_cfg.get("local_runtime") or {})
-    local_runtime_defaults = {
-        "engine": "llama.cpp",
-        "host": "127.0.0.1",
-        "port": 18080,
-        "ctx": 8192,
-        "max_tokens": 1024,
-        "temperature": 0.7,
-        "top_p": 0.8,
-        "top_k": 20,
-        "min_p": 0.0,
-        "presence_penalty": 1.5,
-        "ngl": 99,
-        "reasoning": "off",
-        "timeout_sec": 120,
-    }
-    local_runtime = _deep_merge(local_runtime_defaults, local_runtime)
-    broker_cfg = dict(model_cfg.get("broker") or {})
-    broker_defaults = {
-        "routing_provider": "local",
-        "realtime_provider": "local",
-        "background_provider": "local",
-        "fallback_provider": "cloud",
-    }
-    broker_cfg = _deep_merge(broker_defaults, broker_cfg)
-
-    # Hybrid (local-with-cloud-fallback) mode. Disabled by default — when the
-    # user opts in we additionally require a cloud_api.api_key before the
-    # broker actually wraps providers. Pure-local default is preserved.
-    hybrid_cfg = dict(model_cfg.get("hybrid") or {})
-    hybrid_defaults = {
-        "enabled": False,
-        "escalate_keywords": [],
-    }
-    hybrid_cfg = _deep_merge(hybrid_defaults, hybrid_cfg)
-
-    # Cloud provider config. provider_type=="anthropic" routes through the
-    # native Anthropic Messages API; otherwise the OpenAI-compatible layer
-    # (also covers DeepSeek, Moonshot, Together, Groq, etc.).
-    cloud_cfg = dict(model_cfg.get("cloud_api") or {})
-    cloud_defaults = {
-        "provider_type": "openai",
-        "api_key": "",
-        "model_name": "",
-        "base_url": "",
-        "timeout_sec": 120,
-    }
-    cloud_cfg = _deep_merge(cloud_defaults, cloud_cfg)
-    local_profiles = model_cfg.get("local_profiles")
-    if not isinstance(local_profiles, list) or not local_profiles:
-        local_profiles = [
-            {
-                "id": "qwen3-4b-fast",
-                "label": "Qwen3 4B",
-                "model": "Qwen/Qwen3-4B-GGUF",
-                "description": "Fast local baseline for realtime tasks",
-            },
-            {
-                "id": "qwen3-8b-balanced",
-                "label": "Qwen3 8B",
-                "model": "Qwen/Qwen3-8B-GGUF",
-                "description": "Stronger local model for heavier tasks",
-            },
-        ]
-    model_cfg["local_runtime"] = local_runtime
-    model_cfg["broker"] = broker_cfg
-    model_cfg["hybrid"] = hybrid_cfg
-    model_cfg["cloud_api"] = cloud_cfg
-    model_cfg["local_profiles"] = local_profiles
-    out["model"] = model_cfg
-    return out
-
-
-def _load_effective_config() -> dict:
-    repo_cfg = _load_json(os.path.join(parent_dir, "config", "settings.json"))
-    user_cfg = _load_json(_get_user_config_path())
-    return _with_config_defaults(_deep_merge(repo_cfg, user_cfg))
-
-
-def _save_user_config_patch(patch: dict) -> dict:
-    path = _get_user_config_path()
-    current = _load_json(path)
-    merged = _deep_merge(current, patch)
-    _save_json(path, merged)
-    return merged
-
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # Startup: Load Models (ONLY in Main Process)
@@ -370,7 +120,7 @@ async def lifespan(app: FastAPI):
     else:
         if kage_server is None:
             logger.info("Lifespan Startup: initializing KageServer...")
-            kage_server = KageServer(config=_load_effective_config())
+            kage_server = KageServer(config=config_store.load_effective_config())
         # Optionally auto-start the main loop (mic / wakeword) even without a
         # websocket client connected.
         autostart_env = str(os.environ.get("KAGE_AUTOSTART", "")).strip().lower()
@@ -412,38 +162,9 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# --- Model Download Jobs (Control Plane) ---
-_download_jobs = InMemoryJobStore()
-
-
-def _find_active_download_job(repo_id: str, revision: str | None = None, filename: str | None = None) -> str | None:
-    """Return an existing job_id if the same repo/file is already downloading."""
-    match = _download_jobs.find_first(
-        lambda job: (
-            job.get("repo_id") == repo_id
-            and (filename is None or str(job.get("filename") or "").strip() == str(filename or "").strip())
-            and (revision is None or job.get("revision") in (None, revision))
-            and job.get("status") in ("queued", "running")
-        )
-    )
-    return str(match.get("job_id")) if isinstance(match, dict) else None
-
-
-def _set_job(job_id: str, patch: dict):
-    _download_jobs.update(job_id, patch)
-
-
-def _get_job(job_id: str) -> dict | None:
-    return _download_jobs.get(job_id)
-
-
-def _list_jobs() -> list[dict]:
-    return _download_jobs.list()
-
-
 _local_runtime = LocalModelRuntime(
-    user_dir=_get_user_dir(),
-    managed_model_getter=_get_managed_model,
+    user_dir=config_store.user_dir(),
+    managed_model_getter=model_routes.managed_model,
 )
 
 
@@ -470,42 +191,6 @@ from core.routes.characters import router as characters_router
 app.include_router(characters_router)
 from core.routes.launch import router as launch_router
 app.include_router(launch_router)
-
-# Re-exports for backward compatibility
-from core.routes.system import (
-    health,
-    get_config,
-    set_config,
-    runtime_status,
-    runtime_start,
-    get_hybrid_settings,
-    detect_provider_credentials_endpoint,
-    update_hybrid_settings,
-    test_provider_endpoint,
-)
-from core.routes.models import (
-    list_model_downloads,
-    get_model_download,
-    start_model_download,
-    list_models,
-    delete_model,
-    llama_status,
-    llama_start,
-    llama_stop,
-    activate_model,
-)
-from core.routes.memory import (
-    memory_stats,
-    memory_entries,
-    memory_deduplicate,
-    memory_merge,
-    memory_profile,
-    memory_profile_history,
-    memory_profile_restore,
-    memory_forget,
-    memory_delete_entry,
-)
-
 
 class KageServer:
     def __init__(self, config: dict | None = None):
@@ -783,7 +468,7 @@ class KageServer:
         Safe to call from a settings-save handler. Failure is loud (we
         re-raise) so the caller can report `reload: failed: ...` to the UI.
         """
-        cfg = _load_effective_config()
+        cfg = config_store.load_effective_config()
         broker = ModelBroker(cfg)
 
         # Replace the broker first so any code paths that grab providers
@@ -1376,7 +1061,7 @@ async def websocket_endpoint(websocket: WebSocket):
         else:
             # Fallback if accessed via direct uvicorn without lifespan
             print("⚠️ Lazy Init triggered via Websocket (Fallback)")
-            kage_server = KageServer(config=_load_effective_config())
+            kage_server = KageServer(config=config_store.load_effective_config())
 
     await kage_server.connect(websocket)
     try:

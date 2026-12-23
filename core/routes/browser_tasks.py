@@ -10,6 +10,8 @@ from threading import Lock
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse
 
+from core import config
+
 from core.computer_use.task_service import BrowserTaskService
 
 router = APIRouter(prefix='/api/browser', tags=['browser-experiments'])
@@ -64,9 +66,8 @@ def _get_service() -> BrowserTaskService:
     if _service is None:
         with _service_lock:
             if _service is None:
-                import core.server as server
                 root = os.environ.get('KAGE_BROWSER_RUNS_DIR') or '~/.kage/browser-runs'
-                _service = BrowserTaskService(Path(root), server._load_effective_config, _notify_runtime)
+                _service = BrowserTaskService(Path(root), config.load_effective_config, _notify_runtime)
     return _service
 
 

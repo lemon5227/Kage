@@ -67,14 +67,3 @@ class TestModularRoutes:
         resp = client.get("/api/memory/profile")
         assert resp.status_code == 200
         assert "error" in resp.json()
-
-    def test_backward_compatible_reexports_on_server_module(self):
-        # Ensure callers importing functions directly from core.server still work
-        assert callable(getattr(srv, "health", None))
-        assert callable(getattr(srv, "get_config", None))
-        assert callable(getattr(srv, "set_config", None))
-        assert callable(getattr(srv, "list_models", None))
-        assert callable(getattr(srv, "delete_model", None))
-        assert callable(getattr(srv, "memory_stats", None))
-        assert callable(getattr(srv, "memory_entries", None))
-        assert callable(getattr(srv, "get_hybrid_settings", None))

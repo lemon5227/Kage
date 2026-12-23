@@ -328,10 +328,9 @@ class TestHybridSettingsApi:
     def _make_client(self, monkeypatch, tmp_path):
         # Redirect user-config dir to a temp path so we don't touch the real one.
         from core import server as srv
-        monkeypatch.setattr(srv, "_get_user_dir", lambda: str(tmp_path))
+        monkeypatch.setattr('core.config.user_dir', lambda: str(tmp_path))
         # Also redirect get_user_config_path to within tmp
-        monkeypatch.setattr(
-            srv, "_get_user_config_path",
+        monkeypatch.setattr('core.config.user_config_path',
             lambda: str(tmp_path / "settings.json"),
         )
         from fastapi.testclient import TestClient

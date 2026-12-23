@@ -392,9 +392,8 @@ class TestBrokerProviderDispatch:
 class TestSettingsApiProvidersDetect:
     def _make_client(self, monkeypatch, tmp_path):
         from core import server as srv
-        monkeypatch.setattr(srv, "_get_user_dir", lambda: str(tmp_path))
-        monkeypatch.setattr(
-            srv, "_get_user_config_path",
+        monkeypatch.setattr('core.config.user_dir', lambda: str(tmp_path))
+        monkeypatch.setattr('core.config.user_config_path',
             lambda: str(tmp_path / "settings.json"),
         )
         from fastapi.testclient import TestClient
@@ -450,7 +449,7 @@ class TestSettingsApiProvidersDetect:
         # config doesn't contain the env-source key any more by inspecting
         # the on-disk settings.json.
         from core import server as srv
-        with open(srv._get_user_config_path()) as f:
+        with open(tmp_path / 'settings.json') as f:
             saved = json.load(f)
         api_key = saved["model"]["cloud_api"]["api_key"]
         assert api_key == "sk-explicit"

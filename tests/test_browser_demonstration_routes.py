@@ -20,7 +20,7 @@ def client(tmp_path, monkeypatch):
     monkeypatch.setenv('KAGE_BROWSER_DEMONSTRATIONS_DIR', str(tmp_path))
     monkeypatch.setenv('KAGE_BROWSER_PYTHON', str(ROOT / '.venv-computer-use/bin/python'))
     monkeypatch.setenv('KAGE_BROWSER_DEMONSTRATION_HEADLESS', '1')
-    monkeypatch.setattr(server, '_load_effective_config', lambda: (_ for _ in ()).throw(AssertionError('no model config')))
+    monkeypatch.setattr('core.config.load_effective_config', lambda: (_ for _ in ()).throw(AssertionError('no model config')))
     with TestClient(server.app) as http:
         yield http
 

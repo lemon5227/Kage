@@ -7,6 +7,8 @@ import os
 from fastapi import APIRouter
 from fastapi.responses import JSONResponse
 
+from core import config
+
 from core.launch import DownloadError, Launcher, load_catalog
 
 router = APIRouter(prefix='/api/launch', tags=['launch'])
@@ -19,8 +21,8 @@ def launcher() -> Launcher:
         import core.server as srv
         from core.routes.system import start_runtime
         _launcher = Launcher(
-            srv._get_user_dir(), load_catalog(os.path.join(srv.parent_dir, 'config', 'downloads.json')),
-            srv._load_effective_config, srv._save_user_config_patch, srv._local_runtime, start_runtime,
+            config.user_dir(), load_catalog(os.path.join(config.ROOT, 'config', 'downloads.json')),
+            config.load_effective_config, config.save_user_config_patch, srv._local_runtime, start_runtime,
             lambda: dict(srv._runtime_state))
     return _launcher
 

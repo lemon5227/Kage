@@ -1,4 +1,3 @@
-mlx-lm>=0.1.0
 sherpa-onnx>=2.0.4
 sentencepiece
 pyaudio
@@ -9,20 +8,13 @@ fastapi
 uvicorn
 websockets
 jieba
-onnxruntime
 
-# Added based on codebase analysis
+
 Pillow
-pystray>=0.19.5; sys_platform != 'darwin'
 rumps>=0.4.0; sys_platform == 'darwin'
-defusedxml
 jsonschema>=4.18,<5
-lxml
-openpyxl
-pdf2image
-pypdf
-six
 pyobjc-framework-Quartz; sys_platform == 'darwin'
+pyobjc-framework-Vision; sys_platform == 'darwin'  # reads WeChat's window
 
 # Launcher/model manager prerequisites
 huggingface_hub

@@ -20,7 +20,7 @@ def client(tmp_path, model_server, monkeypatch):
     monkeypatch.setenv('KAGE_MODE', 'control')
     monkeypatch.setenv('KAGE_BROWSER_RUNS_DIR', str(tmp_path))
     monkeypatch.setenv('KAGE_BROWSER_PYTHON', str(Path(__file__).resolve().parents[1] / '.venv-computer-use/bin/python'))
-    monkeypatch.setattr(server, '_load_effective_config', lambda: config(model_server))
+    monkeypatch.setattr('core.config.load_effective_config', lambda: config(model_server))
     routes._service = None
     with TestClient(server.app) as http:
         yield http

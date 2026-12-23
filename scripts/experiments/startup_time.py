@@ -24,7 +24,6 @@ mark('hearing')
 from core.mouth import KageMouth  # noqa: E402
 KageMouth()
 mark('sound output')
-server._load_effective_config()
 from core.computer_use.desktop_service import DesktopService  # noqa: E402,F401
 from core.memory import MemorySystem  # noqa: E402
 from core.tool_registry import create_default_registry  # noqa: E402

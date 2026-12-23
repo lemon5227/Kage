@@ -6,6 +6,8 @@ import asyncio
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse, JSONResponse
 
+from core import config
+
 from core.characters import banana
 from core.characters.studio import Studio, StudioError
 
@@ -16,8 +18,7 @@ _studio: Studio | None = None
 def studio() -> Studio:
     global _studio
     if _studio is None:
-        import core.server as srv
-        _studio = Studio(f'{srv._get_user_dir()}/characters')
+        _studio = Studio(f'{config.user_dir()}/characters')
     return _studio
 
 

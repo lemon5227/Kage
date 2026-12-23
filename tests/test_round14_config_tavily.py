@@ -3,8 +3,7 @@
 Verifies:
 1. get_config can read dotted and flat keys.
 2. Environment variables override settings file.
-3. core.config_loader compatibility shim works.
-4. tavily_search uses api_key when configured.
+3. tavily_search uses api_key when configured.
 """
 
 import json
@@ -12,7 +11,6 @@ import os
 from unittest.mock import patch
 
 from core.config import get_config
-import core.config_loader as config_loader
 from core.tools.web_ops import tavily_search
 
 
@@ -24,11 +22,6 @@ def test_get_config_environment_variable_override(monkeypatch):
 
 def test_get_config_fallback_to_default():
     assert get_config("nonexistent_key_xyz", default="my_default") == "my_default"
-
-
-def test_config_loader_shim(monkeypatch):
-    monkeypatch.setenv("TEST_SHIM_KEY", "shim_value")
-    assert config_loader.get_config("test_shim_key") == "shim_value"
 
 
 def test_tavily_search_invokes_api_when_key_present(monkeypatch):

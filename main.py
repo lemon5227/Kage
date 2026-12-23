@@ -51,7 +51,7 @@ def main():
         print("🦖 Kage Bootloader: Importing Core Server (in thread)...", flush=True)
         from core.server import app
         print("🦖 Kage Bootloader: Core Server Imported.", flush=True)
-        uvicorn.run(app, host="127.0.0.1", port=12345, log_level="warning")
+        uvicorn.run(app, host="127.0.0.1", port=int(os.environ.get("KAGE_PORT") or 12345), log_level="warning")
     
     server_thread = threading.Thread(target=run_server, daemon=True)
     server_thread.start()

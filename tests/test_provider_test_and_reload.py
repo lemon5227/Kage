@@ -16,6 +16,7 @@ from __future__ import annotations
 import json
 from unittest.mock import patch
 
+from core import config as config_store
 from core.anthropic_provider import AnthropicProvider
 from core.model_provider import ModelProvider, ModelResponse, OpenAICompatibleProvider
 from core.provider_test import (
@@ -175,9 +176,8 @@ class TestProviderProbeFunction:
 class TestProviderTestEndpoint:
     def _make_client(self, monkeypatch, tmp_path):
         from core import server as srv
-        monkeypatch.setattr(srv, "_get_user_dir", lambda: str(tmp_path))
-        monkeypatch.setattr(
-            srv, "_get_user_config_path",
+        monkeypatch.setattr('core.config.user_dir', lambda: str(tmp_path))
+        monkeypatch.setattr('core.config.user_config_path',
             lambda: str(tmp_path / "settings.json"),
         )
         from fastapi.testclient import TestClient
@@ -280,7 +280,6 @@ def _build_partial_kage_server(initial_config: dict):
 
 class TestReloadModelBroker:
     def test_reload_picks_up_config_change(self, monkeypatch, tmp_path):
-        from core import server as srv
 
         # Initial: pure local
         initial_cfg = {
@@ -304,8 +303,8 @@ class TestReloadModelBroker:
             }
         }
         # _load_effective_config also runs _with_config_defaults so we mirror that.
-        monkeypatch.setattr(srv, "_load_effective_config",
-                            lambda: srv._with_config_defaults(new_cfg))
+        monkeypatch.setattr('core.config.load_effective_config',
+                            lambda: config_store.with_config_defaults(new_cfg))
 
         kage.reload_model_broker()
 
@@ -316,15 +315,14 @@ class TestReloadModelBroker:
         assert kage.agentic_loop.model is kage.background_model_provider
 
     def test_reload_propagates_to_agentic_loop(self, monkeypatch, tmp_path):
-        from core import server as srv
 
         initial_cfg = {"model": {"cloud_api": {"api_key": ""}}}
         kage = _build_partial_kage_server(initial_cfg)
         original_model = kage.agentic_loop.model
 
         # New config with same shape — broker rebuilds new provider instances.
-        monkeypatch.setattr(srv, "_load_effective_config",
-                            lambda: srv._with_config_defaults(initial_cfg))
+        monkeypatch.setattr('core.config.load_effective_config',
+                            lambda: config_store.with_config_defaults(initial_cfg))
         kage.reload_model_broker()
 
         # The agentic_loop's model must now be the fresh background provider
@@ -335,7 +333,6 @@ class TestReloadModelBroker:
         assert kage.assistant.private_model is kage.model_broker.private_provider
 
     def test_reload_safe_when_no_agentic_loop(self, monkeypatch):
-        from core import server as srv
         from core.model_broker import ModelBroker
         from core.server import KageServer
 
@@ -349,8 +346,8 @@ class TestReloadModelBroker:
         kage.fallback_model_provider = kage.model_broker.fallback_provider
         # NOTE: no kage.agentic_loop attribute
 
-        monkeypatch.setattr(srv, "_load_effective_config",
-                            lambda: srv._with_config_defaults({"model": {}}))
+        monkeypatch.setattr('core.config.load_effective_config',
+                            lambda: config_store.with_config_defaults({"model": {}}))
 
         # Must not raise
         kage.reload_model_broker()
@@ -363,9 +360,8 @@ class TestReloadModelBroker:
 class TestHybridSaveAutoReload:
     def _make_client(self, monkeypatch, tmp_path):
         from core import server as srv
-        monkeypatch.setattr(srv, "_get_user_dir", lambda: str(tmp_path))
-        monkeypatch.setattr(
-            srv, "_get_user_config_path",
+        monkeypatch.setattr('core.config.user_dir', lambda: str(tmp_path))
+        monkeypatch.setattr('core.config.user_config_path',
             lambda: str(tmp_path / "settings.json"),
         )
         from fastapi.testclient import TestClient
