@@ -41,7 +41,7 @@ def match(text: str) -> dict | None:
     if target == 'volume' and re.search(r'静音|关掉?声音|声音关', s):
         return {'target': target, 'action': 'mute'}
     level = re.search(r'(?:到|成|为)\s*(?:百分之)?\s*(\d{1,3})', s)
-    if target == 'volume' and level and int(level[1]) <= 100:
+    if level and int(level[1]) <= 100:
         return {'target': target, 'action': 'set', 'value': level[1]}
     # "太小声了，大一点": the wish at the end decides
     found = [(m.start(), way) for way, words in (('up', UP), ('down', DOWN)) for m in re.finditer(words, s)]

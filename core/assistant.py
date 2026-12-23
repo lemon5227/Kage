@@ -31,6 +31,7 @@ class Cache:
 
 class Assistant:
     can_run_in_background = False
+    desktop = None               # core.computer_use.desktop_service: the last desktop task can be corrected
     doc_scope = True             # document edits only on files the request names
 
     def __init__(self, *, model, registry, memory, identity, session, profile=None, activity_log=None, trajectories=None,

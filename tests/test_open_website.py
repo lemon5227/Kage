@@ -44,6 +44,7 @@ def test_launch_is_single_argv_list(spy, call, argv):
 
 
 def test_open_app_launches_resolved_bundle(monkeypatch):
+    monkeypatch.setattr('core.system_control.app_is_running', lambda name: True)
     """open_app resolves the name to an installed .app first (D1) and launches that path as one argv list."""
     from types import SimpleNamespace
     from core.tools import app_index

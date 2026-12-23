@@ -55,10 +55,10 @@ def test_a_proxy_abroad_is_not_where_the_user_is(monkeypatch):
 def test_direct_answers(monkeypatch):
     import core.calendar_brief as cal
     import core.mail_reader as mail
-    monkeypatch.setattr(cal, 'reply_for', lambda day: f'日程:{day}')
+    monkeypatch.setattr(cal, 'reply_for', lambda days: f'日程:{days}')
     monkeypatch.setattr(mail, 'pick_reply', lambda n, mode, summarize: f'邮件:{n}:{mode}')
     ask = lambda name, text, **slots: desktop._handle(text, intents.Intent(name, slots=slots), None)
-    assert ask('calendar', '明儿个忙不忙', day='tomorrow') == ('日程:tomorrow', 'calendar_fastpath')
+    assert ask('calendar', '明儿个忙不忙', day='tomorrow') == ('日程:1', 'calendar_fastpath')
     assert ask('mail_pick', '第4封帮我概括一下', mail_mode='summary') == ('邮件:4:summary', 'mail_fastpath')
 
 
@@ -114,3 +114,14 @@ def test_everyday_requests_mostly_need_no_model():
 def test_certain_leaves_doubtful_sentences_alone():
     for text in ('为什么下雨', '我今天很冷', '天气之子好看吗', '有会计吗', '今天的会议纪要在哪', '安排会议', '打开那个文件'):
         assert intents.certain(text) is None, text
+
+
+def test_calendar_answers_the_day_that_was_asked(monkeypatch):
+    import core.calendar_brief as cal
+    asked = []
+    monkeypatch.setattr(cal, 'events_on', lambda day: asked.append(day) or [])
+    monkeypatch.setattr(cal, 'open_reminders', lambda: [])
+    today = datetime.date.today()
+    for text, slots, days in (('后天有会吗', {}, 2), ('大后天有什么安排', {}, 3), ('今天有什么日程', {}, 0), ('过一天忙不忙', {'day': 'tomorrow'}, 1)):
+        desktop._handle(text, intents.Intent('calendar', slots=slots), None)
+        assert asked.pop() == today + datetime.timedelta(days=days), text

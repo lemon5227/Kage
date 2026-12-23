@@ -13,6 +13,7 @@ Notes:
 
 from __future__ import annotations
 
+import ctypes
 import json
 import os
 import re
@@ -151,11 +152,52 @@ def _press_media_key(key: int) -> tuple[bool, str]:
     return True, "pressed"
 
 
+VOLUME_STEP = 10
+PATIENCE_S = 3.0                    # how long a change may take before it counts as not done
+UNCONFIRMED = "我按了，但没能确认它真的变了"
+
+
+def _until(true_now) -> bool:
+    end = time.monotonic() + PATIENCE_S
+    while not true_now():
+        if time.monotonic() > end:
+            return False
+        time.sleep(0.05)
+    return True
+
+
+def app_is_running(name: str) -> bool:
+    return bool(_run(["pgrep", "-f", f"/{re.escape(name)}\\.app/"], timeout=5)[1].strip())
+
+
+class _Screen:
+    """The main screen's brightness, 0-1, set directly (no brightness keys, no permission needed)."""
+
+    def __init__(self):
+        root = "/System/Library/"
+        self.lib = ctypes.CDLL(f"{root}PrivateFrameworks/DisplayServices.framework/DisplayServices")
+        self.id = ctypes.CDLL(f"{root}Frameworks/CoreGraphics.framework/CoreGraphics").CGMainDisplayID()
+
+    def get(self) -> float | None:
+        level = ctypes.c_float()
+        return level.value if self.lib.DisplayServicesGetBrightness(self.id, ctypes.byref(level)) == 0 else None
+
+    def set(self, level: float) -> None:
+        self.lib.DisplayServicesSetBrightness(self.id, ctypes.c_float(level))
+
+
+def _screen() -> _Screen | None:
+    try:
+        return _Screen()
+    except (OSError, AttributeError):
+        return None
+
+
 def system_capabilities() -> str:
     caps = {
         "targets": {
             "volume": ["up", "down", "mute", "unmute", "set"],
-            "brightness": ["up", "down"],
+            "brightness": ["up", "down", "set"],
             "media": ["playpause", "next", "previous"],
             "wifi": ["on", "off"],
             "bluetooth": ["on", "off"],
@@ -179,43 +221,31 @@ def system_control(target: str, action: str, value: str | None = None) -> str:
     if _env_truthy("KAGE_BENCH_TEXT_ONLY"):
         return SystemControlResult(True, f"{t} {a} (bench)").to_json()
 
-    # --- Volume ---
+    # --- Volume: every script ends by reading the level back ---
     if t in ("volume", "sound"):
-        if a in ("mute",):
-            code, _out, err = _osascript("set volume with output muted true")
-            ok = code == 0
-            return SystemControlResult(ok, "muted" if ok else f"mute failed: {err}").to_json()
-        if a in ("unmute",):
-            code, _out, err = _osascript("set volume with output muted false")
-            ok = code == 0
-            return SystemControlResult(ok, "unmuted" if ok else f"unmute failed: {err}").to_json()
-        if a in ("set",) and v:
+        change = {"mute": "set volume with output muted true", "unmute": "set volume with output muted false",
+                  "up": f"set volume output volume (cur + {VOLUME_STEP})", "down": f"set volume output volume (cur - {VOLUME_STEP})"}.get(a)
+        want = None
+        if a == "set":
             try:
-                n = int(float(v))
-            except Exception:
-                return SystemControlResult(False, "invalid volume value").to_json()
-            n = max(0, min(100, n))
-            code, _out, err = _osascript(f"set volume output volume {n}")
-            ok = code == 0
-            return SystemControlResult(ok, f"volume set to {n}" if ok else f"set failed: {err}").to_json()
-        # up/down: a step one can hear
-        if a in ("up", "down"):
-            delta = 10 if a == "up" else -10
-            script = (
-                "set cur to output volume of (get volume settings)\n"
-                f"set nv to cur + ({delta})\n"
-                "if nv < 0 then set nv to 0\n"
-                "if nv > 100 then set nv to 100\n"
-                "set volume output volume nv\n"
-                "return nv"
-            )
-            code, out, err = _osascript(script)
-            ok = code == 0
-            msg = f"volume {a}" if ok else f"volume {a} failed: {err}"
-            data = {"value": out.strip()} if ok and out.strip() else {}
-            return SystemControlResult(ok, msg, data).to_json()
-
-        return SystemControlResult(False, "unsupported volume action").to_json()
+                want = max(0, min(100, int(float(v))))
+            except ValueError:
+                return SystemControlResult(False, "没听清要调到多少").to_json()
+            change = f"set volume output volume {want}"
+        if change is None:
+            return SystemControlResult(False, "unsupported volume action").to_json()
+        code, out, err = _osascript(
+            "set cur to output volume of (get volume settings)\n"
+            'if cur is missing value then return "missing value,"\n'
+            f"{change}\nset s to (get volume settings)\n"
+            'return ((output volume of s) as text) & "," & ((output muted of s) as text)')
+        if code != 0:
+            return SystemControlResult(False, err.strip()[:120] or "系统没有响应").to_json()
+        level, _, muted = out.strip().partition(",")
+        if not level.isdigit():
+            return SystemControlResult(False, "现在用的音箱或耳机不能由电脑调音量").to_json()
+        done = muted == ("true" if a == "mute" else "false") if a in ("mute", "unmute") else want is None or abs(int(level) - want) <= 1
+        return SystemControlResult(done, f"volume {a}" if done else UNCONFIRMED, {"value": level}).to_json()
 
     # --- Music and video playback ---
     if t in ("media", "music"):
@@ -224,31 +254,21 @@ def system_control(target: str, action: str, value: str | None = None) -> str:
         ok, message = _press_media_key(MEDIA_KEYS[a])
         return SystemControlResult(ok, message).to_json()
 
-    # --- Brightness ---
+    # --- Brightness of the built-in screen ---
     if t in ("brightness", "screen"):
-        # Default key codes: 144 (brightness down), 145 (brightness up).
-        # Some keyboards/firmware map these inversely. Allow env override:
-        #   KAGE_BRIGHTNESS_UP_KEYCODE, KAGE_BRIGHTNESS_DOWN_KEYCODE
-        # or swap shortcut:
-        #   KAGE_BRIGHTNESS_SWAP=1
-        if a in ("up", "down"):
-            # Prefer user-defined Shortcuts if present (most reliable across devices)
-            sc_name = f"kage_brightness_{a}"
-            if _has_shortcut(sc_name):
-                code, out, _err = _shortcuts_run(sc_name)
-                if code == 0:
-                    return SystemControlResult(True, f"brightness {a} (shortcuts)", {"output": out.strip()}).to_json()
-
-            up_code = str(os.environ.get("KAGE_BRIGHTNESS_UP_KEYCODE", "145") or "145").strip()
-            down_code = str(os.environ.get("KAGE_BRIGHTNESS_DOWN_KEYCODE", "144") or "144").strip()
-            swap = str(os.environ.get("KAGE_BRIGHTNESS_SWAP", "")).strip().lower() in ("1", "true", "yes", "on")
-            if swap:
-                up_code, down_code = down_code, up_code
-            key = up_code if a == "up" else down_code
-            code, _out, err = _osascript(f'tell application "System Events" to key code {key}')
-            ok = code == 0
-            return SystemControlResult(ok, f"brightness {a}" if ok else f"brightness failed: {err}").to_json()
-        return SystemControlResult(False, "unsupported brightness action").to_json()
+        screen = _screen()
+        level = screen.get() if screen else None
+        if level is None:
+            return SystemControlResult(False, "这块屏幕不能由电脑调亮度").to_json()
+        try:
+            want = {"up": level + 0.1, "down": level - 0.1}[a] if a != "set" else float(v) / 100
+        except (KeyError, ValueError):
+            return SystemControlResult(False, "没听清要调到多亮").to_json()
+        want = min(1.0, max(0.01, want))                                # dark, never black
+        screen.set(want)
+        done = _until(lambda: abs((screen.get() or 0) - want) < 0.03)
+        return SystemControlResult(done, f"brightness {a}" if done else UNCONFIRMED,
+                                   {"value": str(round((screen.get() or 0) * 100))}).to_json()
 
     # --- Wi-Fi ---
     if t in ("wifi", "wi-fi", "network"):
@@ -264,8 +284,10 @@ def system_control(target: str, action: str, value: str | None = None) -> str:
 
         dev = _detect_wifi_device() or "en0"
         code, _out, err2 = _run(["networksetup", "-setairportpower", dev, a], timeout=10)
-        ok = code == 0
-        return SystemControlResult(ok, f"wifi {a}" if ok else f"wifi failed: {err2}").to_json()
+        if code != 0:
+            return SystemControlResult(False, err2.strip()[:120] or "系统没有响应").to_json()
+        ok = _until(lambda: _run(["networksetup", "-getairportpower", dev], timeout=5)[1].strip().lower().endswith(f": {a}"))
+        return SystemControlResult(ok, f"wifi {a}" if ok else UNCONFIRMED).to_json()
 
     # --- Bluetooth ---
     if t in ("bluetooth", "bt"):
@@ -282,8 +304,10 @@ def system_control(target: str, action: str, value: str | None = None) -> str:
         if shutil.which("blueutil") is not None:
             val = "1" if a == "on" else "0"
             code, _out, err2 = _run(["blueutil", "--power", val], timeout=10)
-            ok = code == 0
-            return SystemControlResult(ok, f"bluetooth {a}" if ok else f"bluetooth failed: {err2}").to_json()
+            if code != 0:
+                return SystemControlResult(False, err2.strip()[:120] or "系统没有响应").to_json()
+            ok = _until(lambda: _run(["blueutil", "--power"], timeout=5)[1].strip() == val)
+            return SystemControlResult(ok, f"bluetooth {a}" if ok else UNCONFIRMED).to_json()
 
         # Fallback: open Settings page
         _ = _run(["open", "x-apple.systempreferences:com.apple.Bluetooth"], timeout=5)
@@ -298,9 +322,15 @@ def system_control(target: str, action: str, value: str | None = None) -> str:
             ok = code == 0
             return SystemControlResult(ok, f"opened {v}" if ok else f"open failed: {err}").to_json()
         if a in ("close", "quit"):
-            code, _out, err = _osascript(f'tell application "{v}" to quit')
-            ok = code == 0
-            return SystemControlResult(ok, f"quit {v}" if ok else f"quit failed: {err}").to_json()
+            from core.tools.app_index import resolve
+            status, apps = resolve(v)
+            name = os.path.basename(apps[0]["path"]).removesuffix(".app") if status == "ok" else v
+            code, _out, err = _run(["osascript", "-e", "on run argv", "-e", "tell application (item 1 of argv) to quit",
+                                    "-e", "end run", name], timeout=10)
+            if code != 0:
+                return SystemControlResult(False, f"没能退出 {v}：{err.strip()[:120]}").to_json()
+            ok = _until(lambda: not app_is_running(name))
+            return SystemControlResult(ok, f"quit {v}" if ok else f"{v} 还开着，可能在等你保存或确认").to_json()
         return SystemControlResult(False, "unsupported app action").to_json()
 
     return SystemControlResult(False, "unsupported target").to_json()

@@ -210,4 +210,7 @@ def open_app(app_name: str) -> dict:
     result = subprocess.run(['open', app['path']], capture_output=True, text=True, timeout=20)
     if result.returncode != 0:
         return {'success': False, 'error': 'OpenFailed', 'message': (result.stderr or '').strip()[:300]}
+    from core.system_control import _until, app_is_running
+    if not _until(lambda: app_is_running(os.path.basename(app['path']).removesuffix('.app'))):
+        return {'success': False, 'error': 'Unconfirmed', 'message': f"{app['display']}点了打开，但没看到它启动"}
     return {'success': True, 'opened': app['display'], 'path': app['path']}

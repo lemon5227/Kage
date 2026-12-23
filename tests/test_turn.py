@@ -25,7 +25,7 @@ class Tools:
 @pytest.fixture
 def app(monkeypatch):
     from core import skills
-    app = SimpleNamespace(tools=Tools(), session=SessionState(), model=None, cache=Cache(), direct=None, doc_scope=False, can_run_in_background=False,
+    app = SimpleNamespace(tools=Tools(), session=SessionState(), model=None, cache=Cache(), direct=None, desktop=None, doc_scope=False, can_run_in_background=False,
                           asked=[], looped=[], kind='other')
 
     async def classify(text):
@@ -167,3 +167,15 @@ def test_rules(text, name):
 
 def test_a_yes_with_nothing_to_confirm(app):
     assert say(app, '确认').path == 'nothing_pending' and app.asked == []
+
+
+def test_a_correction_after_a_desktop_task_teaches(app):
+    class Desktop:
+        ran = False
+        recent = lambda self: self.ran
+        learn = lambda self, text: {'success': True, 'app': 'settings', 'lesson': '先看侧栏'}
+    app.desktop = Desktop()
+    assert say(app, '不对，应该是 60').path != 'desktop_lesson'            # nothing on the desktop was done just now
+    Desktop.ran = True
+    reply = say(app, '不对，应该是 60')
+    assert reply.path == 'desktop_lesson' and '先看侧栏' in reply.text

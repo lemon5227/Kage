@@ -655,6 +655,7 @@ class KageServer:
                                       lambda phase, name: self.send_message("tool", {"phase": phase, "name": name})),
             memory_cfg=cfg.get("memory", {}) if isinstance(cfg.get("memory", {}), dict) else {})
         self.assistant.can_run_in_background = True
+        self.assistant.desktop = getattr(self, "desktop_service", None)
         self.agentic_loop, self.prompt_builder = self.assistant.loop, self.assistant.loop.prompt
         self.agentic_loop.model = RecordingProvider(self.agentic_loop.model, self.trajectories)
         self.facts = FactQueue(self.memory, memory_profile)

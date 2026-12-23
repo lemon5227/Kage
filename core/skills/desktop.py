@@ -38,7 +38,9 @@ def _handle(text: str, intent, app) -> tuple[str, str] | None:
     name = intent.name
     if name == 'calendar':
         from core.calendar_brief import reply_for
-        return reply_for(intent.slots.get('day', 'today')), 'calendar_fastpath'
+        from core.weather_text import day_offset_of
+        days = day_offset_of(text) or (1 if intent.slots.get('day') == 'tomorrow' else 0)
+        return reply_for(days), 'calendar_fastpath'
     if name == 'mail_list':
         from core.mail_reader import list_reply
         return list_reply(), 'mail_fastpath'

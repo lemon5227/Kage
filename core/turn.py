@@ -82,6 +82,13 @@ async def handle_turn(turn: Turn, app) -> Reply:
     if pending is None and re.fullmatch('(我?确认|确定)[了吧]?', text.strip(TRIM)):
         return Reply('现在没有等你确认的事。', 'nothing_pending')
 
+    if app.desktop is not None and app.desktop.recent():
+        from core.computer_use.desktop_service import is_correction
+        if is_correction(text):
+            learned = await asyncio.to_thread(app.desktop.learn, text)
+            return Reply(f"记住了，下次在{learned['app']}里照这样做：{learned['lesson']}" if learned.get('success')
+                         else f"这次没能记下来：{learned.get('error')}", 'desktop_lesson')
+
     corrected = CORRECTION.match(text)
     if corrected:
         text = corrected[1].strip(TRIM)
