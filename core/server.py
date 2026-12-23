@@ -61,7 +61,9 @@ from core.realtime_lane import (
 )
 from core.media_controller import media_control as _media_control_engine
 from core.speech_engine import mouth_speak as _mouth_speak_engine
+from core.quick_commands import command_reply
 from core.route_classifier import (
+    classify_route,
     is_route_ambiguous,
     classify_route_by_model,
 )
@@ -491,12 +493,6 @@ async def lifespan(app: FastAPI):
                 await kage_server.background_worker.stop()
             except Exception as exc:
                 logger.warning("background_worker.stop() failed during shutdown: %s", exc)
-            # Flush pending memory facts before exit
-            try:
-                if hasattr(kage_server, "agentic_loop") and kage_server.agentic_loop:
-                    kage_server.agentic_loop.flush_pending_facts()
-            except Exception as exc:
-                logger.warning("flush_pending_facts() failed during shutdown: %s", exc)
             logger.info("Lifespan Shutdown: stopping KageServer...")
 
 app = FastAPI(lifespan=lifespan)
@@ -701,9 +697,8 @@ class KageServer:
             identity_store=self.identity_store,
             memory_system=self.memory,
             tool_registry=self.tool_registry,
-            memory_cfg=cfg.get("memory", {}) if isinstance(cfg.get("memory", {}), dict) else {},
-            prune_tools=True,
             memory_profile=memory_profile,
+            memory_cfg=cfg.get("memory", {}) if isinstance(cfg.get("memory", {}), dict) else {},
         )
 
         # Dates the user asks to be reminded of feed the proactive ImportantDateSource.
@@ -759,13 +754,9 @@ class KageServer:
             tool_executor=self.tool_executor,
             prompt_builder=self.prompt_builder,
             session_manager=self.session_manager,
-            memory_system=self.memory,
-            memory_profile=memory_profile,
-            auto_install_remote_skills=bool(
-                (cfg.get("skills") or {}).get("auto_install_remote", False)
-                if isinstance(cfg.get("skills"), dict) else False
-            ),
         )
+        from core.facts import FactQueue
+        self.facts = FactQueue(self.memory, memory_profile)
         from core.tool_notice import NoticingExecutor
         self.agentic_loop.tools = NoticingExecutor(
             self.agentic_loop.tools, lambda phase, name: self.send_message("tool", {"phase": phase, "name": name}))
@@ -938,9 +929,22 @@ class KageServer:
     def ensure_main_loop_started(self):
         """Start the main loop once; keep it running across reconnects."""
         self.background_worker.ensure_started()
+        if getattr(self, "_learning", None) is None:
+            self._learning = asyncio.create_task(self._learn_when_idle())
         if self._main_loop_task is not None and not self._main_loop_task.done():
             return
         self._main_loop_task = asyncio.create_task(self.run_loop())
+
+    async def _learn_when_idle(self) -> None:
+        """Read finished conversations for lasting facts once the user has been quiet for two minutes."""
+        while True:
+            await asyncio.sleep(60)
+            try:
+                quiet = time.time() - (self.session_manager.get_last_user_time() or 0) > 120
+                if quiet and self._ui_state == "IDLE" and self.facts.waiting() and _local_runtime.status().get("running"):
+                    await asyncio.to_thread(self.facts.drain, self.background_model_provider)
+            except Exception:
+                logger.warning("Learning from conversations failed", exc_info=True)
 
     async def send_message(self, type_: str, data: dict):
         if self.active_websocket:
@@ -1560,11 +1564,7 @@ class KageServer:
                         "error_type": getattr(res, "error_type", None),
                         "error_message": getattr(res, "error_message", None),
                     }
-                    reply = self.agentic_loop._command_reply_from_tools([tc])
-                    if not reply:
-                        reply = self.agentic_loop._fallback_text_from_tools([tc], str(user_input))
-                    if not reply:
-                        reply = "系统操作已执行。"
+                    reply = command_reply([tc]) or ("系统操作已执行。" if res.success else "系统操作失败了，要我再试一次吗？")
                     await self.mouth_speak(reply, current_emotion_str)
                     self._record_turn_completed(user_input, reply)
                     self._log_turn_done(
@@ -1826,7 +1826,6 @@ class KageServer:
                         await self.send_state("THINKING")
                         reply = await weather_fastpath(
                             str(user_input),
-                            agentic_loop=self.agentic_loop,
                             get_fast_cache=self._get_fast_cache,
                             set_fast_cache=self._set_fast_cache,
                             fetch_open_meteo=self._fetch_weather_open_meteo,
@@ -2011,7 +2010,6 @@ class KageServer:
                 except Exception:
                     site_text = ""
                 if site_text:
-                    user_input = str(user_input or "") + site_text
                     self._log_server_event("opencli.site_hint", chars=len(site_text))
 
                 # D0: requests about a named/open document get the real paths next to them (CLI-first editing).
@@ -2031,7 +2029,7 @@ class KageServer:
                             scope = []
                     set_doc_scope(scope)
                     if hint:
-                        user_input = str(user_input or "") + hint
+                        site_text += "\n" + hint
                         self._log_server_event("desktop.document_hint", chars=len(hint), scope=len(scope))
 
                 # Unified agentic loop (model -> tools -> observe -> model)
@@ -2054,6 +2052,7 @@ class KageServer:
                         user_input=user_input,
                         current_emotion=current_emotion_str,
                         experience=experience,
+                        hints=site_text,
                     )
                 finally:
                     from core.tools.file_ops import set_doc_scope
@@ -2108,6 +2107,7 @@ class KageServer:
                 self._record_turn_completed(user_input, str(final_speech))
                 self._log_turn_done(path="agentic_loop", route=route_hint, elapsed_ms=_turn_elapsed_ms())
 
+                self.facts.note(user_input, final_speech)
                 # Save memory only for chat
                 if not executed_tools:
                     try:
@@ -2158,7 +2158,7 @@ class KageServer:
         """Rule-first route classification with optional model assist for ambiguity."""
         base = "chat"
         try:
-            base = str(self.prompt_builder.classify_route(str(user_input or "")) or "chat")
+            base = str(classify_route(str(user_input or "")) or "chat")
         except Exception:
             base = "chat"
 

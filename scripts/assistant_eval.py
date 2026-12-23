@@ -191,8 +191,40 @@ def current_app(case: dict, home: Path, meter: Meter, cache: dict):
     try:
         from core.assistant import evaluation_app
     except ImportError:
-        return legacy_app(case, home, meter, cache)
+        from core import agentic_loop
+        return loop_app(case, home, meter) if hasattr(agentic_loop, 'READ_ONLY') else legacy_app(case, home, meter, cache)
     return evaluation_app(case, home, meter, cache, install_stand_ins)
+
+
+def loop_app(case: dict, home: Path, meter: Meter):
+    """The rewritten loop with the old command patterns in front."""
+    from core.agentic_loop import AgenticLoop
+    from core.identity_store import IdentityStore
+    from core.memory import MemorySystem
+    from core.prompt_builder import PromptBuilder
+    from core.realtime_lane import decide_realtime_command
+    from core.session_state import SessionState
+    from core.tool_executor import ToolExecutor
+    from core.tool_registry import create_default_registry
+    memory = MemorySystem()
+    for line in case.get('memories', []):
+        memory.add_memory(content=line, importance=3, type='fact')
+    registry = create_default_registry(memory_system=memory)
+    install_stand_ins(registry, case, home)
+    identity = IdentityStore()
+    identity.ensure_files_exist()
+    executor = ToolExecutor(registry)
+    loop = AgenticLoop(meter, executor, PromptBuilder(identity, memory, registry), SessionState())
+
+    async def turn(text: str):
+        command = decide_realtime_command(text)
+        if command.mode == 'execute':
+            done = await executor.execute(command.tool_name, command.arguments)
+            return '好了', [{'name': command.tool_name, 'arguments': command.arguments, 'success': done.success}]
+        from core.computer_use.desktop_service import document_hint
+        result = await loop.run(text, hints=document_hint(text))
+        return result.final_text, result.tool_calls_executed
+    return turn
 
 
 async def run_case(case: dict, home: Path, build_app, meter: Meter, cache: dict) -> dict:

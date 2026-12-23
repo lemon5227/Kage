@@ -3,7 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 import re
 
-from core.agentic_loop import AgenticLoop
+from core.quick_commands import infer_scored
 
 
 # Precompiled correction-text pattern. Used at conversational speed (every
@@ -53,7 +53,7 @@ def classify_realtime_task(user_input: str) -> RealtimeTaskClass:
     if "视频" in text or any(k in low for k in ("youtube", "youtuber", "video", "bilibili")):
         return RealtimeTaskClass(lane="realtime", reason="video_fastpath", can_background=False)
 
-    call, confidence = AgenticLoop._infer_command_tool_call_scored(text)
+    call, confidence = infer_scored(text)
     if isinstance(call, dict) and call.get("name") and confidence >= 0.5:
         return RealtimeTaskClass(lane="realtime", reason="command_fastpath", can_background=False)
 
@@ -73,7 +73,7 @@ def classify_realtime_task(user_input: str) -> RealtimeTaskClass:
 
 
 def decide_realtime_command(user_input: str) -> RealtimeCommandDecision:
-    call, confidence = AgenticLoop._infer_command_tool_call_scored(user_input)
+    call, confidence = infer_scored(user_input)
     if not isinstance(call, dict) or not call.get("name"):
         return RealtimeCommandDecision(mode="ignore")
 

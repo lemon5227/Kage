@@ -36,17 +36,13 @@ _ROUTE_SYSTEM_P = (
 )
 
 
-def classify_route(user_input: str, prompt_builder_route: str = "chat") -> str:
-    """Rule-first route classification.
-
-    Args:
-        user_input: The user's input text.
-        prompt_builder_route: The base route from prompt_builder (default: "chat").
-
-    Returns:
-        One of "command", "info", or "chat".
-    """
-    return prompt_builder_route
+def classify_route(user_input: str) -> str:
+    """command, info or chat, by keywords."""
+    from core.tool_visibility import FILE_KEYWORDS, INFO_KEYWORDS, SYSTEM_KEYWORDS
+    text = str(user_input or "").strip().lower()
+    if text.startswith("/") or any(k in text for k in FILE_KEYWORDS) or any(k in text for k in SYSTEM_KEYWORDS):
+        return "command"
+    return "info" if any(k in text for k in INFO_KEYWORDS) else "chat"
 
 
 def is_route_ambiguous(user_input: str, base_route: str) -> bool:

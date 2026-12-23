@@ -6,6 +6,8 @@ import re
 from dataclasses import dataclass
 from typing import Any, Callable
 
+from core.weather_service import normalize_city_for_weather
+from core.weather_text import city_of, day_offset_of, format_wttr
 from core.realtime_lane import extract_correction_text, is_cancel_text, is_confirm_text
 
 
@@ -229,7 +231,6 @@ def preprocess_video_followup_turn(text: str) -> VideoFollowupEarlyAction:
 async def weather_fastpath(
     user_input: str,
     *,
-    agentic_loop: Any,
     get_fast_cache: Callable[[str, int], Any],
     set_fast_cache: Callable[[str, str], None],
     fetch_open_meteo: Callable[[str, int], str],
@@ -238,9 +239,9 @@ async def weather_fastpath(
     log_fn: Callable[..., None],
     local_city: Callable[[], str] = lambda: "",
 ) -> str:
-    city_raw = agentic_loop._extract_weather_city(str(user_input), default="") or await asyncio.to_thread(local_city) or "上海"
-    day_offset = agentic_loop._extract_weather_day_offset(str(user_input))
-    city = agentic_loop._normalize_city_for_weather_api(city_raw)
+    city_raw = city_of(str(user_input), default="") or await asyncio.to_thread(local_city) or "上海"
+    day_offset = day_offset_of(str(user_input))
+    city = normalize_city_for_weather(city_raw)
     cache_key = f"weather_fast:{str(city_raw).strip().lower()}:{int(day_offset)}"
     cached = get_fast_cache(cache_key, 120)
     if cached:
@@ -259,7 +260,7 @@ async def weather_fastpath(
         if name == "wttr":
             tc = await asyncio.to_thread(fetch_weather_tool_call_quick, city)
             if isinstance(tc, dict):
-                concise = agentic_loop._format_weather_from_wttr_result(tc, city_raw, day_offset)
+                concise = format_wttr(tc, city_raw, day_offset)
                 return (name, str(concise or ""))
             return (name, "")
         if name == "metno":
@@ -298,7 +299,7 @@ async def weather_fastpath(
 
     tc = await asyncio.to_thread(fetch_weather_tool_call_quick, city)
     if isinstance(tc, dict):
-        concise = agentic_loop._format_weather_from_wttr_result(tc, city_raw, day_offset)
+        concise = format_wttr(tc, city_raw, day_offset)
         if concise:
             set_fast_cache(cache_key, concise)
             log_fn("server", "weather.provider_win", provider="wttr_fallback", city=city_raw, day_offset=day_offset)

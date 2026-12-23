@@ -82,7 +82,6 @@ def test_weather_fastpath_uses_cache_when_present():
     result = asyncio.run(
         weather_fastpath(
             "巴黎天气",
-            agentic_loop=DummyAgenticLoop(),
             get_fast_cache=lambda key, ttl: cache.get(key),
             set_fast_cache=lambda key, value: cache.__setitem__(key, value),
             fetch_open_meteo=lambda city, day: "should not be used",
@@ -101,7 +100,7 @@ def test_weather_without_a_city_is_the_weather_here():
 
     def ask(text, here):
         return asyncio.run(weather_fastpath(
-            text, agentic_loop=AgenticLoop, get_fast_cache=lambda key, ttl: None, set_fast_cache=lambda key, value: None,
+            text, get_fast_cache=lambda key, ttl: None, set_fast_cache=lambda key, value: None,
             fetch_open_meteo=lambda city, day: asked.append(city) or "晴", fetch_metno=lambda city: "",
             fetch_weather_tool_call_quick=lambda city: None, log_fn=lambda *a, **k: None, local_city=lambda: here))
     for text in ("今天天气如何？", "外面天气怎么样", "查一下今天的天气", "那明天天气呢", "北京今天天气怎么样", "上海明天的天气",

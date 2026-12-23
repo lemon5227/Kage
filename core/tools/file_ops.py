@@ -144,6 +144,30 @@ def fs_undo_last(workspace_dir: str = "~/.kage") -> str:
     return json.dumps(undo.undo_last(), ensure_ascii=False)
 
 
+def fs_list(path: str, limit: int = 200) -> str:
+    """What is directly inside a folder, largest first. Hidden files are counted, not listed."""
+    folder, blocked = _validate_path(os.path.expanduser(str(path or "").strip() or "~"))
+    if blocked:
+        return json.dumps({"success": False, "error": "PathBlocked", "message": blocked}, ensure_ascii=False)
+    if not os.path.isdir(folder):
+        return json.dumps({"success": False, "error": "NotFound", "message": f"没有这个文件夹: {folder}"}, ensure_ascii=False)
+    files, folders, hidden = [], [], 0
+    with os.scandir(folder) as entries:
+        for entry in entries:
+            if entry.name.startswith("."):
+                hidden += 1
+                continue
+            info = entry.stat(follow_symlinks=False)
+            changed = time.strftime("%Y-%m-%d %H:%M", time.localtime(info.st_mtime))
+            if entry.is_dir():
+                folders.append({"name": entry.name, "changed": changed})
+            else:
+                files.append({"name": entry.name, "bytes": info.st_size, "changed": changed})
+    files.sort(key=lambda f: -f["bytes"])
+    return json.dumps({"success": True, "folder": folder, "file_count": len(files), "folder_count": len(folders),
+                       "hidden": hidden, "folders": folders[:limit], "files": files[:limit]}, ensure_ascii=False)
+
+
 def fs_search(query: str, kind: str = "any", max_results: int = 20, scope: list[str] | None = None) -> str:
     """Search files/folders using Spotlight (macOS)."""
     q = str(query or "").strip()

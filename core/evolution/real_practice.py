@@ -25,7 +25,7 @@ import uuid
 from core.evolution.mutator import parse_proposal
 from core.trajectories import TrajectoryRecorder
 
-PRACTICE_TOOLS = ('fs_write', 'fs_preview', 'fs_search', 'fs_move', 'fs_rename', 'fs_apply')
+PRACTICE_TOOLS = ('fs_list', 'fs_search', 'doc_read', 'fs_write', 'doc_replace', 'doc_append_lines', 'fs_move', 'fs_rename')
 ALLOWED_IMPORTS = {'json', 're', 'csv', 'os', 'pathlib', 'datetime', 'math', 'collections', 'string'}
 BANNED_CALLS = {'eval', 'exec', 'compile', '__import__', 'system', 'popen', 'remove', 'rmtree',
                 'unlink', 'rmdir', 'rename', 'chmod', 'kill'}

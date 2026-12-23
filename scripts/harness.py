@@ -36,10 +36,10 @@ def make_agentic_loop(settings_path: str = "config/settings.json"):
     from core.session_manager import SessionManager
     from core.tool_registry import create_default_registry
     from core.tool_executor import ToolExecutor
-    from core.prompt_builder import PromptBuilder
+    from core.evolution.frozen.prompt_builder import PromptBuilder
     from core.model_provider import create_provider_from_settings
 
-    from core.agentic_loop import AgenticLoop
+    from core.evolution.frozen.agentic_loop import AgenticLoop
 
     identity = IdentityStore()
     identity.ensure_files_exist()

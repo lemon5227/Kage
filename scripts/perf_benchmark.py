@@ -46,7 +46,7 @@ def benchmark_filter():
 
 def benchmark_detect_repetition():
     print("\n=== detect_repetition (agentic_loop.py) ===")
-    from core.agentic_loop import detect_repetition
+    from core.evolution.frozen.agentic_loop import detect_repetition
     short = "Hello world this is a normal response"
     long_no_rep = "x" * 50 + "y" * 50 + "z" * 50
     long_with_rep = "abcdefghij" * 10 + "xyz" * 50
@@ -133,7 +133,7 @@ def benchmark_route_classifier():
 def benchmark_prompt_builder_classify():
     print("\n=== prompt_builder.classify_route ===")
     # Create a minimal builder without full deps
-    from core.prompt_builder import PromptBuilder
+    from core.evolution.frozen.prompt_builder import PromptBuilder
 
     class Stub:
         def __getattr__(self, n): return self

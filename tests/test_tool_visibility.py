@@ -12,7 +12,15 @@ from __future__ import annotations
 
 from core import tool_visibility as tv
 from core.evolution.frozen.prompt_builder import PromptBuilder
-from core.tool_registry import ToolRegistry, create_default_registry
+from core.tool_registry import ToolRegistry
+from core.tool_registry import create_default_registry as _registry_today
+
+
+def create_default_registry(**more):
+    """The registry as the frozen policy knew it: tools added after the freeze are left out."""
+    registry = _registry_today(**more)
+    registry.unregister('fs_list')
+    return registry
 
 # One representative utterance per capability trigger; used to prove reachability.
 PROBE_UTTERANCES = (

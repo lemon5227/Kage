@@ -528,7 +528,15 @@ def create_default_registry(memory_system=None) -> ToolRegistry:
         safety_level="SAFE",
     ))
 
-    from core.tools.file_ops import doc_append_lines, doc_read, doc_replace
+    from core.tools.file_ops import doc_append_lines, doc_read, doc_replace, fs_list
+    registry.register(ToolDefinition(
+        name="fs_list",
+        description="列出文件夹里的内容，带大小和修改时间，大的在前。",
+        parameters={"type": "object", "properties": {"path": {"type": "string", "description": "文件夹路径"}},
+                    "required": ["path"]},
+        handler=fs_list,
+        safety_level="SAFE",
+    ))
     registry.register(ToolDefinition(
         name="doc_read",
         description="读取一个文本文档（UTF-8，≤200KB）的全文。改文档前先读。",

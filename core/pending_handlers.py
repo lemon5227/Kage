@@ -5,6 +5,7 @@ import json
 from dataclasses import dataclass
 from typing import Any, Callable
 
+from core.quick_commands import command_reply
 from core.interaction_state import (
     PendingChatFollowup,
     PendingConfirmInferredCommand,
@@ -155,7 +156,7 @@ async def handle_pending_inferred_command(
             "error_type": getattr(result, "error_type", None),
             "error_message": getattr(result, "error_message", None),
         }
-        reply = agentic_loop._command_reply_from_tools([tc]) or agentic_loop._fallback_text_from_tools([tc], text) or "已执行。"
+        reply = command_reply([tc]) or ("已执行。" if result.success else f"没做成：{result.error_message or '工具没有说明原因'}")
         return PendingHandlerResult(
             handled=True,
             clear_pending=True,
