@@ -121,3 +121,20 @@ def test_a_changed_prompt_or_broken_file_is_read_again(tmp_path, llama):
     assert len(files) == 1 and files[0].stat().st_mode & 0o77 == 0
     files[0].write_text('half')
     assert store.warm(url, 'other engine') == {'tasks': 'read'}
+
+
+def test_something_said_before_the_model_is_ready_is_answered_once(monkeypatch):
+    """The request waits for the model instead of failing, and is sent a single time."""
+    import io
+    import json
+
+    from core import model_provider as mp
+    order = []
+    monkeypatch.setattr(mp, 'wake_local_model', lambda url: order.append('ready'))
+
+    def answer(request, timeout):
+        order.append('asked')
+        return io.BytesIO(json.dumps({'choices': [{'message': {'content': '在'}}]}).encode())
+    monkeypatch.setattr('urllib.request.urlopen', answer)
+    assert mp.OpenAICompatibleProvider('local', 'm', 'http://127.0.0.1:18080/v1').generate([]).text == '在'
+    assert order == ['ready', 'asked']

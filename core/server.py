@@ -1,5 +1,6 @@
 # pyright: reportGeneralTypeIssues=false
 import asyncio
+from concurrent.futures import ThreadPoolExecutor
 import json
 import logging
 import time
@@ -537,6 +538,9 @@ class KageServer:
         elif wakeword_env in ("0", "false", "no", "off"):
             self._wakeword_enabled_cfg = False
 
+        # The speech model takes most of the start: load it beside everything else.
+        hearing = None if self._text_only_mode else ThreadPoolExecutor(1, "hearing").submit(KageEars)
+
         # --- Identity Store ---
         logger.info("Loading identity store...")
         self.identity_store = IdentityStore()
@@ -565,7 +569,7 @@ class KageServer:
             self.mouth = KageMouth(voice=voice)
 
             logger.info("Loading ASR models...")
-            self.ears = KageEars()
+            self.ears = hearing.result()
 
         # --- Tool Registry ---
         logger.info("Loading tool registry...")

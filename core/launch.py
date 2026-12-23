@@ -124,10 +124,11 @@ class Launcher:
     def _launch(self, missing) -> str:
         for *_, install in missing:
             install()
-        if self._local():
-            self._load_model()
+        wait_for_model = self._start_model() if self._local() else None
+        self._start_runtime()                                   # hearing and speaking load beside the model
+        if wait_for_model:
+            wait_for_model()
         self._step('准备听和说')
-        self._start_runtime()
         deadline = time.monotonic() + RUNTIME_START_S
         while True:
             state = self._runtime_state()
@@ -137,9 +138,13 @@ class Launcher:
                 raise RuntimeError(state.get('error') or 'unknown')
             if time.monotonic() > deadline:
                 raise DownloadError('等了很久还没启动好。到“日志”里看看卡在哪，或者停止后重试。')
-            time.sleep(0.5)
+            time.sleep(0.1)
 
     def _load_model(self, restart=False) -> None:
+        self._start_model(restart)()
+
+    def _start_model(self, restart=False):
+        """Start the model program; the returned call waits until it answers."""
         self._step('载入对话模型', can_cancel=True)
         path = self._active_path()
         config = {**self._load_config()['model'].get('local_runtime', {}), 'model_path': str(path)}
@@ -151,7 +156,9 @@ class Launcher:
         result = self._llama.start(config)
         if not result.ok:
             raise RuntimeError(result.payload.get('error') or 'llama-server')
-        url = f"http://{config.get('host') or '127.0.0.1'}:{config.get('port') or 18080}/health"
+        return lambda: self._wait_for_model(f"http://{config.get('host') or '127.0.0.1'}:{config.get('port') or 18080}/health")
+
+    def _wait_for_model(self, url: str) -> None:
         deadline = time.monotonic() + MODEL_LOAD_S
         while time.monotonic() < deadline:
             if self._cancel.is_set():
@@ -165,7 +172,7 @@ class Launcher:
                         return
             except (urllib.error.URLError, OSError):
                 pass
-            time.sleep(0.4)
+            time.sleep(0.1)
         raise DownloadError('对话模型载入太久，可能是内存不够。关掉几个程序再试，或者换小一点的模型。')
 
     def _missing(self) -> list:
