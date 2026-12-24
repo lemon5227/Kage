@@ -129,6 +129,26 @@ def document_scope(text: str) -> tuple[list[str], list[str]]:
             [name for name, hits in found.items() if len(hits) != 1])
 
 
+RESULT_NAME = re.compile(r'(?:写|存|记|建|做|导出|生成|名|叫|命名|改|换)(?:一个|个|到|成|为|进|在|叫|是)?\s*$')
+ACTED_ON = re.compile(r'\s*[^，。；？！]{0,6}?(?:移|搬|挪|删|扔|改名|重命名|复制|拷|放)')
+
+
+def missing_files(text: str) -> list[str]:
+    """Names of files the request wants to use that are nowhere in the user's folders (a file to be made is not one)."""
+    from core.tools.file_ops import FILE_NAME, PLACES, _walk
+    text = str(text or '')
+    roots, missing = [str(Path.home() / place) for place in PLACES], []
+    for m in FILE_NAME.finditer(text):
+        name, said = m[0], BEFORE_NAME.sub('', m[0])
+        before = text[:m.start()] + m[0][:len(m[0]) - len(said)]
+        if (RESULT_NAME.search(before) or _to_be_written(name, text)) and not ACTED_ON.match(text[m.end():]):
+            continue
+        names = {name.lower(), said.lower()}
+        if not any(Path(p).name.lower() in names for p in _walk(roots, [said.lower()])):
+            missing.append(said)
+    return missing
+
+
 def document_hint(text: str) -> str:
     """D0: for a request about a named or open document, the server resolves the real paths itself and puts them
     next to the request (the model then only has to pick doc_read / doc_replace / doc_append_lines). In the first

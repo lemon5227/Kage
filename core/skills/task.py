@@ -84,7 +84,7 @@ async def run(turn, app) -> Reply:
     try:
         experience = await app.earlier_experience(turn.text)
         hints, scope = await asyncio.to_thread(_facts, turn.text)
-        result = await _within(scope, app, app.loop.run(turn.text, turn.emotion, experience=experience, hints=hints))
+        result = await _within(turn.text, scope, app, app.loop.run(turn.text, turn.emotion, experience=experience, hints=hints))
     finally:
         if recorder is not None:
             try:
@@ -101,7 +101,7 @@ async def run(turn, app) -> Reply:
 async def resume(task, confirmed: list[dict], done_so_far: str, app) -> Reply:
     """The user said yes: the rest of the same request."""
     _, scope = await asyncio.to_thread(_facts, task.request)
-    result = await _within(scope, app, app.loop.resume(task, confirmed))
+    result = await _within(task.request, scope, app, app.loop.resume(task, confirmed))
     if result.paused is None and result.stop_reason != 'model_returned':
         return Reply(f'{done_so_far}{result.final_text}', 'pending_confirm_execute', result.tool_calls_executed)
     reply = _reply(result, None)
@@ -110,16 +110,19 @@ async def resume(task, confirmed: list[dict], done_so_far: str, app) -> Reply:
     return reply
 
 
-async def _within(scope: list[str], app, running):
-    """Run with document edits limited to the files the request names."""
-    from core.tools.file_ops import set_doc_scope
+async def _within(request: str, scope: list[str], app, running):
+    """Run with document edits limited to the files the request names, and no other file taken for a missing one."""
+    from core.computer_use.desktop_service import missing_files
+    from core.tools.file_ops import set_asked_for, set_doc_scope
     if app.doc_scope:
         set_doc_scope(scope)
+        set_asked_for(request, await asyncio.to_thread(missing_files, request))
     try:
         return await running
     finally:
         if app.doc_scope:
             set_doc_scope([])
+            set_asked_for('', [])
 
 
 def _reply(result, record) -> Reply:

@@ -27,6 +27,7 @@ READ_ONLY = frozenset({'fs_list', 'fs_search', 'doc_read', 'open_documents', 'se
 RESULT_CHARS = 4000                 # about 1500 tokens of mixed text
 CLAIM = re.compile(r'(已经?|都)[^，。！？]{0,14}(好|完|了|成功)|搞定|完成了|成功[^，。]{0,8}了')
 ADMITS = re.compile(r'没能|没有(找到|成功|这个|权限|移|改|写|执行|做|打开)|没找|没移|没改|没写|没做|未能|未找|失败|不存在|无法|找不到|打不开|没成|出错')
+FOR_YOU = re.compile(r'已经?(为|帮|给|替)(你|您)')               # said of work, whatever words the wish was put in
 SPOKEN_CALL = re.compile(r'<tool_call>|<function=|"name"\s*:\s*"\w+"\s*,\s*"arguments"')
 UNREADABLE = '（系统：上一次的工具调用格式不对，没有执行。请重新调用，参数写成完整的 JSON。）'
 NOT_DONE = '（系统：你还没有做成任何改动，事情没有做。需要动手就现在调用工具；不需要就照实回答。）'
@@ -172,8 +173,10 @@ class AgenticLoop:
 
     def _claims(self, task: Task, text: str) -> bool:
         """It says the work is done, though nothing that changes anything has worked."""
-        return bool(CLAIM.search(text)) and self._asks_for_action(task.request) \
-            and not any(r['success'] and r['name'] not in READ_ONLY for r in task.done)
+        worked = [r['name'] for r in task.done if r['success']]
+        if FOR_YOU.search(text) and not worked:
+            return True
+        return bool(CLAIM.search(text)) and self._asks_for_action(task.request) and all(name in READ_ONLY for name in worked)
 
     @staticmethod
     def _asks_for_action(request: str) -> bool:

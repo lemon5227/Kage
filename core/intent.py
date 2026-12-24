@@ -110,8 +110,10 @@ CERTAIN = tuple((name, re.compile(f'{ASK_}(?:{pattern}){END_}', re.I)) for name,
     ('usage_log', r'今天(都)?(帮我)?(做|干)(了|过)?(什么|哪些事?|啥)|(你)?今天(都)?帮我(做|干)(了|过)?(什么|哪些事?|啥)'),
     ('wechat_unread', r'(有没有|有)?微信(上|里)?(有没有|有)?(什么)?(新|未读)(的)?消息|微信(上|里)?(有)?(谁|没有?人)找我'),
 ))
-FILE_NAME = re.compile(r'[\w\-\u4e00-\u9fff]+\.(?:txt|md|markdown|csv|json|log|py|ya?ml|docx?|xlsx?|pptx?|pdf|rtf|pages)(?![A-Za-z0-9_])', re.I)
 ABOUT_A_FILE = frozenset({'calendar', 'weather', 'usage_log', 'mail_list', 'mail_pick', 'chat'})      # not when a file is named
+
+
+LOOK_UP = re.compile(r'(帮我|给我|替我|麻烦|请|你|去)*(查查|查一下|查一查|查下|搜搜|搜一下|搜一搜|搜下|搜索|上网)')
 
 
 def is_place(words: str) -> bool:
@@ -147,7 +149,9 @@ async def classify(text: str, model=None) -> Intent:
 
 
 def settle(text: str, found: Intent) -> Intent:
-    if found.name in ABOUT_A_FILE and FILE_NAME.search(text):          # "plan.txt 里写的是几点集合" is not the calendar
+    from core.tools.file_ops import FILE_NAME
+    if found.name in ABOUT_A_FILE and FILE_NAME.search(text) \
+            or found.name == 'chat' and LOOK_UP.match(text.strip()):   # "plan.txt 里写的是几点集合" is not the calendar
         return Intent('other', found.confidence, found.slots, found.by, found.ms)
     return found
 

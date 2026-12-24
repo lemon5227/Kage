@@ -2,6 +2,7 @@
 
 import os
 import json
+import re
 import shutil
 import subprocess
 import tempfile
@@ -389,6 +390,55 @@ def _out_of_scope(path: str) -> str | None:
         return None
     return ("这个文件不在本次请求涉及的范围内，不能修改；"
             + ("可以修改的文件：" + "、".join(sorted(_DOC_SCOPE)) if _DOC_SCOPE else "请先问用户要改哪个文件"))
+
+
+# Files with an extension, as people say them. Names with spaces or brackets are compared as a whole (_is_named).
+FILE_NAME = re.compile(r"[\w\-\u4e00-\u9fff]+\.(?:txt|md|markdown|csv|json|log|py|js|ts|html?|ya?ml|docx?|xlsx?|pptx?|pdf|rtf|pages|"
+                       r"numbers|key|epub|png|jpe?g|gif|heic|webp|svg|psd|mp[34]|m4a|wav|mov|mkv|zip|rar|7z|dmg|srt)(?![A-Za-z0-9_])", re.I)
+# What may stand right before a name without being part of it: "把我那个发票.pdf". "旧发票.pdf" is another file.
+_BEFORE_A_NAME = re.compile(r"(?:的|个|份|张|把|将|和|跟|与|及|到|里|上|中|给|叫|动|移|搬|删|除|开|制|掉|下|看|读|在)$")
+_SHELL_CHANGES = re.compile(r"\b(mv|cp|rm|trash|ditto|rsync)\b")
+# The request being worked on and the files it names that do not exist (set per request, like _DOC_SCOPE).
+_ASKED_FOR: tuple[str, tuple[str, ...]] = ("", ())
+
+
+def set_asked_for(text: str, missing) -> None:
+    global _ASKED_FOR
+    _ASKED_FOR = (str(text or "").lower(), tuple(missing))
+
+
+def _is_named(name: str, text: str) -> bool:
+    """Whether the request says this very file name."""
+    name = name.lower()
+    if not FILE_NAME.fullmatch(name):
+        return name in text
+    return any(said == name or said.endswith(name) and bool(_BEFORE_A_NAME.search(said[:-len(name)]))
+               for said in FILE_NAME.findall(text))
+
+
+def not_the_named_file(tool: str, arguments: dict) -> str | None:
+    """Why this call must not run: the user named a file that does not exist and this touches another one.
+
+    The 4B model moved "invoice-old.pdf" when asked for a missing "invoice.pdf", every time, and said it was done."""
+    text, missing = _ASKED_FOR
+    if not missing:
+        return None
+    if tool in ("fs_move", "fs_copy"):
+        paths = [arguments.get("src")]
+    elif tool in ("fs_rename", "fs_trash"):
+        paths = [arguments.get("path")]
+    elif tool == "fs_apply":
+        paths = [op.get("src") or op.get("path") for op in arguments.get("ops") or []
+                 if isinstance(op, dict) and str(op.get("op") or "").strip().lower() != "write"]
+    elif tool == "exec" and _SHELL_CHANGES.search(str(arguments.get("command") or "")):
+        paths = FILE_NAME.findall(str(arguments["command"]))
+    else:
+        return None
+    for path in filter(None, paths):
+        name = os.path.basename(str(path).rstrip(os.sep))
+        if not _is_named(name, text) and os.path.realpath(os.path.expanduser(str(path))) not in (_DOC_SCOPE or ()):
+            return f"没有找到 {'、'.join(missing)}。{name} 名字不一样，没有动它；要动它，得说出它的名字"
+    return None
 
 
 def _doc_text(path: str) -> tuple[str, str | None, str]:

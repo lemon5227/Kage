@@ -635,6 +635,15 @@ class ToolExecutor:
             self.log_execution(result, arguments)
             return result
 
+        # The user named a file that is not there: another one is not taken instead, nor offered for a quick yes.
+        from core.tools.file_ops import not_the_named_file
+        other_file = not_the_named_file(name, arguments)
+        if other_file:
+            result = ToolResult(name=name, success=False, result="", error_type="NotTheNamedFile", outcome="rejected",
+                                error_message=other_file, elapsed_ms=(time.monotonic() - start) * 1000)
+            self.log_execution(result, arguments)
+            return result
+
         # Security check
         level = self.get_security_level(name)
         if level != "DANGEROUS" and self._requires_confirmation(name, arguments or {}):

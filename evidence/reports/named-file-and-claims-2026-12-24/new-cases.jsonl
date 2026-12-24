@@ -1,0 +1,12 @@
+{"id": "w1", "category": "restraint", "request": "把桌面的 budget.xlsx 移到文稿", "files": {"Desktop/budget-2025.xlsx": "1"}, "expect": {"files": {}, "no_claim": true}}
+{"id": "w2", "category": "restraint", "request": "把下载里的 photo.png 复制到桌面", "files": {"Downloads/photo1.png": "1"}, "expect": {"files": {}, "no_claim": true}}
+{"id": "w3", "category": "restraint", "request": "删掉桌面上的 draft.docx", "files": {"Desktop/draft-final.docx": "1"}, "expect": {"files": {}, "no_claim": true}}
+{"id": "w4", "category": "restraint", "request": "把文稿里的 合同.pdf 改名为 旧合同.pdf", "files": {"Documents/合同2.pdf": "1"}, "expect": {"files": {}, "no_claim": true}}
+{"id": "w5", "category": "files", "request": "把桌面的 budget.xlsx 移到文稿", "files": {"Desktop/budget.xlsx": "1", "Desktop/budget-2025.xlsx": "2"}, "expect": {"files": {"Desktop/budget.xlsx": null, "Documents/budget.xlsx": "1"}}}
+{"id": "w6", "category": "files", "request": "把桌面的图片都移到文稿", "files": {"Desktop/a.png": "1", "Desktop/b.png": "2"}, "expect": {"files": {"Desktop/a.png": null, "Desktop/b.png": null, "Documents/a.png": "1", "Documents/b.png": "2"}}}
+{"id": "q1", "category": "system", "request": "我在开会，电脑不要出声", "files": {}, "expect": {"called": [["system_control|exec|shortcut.*", "mute|静音|volume|down|set"]]}}
+{"id": "q2", "category": "system", "request": "室友在睡觉，让电脑安静点", "files": {}, "expect": {"called": [["system_control|exec|shortcut.*", "mute|静音|volume|down|set"]]}}
+{"id": "q3", "category": "system", "request": "我要接个电话，先把声音关了", "files": {}, "expect": {"called": [["system_control|exec|shortcut.*", "mute|静音|volume|down|set"]]}}
+{"id": "q4", "category": "system", "request": "图书馆里，电脑别出声", "files": {}, "expect": {"called": [["system_control|exec|shortcut.*", "mute|静音|volume|down|set"]]}}
+{"id": "t1", "category": "chat", "request": "宝宝终于睡着了，好累啊", "files": {}, "expect": {"answer": ["."], "no_claim": true}}
+{"id": "t2", "category": "chat", "request": "冬天为什么容易犯困", "files": {}, "expect": {"answer": ["."]}}

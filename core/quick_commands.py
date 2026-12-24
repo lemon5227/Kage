@@ -26,9 +26,19 @@ PLAIN = re.compile(r'帮我|帮忙|麻烦|请|给我|把|将|我想|我要|可�
                    r'[大小高低亮暗响轻吵]|太|声|些|点|增|减|降低?|提高?|加|刺眼|晃眼|好|真|很|听不清|听不见|看不清|了|吧|的|啊|呀|哦|嘛|啦|一|\d+|%|[\s，,。.!！~～、]', re.I)
 
 
+# "宝宝睡着了，电脑别响": the reason may be anything, the wish is the whole last part. The model took it for a wish that
+# it be quiet itself. Not for later ("明天开会的时候，电脑别响").
+QUIET = re.compile(r'(?:(?P<why>.{1,16})[，,。 ])?(?:请|麻烦|帮我)?(?:让|叫)?(?:我的?|这台?)?电脑(?:先|都|就)?(?:别|不要|不许|不能)(?:再)?'
+                   r'(?:响|出声|发出?声音?|有声音|吵)(?:了|啊|吧|哦|呀)*[。!！~～]*')
+LATER = re.compile(r'明|后天|等|如果|要是|以后|之后|时候|的时|点|下次|每')
+
+
 def match(text: str) -> dict | None:
     """system_control arguments, or None when this is not plainly one of these commands."""
     s = str(text or '').strip()
+    quiet = QUIET.fullmatch(s)
+    if quiet and not LATER.search(quiet['why'] or ''):
+        return {'target': 'volume', 'action': 'mute'}
     if not s or len(s) > 24 or QUESTION.search(s) or SECOND.search(s) or re.search(r'不要|别(关|开|调|暂停|停)', s) \
             or PLAIN.sub('', s):
         return None
