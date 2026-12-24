@@ -159,3 +159,21 @@ def test_names_are_remembered_newest_first(monkeypatch, tmp_path):
         people.remember(name)
     monkeypatch.setattr(people, '_names', None)
     assert people.names() == ['张三', '路普方']
+
+
+def soft(words):
+    chunk = (VOICE * 0.25).view(Said)
+    chunk.words = words
+    return chunk
+
+
+def test_she_is_called_while_a_video_goes_on():
+    video = [soft('解说') if i % 3 else QUIET for i in range(60)]
+    e = ears(*video, said('Hey'), said(' K，'), said('现在'), said('几点了'), said('？'), *video)
+    assert e.wait_for_wakeword() and e.listen().startswith('现在几点了？')
+    assert len(e._mic.chunks) > 40                      # not when the video ends
+
+
+def test_talk_without_a_pause_and_without_her_name_is_dropped():
+    e = ears(*[said('解说') if i % 3 else QUIET for i in range(200)])
+    assert e.listen() == '' and len(e._mic.chunks) > 5

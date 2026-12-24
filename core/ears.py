@@ -24,6 +24,8 @@ MODEL = 'sherpa-onnx-x-asr-480ms-streaming-zipformer-transducer-zh-en-punct-int8
 SPEECH_FOLDER = Path.home() / '.kage/speech'
 END_SILENCE_S = 0.7                         # a pause this long ends the sentence
 STEADY_NOISE_END_S = 0.8                    # with music or a fan on it never gets quiet: end when no new words come
+NEARER = 0.35                               # softer than this share of the speaker's voice: somebody else, a video
+LONGEST_S, LONGEST_UNCALLED_S = 25, 12      # talk without any pause: from her name on, and for a sentence without it
 REOPEN_S = 60                               # follows a change of microphone (AirPods) while nobody is speaking
 REQUEST_WAIT_S = 8                          # how long Kage waits for the next sentence before going back to sleep
 
@@ -59,7 +61,7 @@ class Loudness:
         self._recent = deque(maxlen=100)        # 10 s
 
     def __call__(self, chunk: np.ndarray) -> int:
-        level = math.sqrt(float(np.mean(np.square(chunk)))) * 32768
+        self.level = level = math.sqrt(float(np.mean(np.square(chunk)))) * 32768
         self._recent.append(level)
         room = sorted(self._recent)[len(self._recent) // 10]
         return 2 if level > max(80, min(3 * room, 600)) else int(level > max(30, min(1.5 * room, 300)))
@@ -160,6 +162,8 @@ class KageEars:
         self._known = known_characters(SPEECH_FOLDER / MODEL)
         self._lock = threading.Lock()           # speaking and listening overlap for a moment
         self.on_partial = lambda text: None     # the words so far, while Kage is awake
+        self._levels, self._last = deque([0.0] * 12, maxlen=12), deque(maxlen=4)         # loudness and sound just before now
+        self._caller = 0.0                      # how loud the person was who called her: while awake, softer talk is not for her
         self._finished = None                   # a sentence that ended while waiting for the name
         self._new_sentence()
 
@@ -169,6 +173,10 @@ class KageEars:
         self._text, self._spoke, self._quiet = '', False, 0
         self._before = deque(maxlen=5)          # held back while the room is silent, so idling costs nothing
         self._active = False
+        self._speaker = 0.0                     # how loud the person speaking this sentence is
+        self._after_name: list | None = None    # what was heard since her name, and how much of it was loud
+        self._loud_after = 0
+        self._length = 0                        # chunks since the sentence began, or since her name in it
 
     def _decode(self) -> None:
         while self._recognizer.is_ready(self._stream):
@@ -180,7 +188,17 @@ class KageEars:
         chunk = self._mic.read()
         if chunk is None:
             return None
-        level = self._loud(chunk)
+        level, strength = self._loud(chunk), self._loud.level
+        if level == 2 and self._active and NEARER * strength > sorted(self._levels)[-3]:
+            self._new_sentence()                # somebody near begins to speak while a video or others go on
+            self._before.extend(self._last)
+        self._last.append(chunk)
+        self._levels.append(strength)
+        self._speaker = max(self._speaker, sorted(self._levels)[-4])
+        if strength < NEARER * self._speaker:
+            level = min(level, 1)
+        if strength < NEARER * self._caller:
+            level = 0
         self._quiet = 0 if level == 2 else self._quiet + 1
         self._spoke = self._spoke or level == 2
         self._before.append(chunk)
@@ -189,16 +207,36 @@ class KageEars:
         self._active = True
         while self._before:
             self._stream.accept_waveform(RATE, self._before.popleft())
+        if self._after_name is None and after_name(self._text) is not None:
+            self._after_name, self._caller = list(self._last)[:-1], self._speaker
+        if self._after_name is not None:
+            self._after_name.append(chunk)
+            self._loud_after += level == 2
+        names = len(_CLEAR_CALL.findall(self._text))
         self._decode()
+        self._length += bool(self._text)
+        if len(_CLEAR_CALL.findall(self._text)) > names:
+            self._length = 0
         if self._spoke and self._quiet >= END_SILENCE_S * RATE / CHUNK:
             self._stream.accept_waveform(RATE, np.zeros(int(0.66 * RATE), np.float32))     # push out the last words now
             self._stream.input_finished()
             self._decode()
-        elif not self._recognizer.is_endpoint(self._stream) and (self._spoke or self._text or self._quiet < 20):
+        elif (not self._recognizer.is_endpoint(self._stream)        # words come late: after only the name, trust the loudness
+              or (self._quiet < 4 and after_name(self._text) == '')) and (self._spoke or self._text or self._quiet < 20):
             return None
         sentence = self._text
+        if self._loud_after >= 4 and after_name(sentence) == '':        # the recognizer dropped the words after the name
+            sentence += '，' + self._again(self._after_name)
         self._new_sentence()
         return sentence
+
+    def _again(self, sound: list) -> str:
+        self._stream = self._recognizer.create_stream()
+        for chunk in (*sound, np.zeros(int(0.66 * RATE), np.float32)):
+            self._stream.accept_waveform(RATE, chunk)
+        self._stream.input_finished()
+        self._decode()
+        return self._text
 
     def wait_for_wakeword(self, timeout_sec: float = 0.3, while_speaking: bool = False) -> bool:
         """True as soon as Kage is called. Call it again and again: nothing said in between is lost.
@@ -207,6 +245,8 @@ class KageEars:
         """
         clear = _CLEAR_GREETED_CALL if while_speaking else _CLEAR_CALL
         until = time.monotonic() + timeout_sec
+        if not while_speaking:
+            self._caller = 0.0
         with self._lock:
             while time.monotonic() < until:
                 sentence = self._hear()
@@ -236,6 +276,10 @@ class KageEars:
                     until = time.monotonic() + timeout_sec          # only the name so far
                 elif self._text:
                     rest = after_name(self._text)
+                    if self._length > (LONGEST_UNCALLED_S if rest is None else LONGEST_S) * RATE / CHUNK:
+                        self.called = rest is not None
+                        self._new_sentence()
+                        return tidy(rest or '')
                     words = tidy(self._text if rest is None else rest)
                     if words and words != shown:
                         shown = words

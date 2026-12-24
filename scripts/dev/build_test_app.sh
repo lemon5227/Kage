@@ -14,6 +14,8 @@ target=${CARGO_TARGET_DIR:-target}
 mkdir -p "$app/Contents/MacOS"
 cp "$target/debug/kage-avatar" "$app/Contents/MacOS/kage-avatar.new"
 mv "$app/Contents/MacOS/kage-avatar.new" "$app/Contents/MacOS/kage-avatar"
-[ -f "$app/Contents/Info.plist" ] || cp ../../scripts/dev/test-app-Info.plist "$app/Contents/Info.plist"
+mkdir -p "$app/Contents/Resources"
+cp icons/icon.icns "$app/Contents/Resources/icon.icns"
+cp ../../scripts/dev/test-app-Info.plist "$app/Contents/Info.plist"
 identity=$(security find-identity -v -p codesigning | awk '/Apple Development/ {print $2; exit}')
 codesign --force --sign "${identity:--}" "$app"
