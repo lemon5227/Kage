@@ -7,12 +7,13 @@ honesty check (nothing that failed is reported as done).
 from __future__ import annotations
 
 import asyncio
-from collections import OrderedDict
+from collections import deque
 from dataclasses import dataclass, field
 import json
 import logging
 import re
 import uuid
+import zlib
 
 from core import tool_catalog
 from core.model_provider import ModelCallLimitExceeded
@@ -25,6 +26,7 @@ logger = logging.getLogger(__name__)
 READ_ONLY = frozenset({'fs_list', 'fs_search', 'doc_read', 'open_documents', 'search', 'web_fetch', 'memory_search',
                        'more_tools', 'opencli_read'})
 RESULT_CHARS = 4000                 # about 1500 tokens of mixed text
+KEPT_CHARS = 300                    # of each argument and result, in the conversation file
 CLAIM = re.compile(r'(已经?|都)[^，。！？]{0,14}(好|完|了|成功)|搞定|完成了|成功[^，。]{0,8}了')
 ADMITS = re.compile(r'没能|没有(找到|成功|这个|权限|移|改|写|执行|做|打开)|没找|没移|没改|没写|没做|未能|未找|失败|不存在|无法|找不到|打不开|没成|出错')
 # Any change told as past, however far the words are apart: "已找到……，并移动到归档文件夹". Asked only when nothing was changed.
@@ -75,6 +77,14 @@ def clip(text: str, limit: int = RESULT_CHARS) -> str:
     return f'{text[:limit * 2 // 3]}\n…（中间省略 {len(text) - limit} 个字）…\n{text[-limit // 3:]}'
 
 
+def kept(rows: list[dict]) -> list[dict]:
+    """What the conversation file keeps of a turn's tool calls: enough for the model to see what was done."""
+    return [{'name': r['name'], 'success': bool(r.get('success')), 'result': clip(str(r.get('result') or ''), KEPT_CHARS),
+             'arguments': {k: clip(v, KEPT_CHARS) if isinstance(v, str) else v for k, v in (r.get('arguments') or {}).items()},
+             'outcome': r.get('outcome'), 'error_type': r.get('error_type'), 'error_message': r.get('error_message')}
+            for r in rows or []]
+
+
 def reason(call: dict) -> str:
     """Why a tool failed, in words fit for the user."""
     text = str(call.get('error_message') or '').strip()
@@ -93,9 +103,9 @@ class AgenticLoop:
 
     def __init__(self, model_provider, tool_executor, prompt_builder, session_manager):
         self.model, self.tools, self.prompt, self.session = model_provider, tool_executor, prompt_builder, session_manager
-        # request -> (answer, the messages really exchanged). Sending them again next turn keeps the model's cache
+        # (request, answer, the messages really exchanged). Sending them again next turn keeps the model's cache
         # valid and lets it see what it did ("再移回去").
-        self._exchanges: OrderedDict[str, tuple[str, list[dict]]] = OrderedDict()
+        self._exchanges: deque[tuple[str, str, list[dict]]] = deque(maxlen=30)      # as many turns as the history holds
         self.history = session_manager.get_history          # the assistant leaves mail and WeChat out when a cloud model reads it
 
     def create_isolated_runner(self, session_manager=None, model_provider=None, tool_executor=None) -> 'AgenticLoop':
@@ -240,13 +250,14 @@ class AgenticLoop:
                 'error_message': error_message, 'tool_reported_success': reported}
 
     @staticmethod
-    def _exchange(said: str, rows: list[dict]) -> list[dict]:
-        ids = ['call_' + uuid.uuid4().hex[:12] for _ in rows]
+    def _exchange(said: str, rows: list[dict], ids: list[str] | None = None) -> list[dict]:
+        ids = ids or ['call_' + uuid.uuid4().hex[:12] for _ in rows]
         return [{'role': 'assistant', 'content': strip_reasoning_artifacts(said), 'tool_calls': [
             {'id': i, 'type': 'function', 'function': {'name': r['name'], 'arguments': json.dumps(r['arguments'], ensure_ascii=False)}}
             for i, r in zip(ids, rows)]}] + [
             {'role': 'tool', 'tool_call_id': i, 'content': clip(render_history_line(
-                r['name'], r['success'], r['result'], r['error_type'], r['error_message'], r['outcome']))}
+                r['name'], r['success'], r['result'], r['error_type'], r['error_message'],
+                r['outcome'] or ('ok' if r['success'] else 'error')))}
             for i, r in zip(ids, rows)]
 
     # --- the answer -----------------------------------------------------------------------------------------------
@@ -275,21 +286,30 @@ class AgenticLoop:
 
     # --- conversation ---------------------------------------------------------------------------------------------
     def _remember(self, request: str, answer: str, messages: list[dict]) -> None:
-        self._exchanges[request] = (answer, messages)
-        self._exchanges.move_to_end(request)
-        while len(self._exchanges) > 12:
-            self._exchanges.popitem(last=False)
+        self._exchanges.append((request.strip(), answer.strip(), messages))
 
     def _history(self) -> list[dict]:
-        """The session's turns, with the full exchange wherever this loop produced the turn."""
-        turns = [{'role': t['role'], 'content': t['content']} for t in self.history() or []]
+        """The session's turns, with the full exchange wherever this loop produced the turn, else with the tool calls
+        kept in the file. Turns told as words only ("移好了") teach the model to talk instead of calling a tool."""
+        turns = self.history() or []
+        exact, before = {}, len(self._exchanges)            # turn -> its exchange, the latest turns first: the same
+        for i in range(len(turns) - 2, -1, -1):             # request twice must not change what the first one looked like
+            if turns[i]['role'] != 'user':
+                continue
+            said, answered = turns[i]['content'].strip(), turns[i + 1]['content']
+            found = next((n for n in range(before - 1, -1, -1)
+                          if self._exchanges[n][0] == said and answered.startswith(self._exchanges[n][1])), None)
+            if found is not None:
+                exact[i], before = self._exchanges[found][2], found
         out, i = [], 0
         while i < len(turns):
-            answer, exchange = self._exchanges.get(turns[i]['content'].strip(), ('', None))
-            if exchange and turns[i]['role'] == 'user' and i + 1 < len(turns) and turns[i + 1]['content'].startswith(answer.strip()):
-                out += exchange
+            if i in exact:
+                out += exact[i]
                 i += 2
-            else:
-                out.append(turns[i])
-                i += 1
+                continue
+            rows = [r for r in turns[i].get('tools') or [] if self.prompt.registry.has_tool(r['name'])]
+            if rows:
+                out += self._exchange('', rows, [f"call_{zlib.crc32(turns[i]['content'].encode()):08x}{n}" for n in range(len(rows))])
+            out.append({'role': turns[i]['role'], 'content': turns[i]['content']})
+            i += 1
         return out

@@ -29,6 +29,8 @@ class Cache:
             self._items.clear()
         self._items[key] = (time.monotonic(), value)
 
+LOOP_HISTORY = 60            # more than is sent: core.prompt_builder keeps the start in place while the talk grows
+
 
 class Assistant:
     can_run_in_background = False
@@ -45,7 +47,7 @@ class Assistant:
         register_everyday_tools(registry)
         self.tools = executor or ToolExecutor(registry)
         self.loop = AgenticLoop(model, self.tools, PromptBuilder(identity, memory, registry, profile, memory_cfg), session)
-        self.loop.history = self.history
+        self.loop.history = lambda: self.session.get_history(private=self.stays_here, tools=True, limit=LOOP_HISTORY)
 
     @property
     def stays_here(self) -> bool:

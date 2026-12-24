@@ -20,6 +20,7 @@ from core.skills import task as task_skill
 def test_both_slots_share_the_whole_context(tmp_path):
     command = LocalModelRuntime(tmp_path, lambda _: None).build_command('llama-server', 'm.gguf', {})
     assert command[command.index('-c') + 1] == '8192' and '--kv-unified' in command
+    assert '--no-cache-idle-slots' in command            # sharing would empty the other slot at every request
 
 
 def test_a_request_that_is_too_long_is_reported_as_such(monkeypatch):

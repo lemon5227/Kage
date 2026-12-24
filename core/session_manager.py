@@ -62,12 +62,13 @@ class SessionManager:
 
     # ── 对话轮次 ──────────────────────────────────────────
 
-    def add_turn(self, role: str, content: str, private: bool = False) -> None:
+    def add_turn(self, role: str, content: str, private: bool = False, tools: list[dict] | None = None) -> None:
         """添加对话轮次到内存和文件。
 
         Args:
             role: "user" 或 "assistant"
             content: 对话内容（非空字符串）
+            tools: 这一轮用过的工具（core.agentic_loop.kept）；邮件和微信的不存
         """
         role = str(role or "").strip()
         if role not in ("user", "assistant"):
@@ -83,18 +84,21 @@ class SessionManager:
         }
         if private:                                   # mail or WeChat: only for this computer's own model
             turn["private"] = True
+        elif tools:
+            turn["tools"] = tools
 
         self._history.append(turn)
         self._append_to_file(turn)
 
-    def get_history(self, private: bool = True) -> list[dict[str, str]]:
-        """获取当前会话历史（最近 MAX_HISTORY 轮）。
+    def get_history(self, private: bool = True, tools: bool = False, limit: int = MAX_HISTORY) -> list[dict]:
+        """获取当前会话历史（最近 limit 条）。
 
         返回仅包含 role 和 content 的字典列表，
-        与 LLM 消息格式兼容。
+        与 LLM 消息格式兼容。tools=True 时带上那一轮用过的工具。
         """
-        recent = self._history[-MAX_HISTORY:]
-        return [{"role": t["role"], "content": t["content"]} for t in recent if private or not t.get("private")]
+        recent = self._history[-limit:]
+        return [{"role": t["role"], "content": t["content"]} | ({"tools": t["tools"]} if tools and t.get("tools") else {})
+                for t in recent if private or not t.get("private")]
 
     def has_private(self) -> bool:
         return any(t.get("private") for t in self._history[-MAX_HISTORY:])

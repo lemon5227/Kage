@@ -26,6 +26,8 @@ RULES = '''## 做事
 - 回答是说给用户听的：一两句自然的中文，不用列表、标题和链接，除非用户要。'''
 WEEKDAYS = '一二三四五六日'
 HISTORY_TOKENS = 2500
+RECENT = 20                    # messages sent when there is no earlier start to keep
+ANCHOR = 6                     # messages that mark the start; one alone may be said again ("在吗")
 FACTS = 12                     # known facts sent along; a fact can matter without sharing a word with the request
 
 
@@ -48,7 +50,7 @@ class PromptBuilder:
         self.identity, self.memory, self.registry, self.profile = identity_store, memory_system, tool_registry, memory_profile
         self.recall_enabled = bool((memory_cfg or {}).get('recall_enabled', True))
         self._system: str | None = None
-        self._first: dict | None = None          # oldest message still sent
+        self._first: list[dict] = []             # the oldest messages still sent
 
     def refresh(self) -> None:
         """Read identity and profile again. Costs one full read of the prompt, so only when they were edited."""
@@ -85,15 +87,17 @@ class PromptBuilder:
         return messages + self._window(list(history or [])) + [{'role': 'user', 'content': f'{user_input}\n{note}'}], tools
 
     def _window(self, history: list[dict]) -> list[dict]:
-        """Recent conversation, starting at a user message. When it gets too long the older half goes at once, so the
-        start stays put for many requests instead of moving on every one."""
-        if self._first in history:
-            history = history[history.index(self._first):]
-        while history and sum(estimate(m.get('content')) + estimate(m.get('tool_calls') or '') for m in history) > HISTORY_TOKENS:
-            history = history[max(len(history) // 2, 1):]
-            while history and history[0]['role'] != 'user':
-                history.pop(0)
+        """Recent conversation, starting at a user message. When it gets too long most of it goes at once, so the
+        start stays put for several requests instead of moving on every one."""
+        n = len(self._first)
+        start = next((i for i in range(len(history) - n, -1, -1) if history[i:i + n] == self._first), None) if n else None
+        history = history[-RECENT:] if start is None else history[start:]
+        sizes = [estimate(m.get('content')) + estimate(m.get('tool_calls') or '') for m in history]
+        if sum(sizes) > HISTORY_TOKENS:
+            asked = [i for i, m in enumerate(history) if m['role'] == 'user'] or [0]          # whole turns, never the last one
+            drop = next((i for i in asked if sum(sizes[i:]) <= HISTORY_TOKENS * 0.4), asked[-1])
+            history = history[drop:]
         while history and history[0]['role'] != 'user':
             history.pop(0)
-        self._first = history[0] if history else None
+        self._first = history[:ANCHOR]
         return history

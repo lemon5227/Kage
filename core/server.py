@@ -14,6 +14,7 @@ from typing import Any, Awaitable, Callable, Optional
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.websockets import WebSocketState
+from core.agentic_loop import kept
 from core.avatar_animation import AvatarAnimation
 from core.audio_orchestrator import AudioOrchestrator
 from core.background_lane import BackgroundLane
@@ -1057,7 +1058,7 @@ class KageServer:
 
     def _finish_turn(self, text: str, reply, *, elapsed_ms: int) -> None:
         self.session.add_turn("user", text, private=reply.private)
-        self.session.add_turn("assistant", reply.text, private=reply.private)
+        self.session.add_turn("assistant", reply.text, private=reply.private, tools=kept(reply.tools))
         if reply.path in ("agentic_loop", "chat_direct") and not reply.private:
             self.facts.note(text, reply.text)
         self._log_server_event("turn.done", path=reply.path, elapsed_ms=elapsed_ms, **reply.timings)
