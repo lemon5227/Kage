@@ -73,6 +73,15 @@ def test_title_ignores_icons(monkeypatch, tmp_path):
     assert ws._read_pane() == ('Wenbo yan', ['你好'])
 
 
+def _boxes(*texts):
+    """Pictures of the message box holding these texts."""
+    Image = pytest.importorskip('PIL.Image')
+    for text in texts:
+        image = Image.new('L', (400, 200), 30)
+        image.paste(200, (0, 0, 40 * len(text), 40))
+        yield image
+
+
 def test_focus_change_stops_before_return(monkeypatch, tmp_path):
     """Checks: before the paste, before Return — the second fails, so Return is never sent."""
     keys, fronts = [], iter([None, ws.FocusLost('前台变成了 访达')])
@@ -83,6 +92,7 @@ def test_focus_change_stops_before_return(monkeypatch, tmp_path):
     monkeypatch.setattr(ws, '_front', lambda: None)
     monkeypatch.setattr(ws, '_search', lambda q: ({'id': 1, 'x': 0, 'y': 0, 'scale': 2}, [{'text': '张三', 'x': 0, 'y': 0, 'w': 2, 'h': 2}]))
     monkeypatch.setattr(ws, '_open_result', lambda popup, name: True)
+    monkeypatch.setattr(ws, '_input_box', lambda box=iter(_boxes('', 'hi')): next(box))
     monkeypatch.setattr(ws, '_read_pane', lambda: ('张三', []))
     monkeypatch.setattr(ws, '_keys', lambda *steps: keys.extend(steps))
 
@@ -122,9 +132,13 @@ def test_a_misheard_name_is_found_by_its_sound(monkeypatch):
     monkeypatch.setattr(ws, '_front', lambda: None)
     monkeypatch.setattr(ws, '_close_search', lambda: None)
     monkeypatch.setattr(ws, '_search', search)
+    monkeypatch.setattr(ws.people, '_names', [])
     assert ws._lookup('陆普方') == (False, ['路普方']) and searched == ['陆普方', 'lupufang']
     assert ws._lookup('陆方') == (False, ['路普方'])            # a syllable was lost
     assert ws._lookup('王芳') == (False, [])
+    searched.clear()
+    monkeypatch.setattr(ws.people, '_names', ['路普方'])       # written to before: one search is enough
+    assert ws._lookup('陆普方') == (False, ['路普方']) and searched == ['lupufang']
     monkeypatch.setattr(ws, 'lookup', ws._lookup)
     ws._pending.clear()
     assert '你是不是想发给“路普方”' in ws.answer('打开微信给陆普方发消息')
@@ -202,3 +216,48 @@ def test_the_request_said_again_is_not_taken_as_the_message():
         ws._pending.update({'to': '路普方', 'text': '', 'time': ws.time.time()})
         assert f'发给“路普方”：{meant}\n' in ws.follow_up(said)
     ws._pending.clear()
+
+
+@pytest.mark.parametrize('said, cursor, searches', [
+    ('张三', 'message', ['张三']), ('张山', 'message', ['zhangshan']),
+    ('张三', 'elsewhere', ['张三', '张三'])])                      # the user clicked away: find the chat again
+def test_the_name_is_searched_only_once(monkeypatch, tmp_path, said, cursor, searches):
+    pytest.importorskip('Foundation')
+    searched, keys, at = [], [], {'title': '别人', 'cursor': 'message', 'box': '', 'clip': '', 'sent': []}
+
+    def search(query):
+        searched.append(query)
+        return {'id': 1}, [{'text': '张三'}]
+
+    def opened(popup, name):
+        at.update(title=name, cursor=cursor if len(searched) == 1 else 'message')
+        return True
+
+    def press(*names):
+        keys.extend(names)
+        if names == ('cmd+v',) and at['cursor'] == 'message':
+            at['box'] = at['clip']
+        if names == ('return',):
+            at['sent'].append(at['box'])
+            at['box'] = ''
+    monkeypatch.setattr(ws, 'Path', lambda p: tmp_path / 'lock')
+    monkeypatch.setattr(ws, '_clipboard', lambda: [])
+    for name in ('_front', '_ensure_front', '_close_search'):
+        monkeypatch.setattr(ws, name, lambda: None)
+    monkeypatch.setattr(ws, '_restore_clipboard', lambda saved: None)
+    monkeypatch.setattr(ws, '_set_clipboard', lambda text: at.update(clip=text))
+    monkeypatch.setattr(ws, '_search', search)
+    monkeypatch.setattr(ws, '_open_result', opened)
+    monkeypatch.setattr(ws, '_keys', press)
+    monkeypatch.setattr(ws, '_input_box', lambda: next(_boxes(at['box'])))
+    monkeypatch.setattr(ws, '_read_pane', lambda: (at['title'], list(at['sent'])))
+    monkeypatch.setattr(ws.time, 'sleep', lambda s: None)
+    monkeypatch.setattr(ws.people, 'remember', lambda name: None)
+    monkeypatch.setattr(ws.people, '_names', ['张三'])
+    monkeypatch.setattr(ws, 'allowlist', lambda: set())
+    if said == '张山':
+        monkeypatch.setattr(ws.people, 'sound', lambda name: 'zhangshan')
+    ws._pending.clear()
+    assert '确认' in ws.request(said, '明天见') and at['sent'] == [] and 'return' not in keys
+    assert ws.follow_up('确认') == '已发给 张三：明天见'
+    assert at['sent'] == ['明天见'] and searched == searches

@@ -283,20 +283,20 @@ def _search(query: str) -> tuple[dict | None, list[dict]]:
     return None, []
 
 
-def _similar(to: str) -> list[str]:
+def _similar(to: str) -> tuple[dict | None, list[str]]:
     """Names that sound or look like `to` (misheard, a typo, a partial name). WeChat also finds a name by its pinyin."""
     words = to.split()
     queries = [words[0]] if len(words) > 1 and len(words[0]) >= 2 else []
     if not to.isascii():
         queries = [people.sound(to), *queries, *([to[:2]] if len(to) > 2 else []), people.sound(to[0])]
-    names: list[str] = []
+    popup, rows, names = None, [], []
     for query in dict.fromkeys(queries):
-        _, rows = _search(query)
+        popup, rows = _search(query)
         names += [r['text'].strip() for r in rows]
         if any(people.likeness(to, name) >= 0.85 for name in names):
             break
-    _close_search()
-    return _closest(to, names)
+    closest = _closest(to, names)
+    return (popup if closest and closest[0] in [r['text'].strip() for r in rows] else None), closest
 
 
 def _closest(to: str, names: list[str]) -> list[str]:
@@ -316,12 +316,23 @@ def lookup(to: str) -> tuple[bool, list[str]]:
 
 
 def _lookup(to: str) -> tuple[bool, list[str]]:
+    """The chat that was found is opened at once, so that sending needs no second search."""
     _front()
-    _, rows = _search(to)
+    # A name written to before that is said the same way: its pinyin finds both spellings in one search.
+    misheard = not to.isascii() and any(_norm(n) != _norm(to) and people.sound(n) == people.sound(to) for n in people.names())
+    popup, rows = _search(people.sound(to) if misheard else to)
+    found = [r['text'].strip() for r in rows]
+    exists = any(_norm(name) == _norm(to) for name in found)
+    similar = [] if exists else _closest(to, found)
+    if not exists and not similar:
+        popup, similar = _similar(to)
+    try:
+        if popup is not None and (exists or similar and people.likeness(to, similar[0]) >= 0.85):   # not a mere guess
+            _open_chat(popup, to if exists else similar[0])
+    except FocusLost:
+        pass                                        # the answer stands; `_send` searches again
     _close_search()
-    if any(_norm(r['text']) == _norm(to) for r in rows):
-        return True, []
-    return False, _closest(to, [r['text'].strip() for r in rows]) or _similar(to)
+    return exists, similar
 
 
 def _not_found(to: str, text: str, names: list[str]) -> str:
@@ -363,6 +374,46 @@ def _open_result(popup: dict, name: str) -> bool:
     return False
 
 
+def _open_chat(popup: dict, name: str) -> str | None:
+    """Open this result. The title of the chat that is then shown, or None when the result could not be chosen."""
+    if not _open_result(popup, name):
+        return None
+    title = ''
+    for _ in range(4):
+        time.sleep(0.4)
+        title = _read_pane()[0]
+        if _norm(title) == _norm(name):
+            break
+    return title
+
+
+def _input_box():
+    """The picture of the box where a message is typed, with its send button."""
+    from PIL import Image
+    path = wechat_reader.capture(_main_window())
+    try:
+        left = int(_pane_left(path))
+        with Image.open(path) as opened:
+            image = opened.convert('L')
+            return image.crop((left, int(image.height * 0.8), image.width, image.height))
+    finally:
+        path.unlink(missing_ok=True)
+
+
+def _paste(text: str) -> bool:
+    """Paste into the open chat. False when nothing changed in the message box: the cursor was somewhere else."""
+    from PIL import ImageChops
+    before = _input_box()
+    _set_clipboard(text)
+    _ensure_front()
+    _keys('cmd+v')
+    after = _input_box()
+    if before.size != after.size:
+        return False
+    changed = sum(ImageChops.difference(before, after).histogram()[24:])
+    return changed > 250                            # a blinking cursor alone is about 150 pixels
+
+
 def send(to: str, text: str) -> str:
     """Open the chat with `to`, check its title, send `text`, check it appears. Returns a reply for the user."""
     with _exclusive_input():
@@ -379,23 +430,23 @@ def send(to: str, text: str) -> str:
 
 def _send(to: str, text: str) -> str:
     _front()
-    popup, rows = _search(to)
-    exact = [r for r in rows if _norm(r['text']) == _norm(to)]
-    if popup is None or not exact:
-        _close_search()
-        return f'没有发送：微信搜索里没找到名字正好是“{to}”的联系人或群。'
-    if not _open_result(popup, to):
-        _close_search()
-        return f'没有发送：在微信搜索里选不中“{to}”。'
-    time.sleep(1.2)
     title, before = _read_pane()
-    if _norm(title) != _norm(to):
-        _close_search()                      # Escape: leave the search, type nothing
-        shown = title or '（没认出）'            # no nested quotes: the app runs Python 3.11
-        return f'没有发送：搜索“{to}”打开的是“{shown}”，和收件人对不上。'
-    _set_clipboard(text)
-    _ensure_front()                                       # right before the paste …
-    _keys('cmd+v')
+    if _norm(title) != _norm(to) or not _paste(text):         # usually still open since the name was looked up
+        popup, rows = _search(to)
+        if popup is None or not any(_norm(r['text']) == _norm(to) for r in rows):
+            _close_search()
+            return f'没有发送：微信搜索里没找到名字正好是“{to}”的联系人或群。'
+        title = _open_chat(popup, to)
+        if title is None:
+            _close_search()
+            return f'没有发送：在微信搜索里选不中“{to}”。'
+        if _norm(title) != _norm(to):
+            _close_search()                      # Escape: leave the search, type nothing
+            shown = title or '（没认出）'            # no nested quotes: the app runs Python 3.11
+            return f'没有发送：搜索“{to}”打开的是“{shown}”，和收件人对不上。'
+        before = _read_pane()[1]
+        if not _paste(text):
+            return f'没有发送：已打开和“{title}”的聊天，但内容没有填进输入框。'
     _ensure_front()                                       # … and before Return (the user may have clicked away)
     _keys('return')
     time.sleep(1.5)
