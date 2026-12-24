@@ -67,6 +67,7 @@ def said(call: dict) -> str:
             'exec': lambda: '命令运行好了',
             'fs_move': lambda: f"{short(a.get('src'))} 移到了 {short(a.get('dest_dir'))}",
             'fs_copy': lambda: f"{short(a.get('src'))} 复制到了 {short(a.get('dest_dir'))}",
+            'fs_mkdir': lambda: f"新建了文件夹 {short(a.get('path'))}",
             'fs_rename': lambda: f"{short(a.get('path'))} 改名为 {a.get('new_name')}",
             'fs_write': lambda: f"写好了 {short(a.get('path'))}",
             'doc_replace': lambda: f"把“{a.get('old')}”改成了“{a.get('new')}”",

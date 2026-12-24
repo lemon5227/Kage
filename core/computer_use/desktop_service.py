@@ -85,6 +85,12 @@ FOLDER_WORDS = {'桌面': 'Desktop', '下载': 'Downloads', '文稿': 'Documents
 BEFORE_NAME = re.compile(r'^(请|帮我|麻烦)*(把|将|读一下|读|看看|看一下|看|打开|总结一下|总结|删掉|删除|在|往|给)?(我)?(的)?'
                          r'((桌面|下载|文稿|文档)(文件夹)?(上|里)?(面)?(的)?)?')
 NEW_FILE = re.compile(r'新建|创建|建一?个|写一?个')
+TO_WRITE = re.compile(r'(?:写|存|记|导出|汇总|合并|整理)[^，。；？！]{0,12}?(?:进|到|成|为|在|入)[^，。；？！]*$|(?:叫|名为|命名为)[^，。；？！]*$')
+
+
+def _to_be_written(name: str, text: str) -> bool:
+    """"把总数写进桌面的 total.txt": the file is the result, so it need not exist yet."""
+    return bool(TO_WRITE.search(text[:text.find(name) + len(name)]))
 
 
 def _on_disk(name: str, text: str) -> list[str]:
@@ -137,6 +143,10 @@ def document_hint(text: str) -> str:
         return ''
     found = _find_named(text)
     if NEW_FILE.search(text) and not any(found.values()):
+        return ''
+    results = [name for name, hits in found.items() if not hits and _to_be_written(name, text)]
+    found = {name: hits for name, hits in found.items() if name not in results}
+    if results and not found:
         return ''
     missing = [name for name, hits in found.items() if not hits]
     if missing:            # never offer other files in place of one the user named

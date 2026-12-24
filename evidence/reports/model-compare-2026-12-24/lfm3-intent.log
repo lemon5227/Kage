@@ -1,0 +1,14 @@
+rules  11/30  median 0 ms, max 51 ms
+local  18/30  median 1146 ms, max 1804 ms
+  出门跑步合适吗，外头天儿咋样                   want weather       rules=other  local=other
+  巴黎这两天冷吗                          want weather       rules=other  local=website
+  谁给我写信了                           want mail_list     rules=other  local=wechat_unread
+  把第三封信念给我听                        want mail_pick     rules=other  local=website
+  第二封主要说了个啥                        want mail_pick     rules=other  local=wechat_unread
+  微信上跟妈妈讲晚饭不用等我                    want wechat_send   rules=other  local=wechat_unread
+  帮我在微信回一下小周：收到                    want wechat_send   rules=other  local=wechat_unread
+  我要用备忘录                           want open_app      rules=other  local=other
+  B站这周哪些视频最火                       want website       rules=website  local=mail_list
+  猫为什么喜欢纸箱子                        want chat          rules=other  local=other
+  我今天有点累                           want chat          rules=other  local=calendar
+  光速是多少                            want chat          rules=other  local=website

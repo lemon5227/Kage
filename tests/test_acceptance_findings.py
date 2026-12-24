@@ -106,3 +106,31 @@ def test_the_backend_ends_when_asked_to():
     main = next(n for n in ast.parse(pathlib.Path('main.py').read_text('utf-8')).body
                 if isinstance(n, ast.FunctionDef) and n.name == 'main')
     assert 'SIGTERM' in ast.unparse(ast.Module(main.body[:2], []))
+
+
+def test_a_copy_made_in_this_request_may_be_edited(tmp_path, monkeypatch):
+    """"Copy it and change the copy": the copy is the request's own file, the original stays protected."""
+    monkeypatch.setenv('HOME', str(tmp_path))
+    f = tmp_path / 'Documents' / 'plan.md'
+    f.parent.mkdir()
+    f.write_text('计划')
+    kage = str(tmp_path / '.kage')
+    file_ops.set_doc_scope([])
+    try:
+        assert json.loads(file_ops.fs_copy(str(f), '~/Desktop', 'plan-2.md', workspace_dir=kage))['success']
+        assert json.loads(file_ops.doc_replace('~/Desktop/plan-2.md', '计划', '新计划', workspace_dir=kage))['success']
+        assert json.loads(file_ops.doc_replace(str(f), '计划', '新计划', workspace_dir=kage))['error'] == 'OutOfScope'
+    finally:
+        file_ops.set_doc_scope(None)
+    assert f.read_text() == '计划'
+
+
+def test_a_new_folder_is_a_folder_and_can_be_undone(tmp_path, monkeypatch):
+    monkeypatch.setenv('HOME', str(tmp_path))
+    (tmp_path / 'Desktop').mkdir()
+    kage = str(tmp_path / '.kage')
+    assert json.loads(file_ops.fs_mkdir('~/Desktop/语文', workspace_dir=kage))['success']
+    assert (tmp_path / 'Desktop' / '语文').is_dir()
+    assert json.loads(file_ops.fs_mkdir('~/Desktop/语文', workspace_dir=kage))['error'] == 'Exists'
+    file_ops.fs_undo_last(workspace_dir=kage)
+    assert not (tmp_path / 'Desktop' / '语文').exists()

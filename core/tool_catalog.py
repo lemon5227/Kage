@@ -25,6 +25,7 @@ RESIDENT = [
     _tool('fs_copy', '复制一份到另一个文件夹，原件不动；new_name 是副本的名字，不改名就不填。', ('src', 'dest_dir'),
           src=TEXT, dest_dir=TEXT, new_name=TEXT),
     _tool('fs_rename', '改文件或文件夹的名字，位置不变。', ('path', 'new_name'), path=TEXT, new_name=TEXT),
+    _tool('fs_mkdir', '新建一个空文件夹。', ('path',), path=TEXT),
     _tool('fs_write', '新建文本文件，或整篇覆盖。', ('path', 'content'), path=TEXT, content=TEXT),
     _tool('fs_trash', '移到废纸篓。要删的东西在哪就从哪直接删，不要先移动；系统会自己请用户确认。', ('path',), path=TEXT),
     _tool('fs_undo_last', '撤销上一次文件操作。'),

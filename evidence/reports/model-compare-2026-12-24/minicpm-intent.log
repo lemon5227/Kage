@@ -1,0 +1,28 @@
+rules  11/30  median 0 ms, max 33 ms
+local  4/30  median 203 ms, max 362 ms
+  出门跑步合适吗，外头天儿咋样                   want weather       rules=other  local=other
+  巴黎这两天冷吗                          want weather       rules=other  local=other
+  晚上回家会淋到雨不                        want weather       rules=other  local=other
+  我下午三点以后还有空吗                      want calendar      rules=other  local=other
+  帮我瞅瞅明天都排了啥                       want calendar      rules=other  local=other
+  今儿还剩几个会                          want calendar      rules=other  local=other
+  谁给我写信了                           want mail_list     rules=other  local=other
+  收件箱里有啥没看的                        want mail_list     rules=other  local=other
+  把第三封信念给我听                        want mail_pick     rules=other  local=other
+  第二封主要说了个啥                        want mail_pick     rules=other  local=other
+  给老张发个微信，说我堵车了                    want wechat_send   rules=wechat_send  local=other
+  微信上跟妈妈讲晚饭不用等我                    want wechat_send   rules=other  local=other
+  帮我在微信回一下小周：收到                    want wechat_send   rules=other  local=other
+  微信那边有人找过我没                       want wechat_unread rules=wechat_unread  local=other
+  瞧一眼微信有没有没读的                      want wechat_unread rules=other  local=other
+  把音乐播放器打开                         want open_app      rules=open_app  local=other
+  启动一下终端                           want open_app      rules=open_app  local=other
+  我要用备忘录                           want open_app      rules=other  local=other
+  看看微博现在在吵什么                       want website       rules=website  local=other
+  小红书搜一下露营装备                       want website       rules=website  local=other
+  B站这周哪些视频最火                       want website       rules=website  local=other
+  今天我都让你干了些啥                       want usage_log     rules=other  local=other
+  刚刚那几件事有没有失败的                     want usage_log     rules=other  local=other
+  猫为什么喜欢纸箱子                        want chat          rules=other  local=other
+  我今天有点累                           want chat          rules=other  local=other
+  光速是多少                            want chat          rules=other  local=other

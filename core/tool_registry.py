@@ -825,7 +825,7 @@ def create_default_registry(memory_system=None) -> ToolRegistry:
 
 def register_everyday_tools(registry: ToolRegistry) -> None:
     """Tools only the assistant has. The experiments keep the tool list their results were measured with."""
-    from core.tools_impl import fs_copy
+    from core.tools_impl import fs_copy, fs_mkdir
     registry.register(ToolDefinition(
         name="fs_copy",
         description="复制文件或文件夹到另一个文件夹，原件不动（可撤销）。",
@@ -839,5 +839,13 @@ def register_everyday_tools(registry: ToolRegistry) -> None:
             "required": ["src", "dest_dir"],
         },
         handler=fs_copy,
+        safety_level="SAFE",
+    ))
+    registry.register(ToolDefinition(
+        name="fs_mkdir",
+        description="新建一个空文件夹（可撤销）。",
+        parameters={"type": "object", "properties": {"path": {"type": "string", "description": "新文件夹的路径"}},
+                    "required": ["path"]},
+        handler=fs_mkdir,
         safety_level="SAFE",
     ))

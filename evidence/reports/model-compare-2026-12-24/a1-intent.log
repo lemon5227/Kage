@@ -1,0 +1,3 @@
+rules  11/30  median 0 ms, max 32 ms
+local  29/30  median 271 ms, max 2603 ms
+  谁给我写信了                           want mail_list     rules=other  local=wechat_unread

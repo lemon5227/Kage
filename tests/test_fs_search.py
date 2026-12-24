@@ -59,3 +59,20 @@ def test_names_said_without_spaces_and_new_files(home, monkeypatch):
     assert str(home.path / 'Desktop/c3.txt') in ds.document_hint('把桌面的c3.txt删掉')
     assert ds.document_scope('把预算表.txt删掉')[0] == []                         # 表.txt is another file
     assert ds.document_hint('在桌面新建 new.txt，写上 你好') == ''
+
+
+@pytest.mark.parametrize('text', ['桌面 c3.txt 总共多少？把总数写进桌面的 total.txt', '把桌面的 c3.txt 按年龄排好，存成桌面的 sorted.txt',
+                                  '看看桌面 c3.txt，把结果写到桌面total.txt', '把桌面的 c3.txt 复制一份，叫 copy.txt'])
+def test_a_file_to_be_written_is_not_a_missing_file(home, text):
+    """The hint said "not found, ask which file", and a model that obeys instructions stopped there."""
+    from core.computer_use import desktop_service as ds
+    (home.path / 'Desktop/c3.txt').write_text('1')
+    hint = ds.document_hint(text)
+    assert '没有找到' not in hint and str(home.path / 'Desktop/c3.txt') in hint
+
+
+def test_a_missing_source_is_still_reported(home):
+    from core.computer_use import desktop_service as ds
+    assert 'gone.txt' in ds.document_hint('把 gone.txt 里的总数写进桌面的 total.txt')
+    assert 'total.txt' not in ds.document_hint('把 gone.txt 里的总数写进桌面的 total.txt')
+    assert ds.document_hint('查一下珠江有多长，写到桌面的 river.txt') == ''

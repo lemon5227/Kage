@@ -174,8 +174,22 @@ def fs_copy(src: str, dest_dir: str, new_name: str = "", workspace_dir: str = "~
         return refuse("InvalidInput", "不能把文件夹复制到它自己里面")
     os.makedirs(d, exist_ok=True)
     (shutil.copytree if os.path.isdir(s) else shutil.copy2)(s, target)
+    if _DOC_SCOPE is not None:
+        _DOC_SCOPE.add(os.path.realpath(target))            # its own new file may be edited in the same request
     entry_id = UndoLog(workspace_dir=workspace_dir).append({"type": "fs_copy", "ops": [{"op": "created", "path": target}]})
     return json.dumps({"success": True, "copied": {"from": s, "to": target}, "undo_id": entry_id}, ensure_ascii=False)
+
+
+def fs_mkdir(path: str, workspace_dir: str = "~/.kage") -> str:
+    """Make a folder. Undo moves it to the Trash."""
+    p, err = _validate_path(str(path or "").strip())
+    if err:
+        return json.dumps({"success": False, "error": "PathBlocked", "message": err}, ensure_ascii=False)
+    if os.path.exists(p):
+        return json.dumps({"success": False, "error": "Exists", "message": f"已经有了: {p}"}, ensure_ascii=False)
+    os.makedirs(p)
+    entry_id = UndoLog(workspace_dir=workspace_dir).append({"type": "fs_mkdir", "ops": [{"op": "created", "path": p}]})
+    return json.dumps({"success": True, "created": p, "undo_id": entry_id}, ensure_ascii=False)
 
 
 def fs_list(path: str, limit: int = 200) -> str:
