@@ -1,0 +1,4 @@
+rules  11/30  median 0 ms, max 43 ms
+local  28/30  median 324 ms, max 487 ms
+  刚刚那几件事有没有失败的                     want usage_log     rules=other  local=other
+  查一下从布达佩斯到维也纳坐火车要多久               want other         rules=other  local=website

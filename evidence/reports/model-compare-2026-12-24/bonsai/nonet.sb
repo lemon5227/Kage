@@ -1,0 +1,6 @@
+(version 1)
+(allow default)
+(deny network-outbound)
+(allow network-outbound (remote ip "localhost:*"))
+(allow network-outbound (literal "/private/var/run/syslog"))
+(deny file-read* (subpath "/Users/USER/.config/kage") (subpath "/Users/USER/.ssh"))

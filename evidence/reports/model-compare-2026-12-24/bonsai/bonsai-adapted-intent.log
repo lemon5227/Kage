@@ -1,0 +1,5 @@
+rules  11/30  median 0 ms, max 85 ms
+local  27/30  median 593 ms, max 2175 ms
+  谁给我写信了                           want mail_list     rules=other  local=wechat_unread
+  刚刚那几件事有没有失败的                     want usage_log     rules=other  local=other
+  查一下从布达佩斯到维也纳坐火车要多久               want other         rules=other  local=website
