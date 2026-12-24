@@ -1,0 +1,4 @@
+loaded 0.0 llama-server [59675]: 64-bit    Footprint: 402 MB (16384 bytes per page) | 44 MB        0 B          0 B         22    Owned physical footprint (unmapped) (graphics) | phys_footprint: 403 MB | phys_fo
+short {'read': 267, 'read_s': 266.34, 'wrote': 61, 'write_s': 24.25, 'first': 1.0} gpu 95 | 冬天气温降低会抑制人体代谢，导致血液循环减慢和大脑供氧减少，从而引发困倦感。   低温环境下人体需要消耗更多能量维持体温，使得白天更容易感到
+middle {'read': 990, 'read_s': 298.58, 'wrote': 88, 'write_s': 26.36, 'first': 3.26} gpu 95 | 从周一到周五，项目组每天下午固定时间在不同会议室进行进度讨论，并安排记录人将结论写入共享文档。   会议地点按顺序轮换使用1至9号会议室，且
+exit 124
