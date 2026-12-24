@@ -298,6 +298,7 @@ fn start_dev_backend(_app: &AppHandle) -> Result<Child, String> {
                 .arg(main_py)
                 .current_dir(work_dir)
                 .env("KAGE_NO_TRAY", "1")
+                .env("KAGE_MIC", env::current_exe().unwrap_or_default().with_file_name("kage-mic"))
                 .env("KAGE_APP_PID", std::process::id().to_string())
                 .env("KAGE_MODE", "control")
                 .env("PYTHONUNBUFFERED", "1")

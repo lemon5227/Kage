@@ -2,7 +2,7 @@ import numpy as np
 import pytest
 
 from core import people
-from core.ears import KageEars, Loudness, after_name, as_hints, tidy
+from core.ears import KageEars, Loudness, Microphone, QuietMicrophone, after_name, as_hints, open_microphone, tidy
 
 
 @pytest.fixture(autouse=True)
@@ -177,3 +177,30 @@ def test_she_is_called_while_a_video_goes_on():
 def test_talk_without_a_pause_and_without_her_name_is_dropped():
     e = ears(*[said('解说') if i % 3 else QUIET for i in range(200)])
     assert e.listen() == '' and len(e._mic.chunks) > 5
+
+
+def helper(tmp_path, script):
+    program = tmp_path / 'kage-mic'
+    program.write_text('#!/bin/sh\n' + script)
+    program.chmod(0o755)
+    return str(program)
+
+
+def test_the_echo_free_microphone_is_used_when_the_app_brings_it(monkeypatch, tmp_path):
+    monkeypatch.setenv('KAGE_MIC', helper(tmp_path, 'head -c 6400 /dev/zero; sleep 5'))
+    mic = open_microphone()
+    assert isinstance(mic, QuietMicrophone) and len(mic.read()) == len(mic.read()) == 1600
+    mic.close()
+    monkeypatch.setenv('KAGE_MIC', '/nowhere')
+    assert type(open_microphone()) is Microphone
+
+
+def test_it_starts_again_after_the_microphone_changed(tmp_path):
+    mic = QuietMicrophone(helper(tmp_path, 'head -c 3200 /dev/zero'))
+    assert len(mic.read()) == 1600 and mic.read() is None and len(mic.read()) == 1600
+    mic.close()
+
+
+def test_a_helper_that_cannot_work_is_reported(tmp_path):
+    with pytest.raises(OSError):
+        QuietMicrophone(helper(tmp_path, 'exit 1')).read()

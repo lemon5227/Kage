@@ -8,9 +8,11 @@ from __future__ import annotations
 from collections import deque
 import logging
 import math
+import os
 from pathlib import Path
 import queue
 import re
+import subprocess
 import threading
 import time
 
@@ -136,6 +138,58 @@ def load_recognizer(folder: Path):
         rule1_min_trailing_silence=10, rule2_min_trailing_silence=STEADY_NOISE_END_S, rule3_min_utterance_length=60)
 
 
+class QuietMicrophone(Microphone):
+    """The same, without what this Mac plays itself: a video, music, her own voice (kage-mic.swift next to the app)."""
+
+    def __init__(self, program: str):
+        super().__init__()
+        self._program, self._helper = program, None
+
+    def read(self) -> np.ndarray | None:
+        if self._helper is None:
+            self._open()
+        try:
+            data = self._chunks.get(timeout=1)
+        except queue.Empty:
+            if self._heard or self._helper.poll() is not None:      # else the system is still asking for permission
+                self.close()
+            return None
+        if data is None:                        # it ended: another microphone, or it cannot work here
+            worked = self._heard
+            self.close()
+            if not worked:
+                raise OSError('麦克风没有声音：到“系统设置 > 隐私与安全性 > 麦克风”里允许 Kage')
+            return None
+        self._heard = True
+        return np.frombuffer(data, np.int16).astype(np.float32) / 32768
+
+    def _open(self) -> None:
+        self.clear()
+        self._heard = False
+        self._chunks = chunks = queue.Queue()
+        self._helper = helper = subprocess.Popen([self._program], stdout=subprocess.PIPE)
+
+        def store():
+            while len(data := helper.stdout.read(CHUNK * 2)) == CHUNK * 2:
+                chunks.put(data)
+            chunks.put(None)
+        threading.Thread(target=store, daemon=True).start()
+
+    def refresh(self) -> None:
+        """It notices a new microphone itself."""
+
+    def close(self) -> None:
+        helper, self._helper = self._helper, None
+        if helper is not None:
+            helper.kill()
+            helper.wait()
+
+
+def open_microphone() -> Microphone:
+    program = os.environ.get('KAGE_MIC', '')
+    return QuietMicrophone(program) if os.access(program, os.X_OK) else Microphone()
+
+
 def known_characters(folder: Path) -> frozenset[str]:
     try:
         lines = (folder / 'tokens.txt').read_text().splitlines()
@@ -157,7 +211,7 @@ class KageEars:
 
     def __init__(self, recognizer=None, microphone=None):
         self._recognizer = recognizer or load_recognizer(SPEECH_FOLDER / MODEL)
-        self._mic = microphone or Microphone()
+        self._mic = microphone or open_microphone()
         self._loud = Loudness()
         self._known = known_characters(SPEECH_FOLDER / MODEL)
         self._lock = threading.Lock()           # speaking and listening overlap for a moment

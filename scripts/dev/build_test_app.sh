@@ -17,5 +17,7 @@ mv "$app/Contents/MacOS/kage-avatar.new" "$app/Contents/MacOS/kage-avatar"
 mkdir -p "$app/Contents/Resources"
 cp icons/icon.icns "$app/Contents/Resources/icon.icns"
 cp ../../scripts/dev/test-app-Info.plist "$app/Contents/Info.plist"
+swiftc -O kage-mic.swift -o "$app/Contents/MacOS/kage-mic"
 identity=$(security find-identity -v -p codesigning | awk '/Apple Development/ {print $2; exit}')
+codesign --force --sign "${identity:--}" "$app/Contents/MacOS/kage-mic"
 codesign --force --sign "${identity:--}" "$app"
