@@ -1,0 +1,32 @@
+{"user": "今天天气怎么样", "kage": "今天多云，最高 8 度。", "heard": "后天会下雪吗", "to_kage": true}
+{"user": "今天天气怎么样", "kage": "今天多云，最高 8 度。", "heard": "那上海呢", "to_kage": true}
+{"user": "把桌面的报告移到归档", "kage": "报告.docx 移到了归档。", "heard": "撤销", "to_kage": true}
+{"user": "把桌面的报告移到归档", "kage": "报告.docx 移到了归档。", "heard": "顺便把下载文件夹也整理一下", "to_kage": true}
+{"user": "你是谁", "kage": "我是 Kage，你电脑上的桌面助手。", "heard": "你能帮我写邮件吗", "to_kage": true}
+{"user": "Python 的列表和元组有什么区别", "kage": "列表可以改，元组不能改。", "heard": "哪个更快", "to_kage": true}
+{"user": "Python 的列表和元组有什么区别", "kage": "列表可以改，元组不能改。", "heard": "没听懂，再说简单点", "to_kage": true}
+{"user": "打开微信", "kage": "微信打开了。", "heard": "给小李发一条说我晚点到", "to_kage": true}
+{"user": "我今天好累", "kage": "辛苦了，要不要放点音乐休息一下？", "heard": "不用了，陪我聊会儿吧", "to_kage": true}
+{"user": "我今天好累", "kage": "辛苦了，要不要放点音乐休息一下？", "heard": "我觉得这份工作没什么意思", "to_kage": true}
+{"user": "你是谁", "kage": "我是 Kage，你电脑上的桌面助手。", "heard": "讲个笑话", "to_kage": true}
+{"user": "打开微信", "kage": "微信打开了。", "heard": "关掉它", "to_kage": true}
+{"user": "把桌面的报告移到归档", "kage": "报告.docx 移到了归档。", "heard": "不对，是另一份报告", "to_kage": true}
+{"user": "今天天气怎么样", "kage": "今天多云，最高 8 度。", "heard": "冷不冷", "to_kage": true}
+{"user": "Python 的列表和元组有什么区别", "kage": "列表可以改，元组不能改。", "heard": "再详细一点", "to_kage": true}
+{"user": "打开微信", "kage": "微信打开了。", "heard": "现在几点了", "to_kage": true}
+{"user": "今天天气怎么样", "kage": "今天多云，最高 8 度。", "heard": "宝宝过来，把鞋穿上", "to_kage": false}
+{"user": "今天天气怎么样", "kage": "今天多云，最高 8 度。", "heard": "对对对，我也是这么想的", "to_kage": false}
+{"user": "把桌面的报告移到归档", "kage": "报告.docx 移到了归档。", "heard": "那我们明天上午十点公司见", "to_kage": false}
+{"user": "把桌面的报告移到归档", "kage": "报告.docx 移到了归档。", "heard": "哈哈哈哈", "to_kage": false}
+{"user": "你是谁", "kage": "我是 Kage，你电脑上的桌面助手。", "heard": "这个技能放早了，快撤快撤", "to_kage": false}
+{"user": "你是谁", "kage": "我是 Kage，你电脑上的桌面助手。", "heard": "啊", "to_kage": false}
+{"user": "Python 的列表和元组有什么区别", "kage": "列表可以改，元组不能改。", "heard": "喂，听得到吗，我刚才信号不好", "to_kage": false}
+{"user": "Python 的列表和元组有什么区别", "kage": "列表可以改，元组不能改。", "heard": "前方五百米右转进入辅路", "to_kage": false}
+{"user": "打开微信", "kage": "微信打开了。", "heard": "老公，晚饭吃什么", "to_kage": false}
+{"user": "打开微信", "kage": "微信打开了。", "heard": "感谢这位朋友送的小心心", "to_kage": false}
+{"user": "我今天好累", "kage": "辛苦了，要不要放点音乐休息一下？", "heard": "他们家那个孩子今年高考", "to_kage": false}
+{"user": "我今天好累", "kage": "辛苦了，要不要放点音乐休息一下？", "heard": "就是说嘛", "to_kage": false}
+{"user": "把桌面的报告移到归档", "kage": "报告.docx 移到了归档。", "heard": "的时候", "to_kage": false}
+{"user": "今天天气怎么样", "kage": "今天多云，最高 8 度。", "heard": "等一下我在开会呢", "to_kage": false}
+{"user": "Python 的列表和元组有什么区别", "kage": "列表可以改，元组不能改。", "heard": "Okay, so.", "to_kage": false}
+{"user": "打开微信", "kage": "微信打开了。", "heard": "你把车停哪儿了", "to_kage": false}

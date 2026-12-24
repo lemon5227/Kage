@@ -129,3 +129,11 @@ def test_a_quiet_speaker_still_counts_as_loud():
 
 def test_tidy():
     assert tidy('你好， 请问 Google Chrome 在哪？') == '你好，请问 Google Chrome 在哪？'
+
+
+def test_it_is_known_whether_her_name_was_said():
+    e = ears(said('Hey Kage'), said('打开微信'), *PAUSE, said('对呀'), *PAUSE)
+    assert (e.listen(), e.called) == ('打开微信', True)
+    assert (e.listen(), e.called) == ('对呀', False)
+    e = ears(said('Hey Kage'), *PAUSE, said('对呀'), *PAUSE)               # the name, a pause, then the request
+    assert (e.listen(), e.called) == ('对呀', True)

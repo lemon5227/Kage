@@ -20,6 +20,7 @@ from core.audio_orchestrator import AudioOrchestrator
 from core.background_lane import BackgroundLane
 from core.background_worker import BackgroundWorker
 from core.dialog_state_machine import DialogStateMachine
+from core.ears import REQUEST_WAIT_S
 from core.local_model_runtime import LocalModelRuntime
 from core.model_broker import ModelBroker
 from core.speech_engine import Speech, mouth_speak as _mouth_speak_engine
@@ -935,7 +936,8 @@ class KageServer:
             await self.mouth_speak(greeting)
 
         # 会话状态
-        in_conversation = False  # 是否在对话中
+        in_conversation = False  # 刚用声音说完一轮：不喊名字也可以接着说
+        listen_until = 0.0       # 接着说的时限；旁边的人说话不会把它延长
         heard_nothing_for = 0    # seconds between tries while the microphone cannot be opened
         if self.ears is not None:
             loop = asyncio.get_running_loop()
@@ -960,7 +962,7 @@ class KageServer:
                     else:
                         user_input = str(text_from_ws)
                     voice_emotion = "neutral"
-                    in_conversation = True
+                    in_conversation = False      # whoever types is not talking to her
                     self._active_turn_id = turn_id or f"ws-{uuid4().hex[:8]}"
                     print(f"👤 [Text] Master: {user_input}")
                     await self.send_message("transcription", {"text": user_input})
@@ -977,6 +979,7 @@ class KageServer:
                         await asyncio.sleep(0.05)
                         continue
 
+                    follow_up, wait_s = in_conversation, REQUEST_WAIT_S
                     # 检查是否需要等待唤醒词
                     if self.audio_orchestrator.should_wait_for_wakeword(in_conversation=in_conversation, ears=ears):
                             # 0. Wake Word Phase (待机模式)
@@ -998,7 +1001,9 @@ class KageServer:
                             in_conversation = True
                     else:
                         await self.send_state("LISTENING")
-                    listen_result = await self._hear(ears.listen, stop=lambda: not self._text_input_queue.empty())
+                        if follow_up:
+                            wait_s = max(0.1, listen_until - time.monotonic())
+                    listen_result = await self._hear(ears.listen, wait_s, stop=lambda: not self._text_input_queue.empty())
 
                     outcome = self.audio_orchestrator.normalize_listen_result(listen_result)
                     user_input = outcome.text
@@ -1016,6 +1021,9 @@ class KageServer:
                         await self.send_state(idle_decision.next_ui_state)
                         await asyncio.sleep(idle_decision.sleep_sec)
                         continue
+                    if follow_up and not ears.called and not await self._said_to_kage(user_input):
+                        await self.send_message("hearing", {"text": ""})        # not kept, not logged
+                        continue
                     
                     print(f"👤 Master: {user_input}")
                     await self.send_message("transcription", {"text": user_input})
@@ -1027,6 +1035,7 @@ class KageServer:
                     logger.exception("Turn failed")
                     log("server", "turn.error", error=str(e))
                     await self.mouth_speak("刚才出了点问题，这句没处理成，再说一遍好吗？")
+                listen_until = time.monotonic() + REQUEST_WAIT_S
             except Exception as e:                  # no microphone, or it was taken away: typing still works
                 if not heard_nothing_for:
                     logger.exception("Listening failed")
@@ -1037,6 +1046,11 @@ class KageServer:
                 retry = time.monotonic() + heard_nothing_for
                 while self.is_running and self._text_input_queue.empty() and time.monotonic() < retry:
                     await asyncio.sleep(0.1)
+
+    async def _said_to_kage(self, text: str) -> bool:
+        from core.addressed import to_kage
+        return await asyncio.to_thread(to_kage, text, self.assistant.history(), self.assistant.private_model,
+                                       self.session.pending_action is not None)
 
     async def _answer(self, text: str, emotion: str) -> None:
         """One request: decide and act (core.turn), then say, remember and log it, once."""

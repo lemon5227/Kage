@@ -134,6 +134,7 @@ def load_recognizer(folder: Path):
 
 class KageEars:
     wakeword_enabled = True
+    called = False                              # whether her name came with what listen() returned
 
     def __init__(self, recognizer=None, microphone=None):
         self._recognizer = recognizer or load_recognizer(SPEECH_FOLDER / MODEL)
@@ -202,13 +203,14 @@ class KageEars:
     def listen(self, timeout_sec: float = REQUEST_WAIT_S, stop=lambda: False) -> str:
         """The next sentence without the name, or '' when nobody began to speak in time or `stop()` said so."""
         until = time.monotonic() + timeout_sec
-        shown = ''
+        shown, self.called = '', False
         with self._lock:
             while not stop():
                 sentence = self._finished or self._hear()
                 self._finished = None
                 if sentence:
                     rest = after_name(sentence)
+                    self.called = self.called or rest is not None
                     request = tidy(sentence if rest is None else rest)
                     if request:
                         return request

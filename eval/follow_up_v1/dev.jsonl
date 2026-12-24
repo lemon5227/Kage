@@ -1,0 +1,24 @@
+{"user": "今天天气怎么样", "kage": "今天多云，最高 8 度。", "heard": "那明天呢", "to_kage": true}
+{"user": "今天天气怎么样", "kage": "今天多云，最高 8 度。", "heard": "要带伞吗", "to_kage": true}
+{"user": "把桌面的报告移到归档", "kage": "报告.docx 移到了归档。", "heard": "再移回去", "to_kage": true}
+{"user": "把桌面的报告移到归档", "kage": "报告.docx 移到了归档。", "heard": "那个文件夹里还有什么", "to_kage": true}
+{"user": "你是谁", "kage": "我是 Kage，你电脑上的桌面助手。", "heard": "你会做什么", "to_kage": true}
+{"user": "Python 的列表和元组有什么区别", "kage": "列表可以改，元组不能改。", "heard": "那元组能当字典的键吗", "to_kage": true}
+{"user": "Python 的列表和元组有什么区别", "kage": "列表可以改，元组不能改。", "heard": "给我举个例子", "to_kage": true}
+{"user": "打开微信", "kage": "微信打开了。", "heard": "声音小一点", "to_kage": true}
+{"user": "我今天好累", "kage": "辛苦了，要不要放点音乐休息一下？", "heard": "好啊放一首吧", "to_kage": true}
+{"user": "我今天好累", "kage": "辛苦了，要不要放点音乐休息一下？", "heard": "老板今天又让我加班了", "to_kage": true}
+{"user": "你是谁", "kage": "我是 Kage，你电脑上的桌面助手。", "heard": "谢谢", "to_kage": true}
+{"user": "打开微信", "kage": "微信打开了。", "heard": "帮我截个图", "to_kage": true}
+{"user": "今天天气怎么样", "kage": "今天多云，最高 8 度。", "heard": "哎，王者计算，不是在什么天上", "to_kage": false}
+{"user": "今天天气怎么样", "kage": "今天多云，最高 8 度。", "heard": "哎，对呀", "to_kage": false}
+{"user": "把桌面的报告移到归档", "kage": "报告.docx 移到了归档。", "heard": "Oh.", "to_kage": false}
+{"user": "把桌面的报告移到归档", "kage": "报告.docx 移到了归档。", "heard": "一路", "to_kage": false}
+{"user": "你是谁", "kage": "我是 Kage，你电脑上的桌面助手。", "heard": "如果爱好", "to_kage": false}
+{"user": "打开微信", "kage": "微信打开了。", "heard": "就特别快，这样吗？哎，嗨。", "to_kage": false}
+{"user": "Python 的列表和元组有什么区别", "kage": "列表可以改，元组不能改。", "heard": "妈你先吃吧，我等会儿就来", "to_kage": false}
+{"user": "打开微信", "kage": "微信打开了。", "heard": "喂，你好，快递放门口就行", "to_kage": false}
+{"user": "今天天气怎么样", "kage": "今天多云，最高 8 度。", "heard": "欢迎收看今天的新闻联播", "to_kage": false}
+{"user": "我今天好累", "kage": "辛苦了，要不要放点音乐休息一下？", "heard": "他昨天跟我说他不去了", "to_kage": false}
+{"user": "把桌面的报告移到归档", "kage": "报告.docx 移到了归档。", "heard": "嗯，那个，然后就是", "to_kage": false}
+{"user": "你是谁", "kage": "我是 Kage，你电脑上的桌面助手。", "heard": "你把盐递给我一下", "to_kage": false}
