@@ -506,10 +506,9 @@ pub fn run() {
             println!("🎯 Kage Launcher ready - auto starting backend");
             let handle = app.app_handle();
 
-            // Dev: force the launcher window to load from Vite dev server so edits to
-            // `public/launcher.html` take effect immediately.
-            #[cfg(debug_assertions)]
-            {
+            // Run by `tauri dev`: load the console from the Vite server so edits to `public/launcher.html` show at once.
+            // Not for every debug build: one with the pages inside must open without that server (it was all white).
+            if tauri::is_dev() {
                 let handle2 = handle.clone();
                 tauri::async_runtime::spawn(async move {
                     // Delay a bit to ensure the window exists.
