@@ -22,11 +22,14 @@ from pathlib import Path
 
 from core.storage import file_lock
 
-from core import wechat_reader
+from core import people, wechat_reader
 
 SEND_WITHOUT_ASKING = {'文件传输助手', 'wenbo yan'}
 ASK = re.compile(r'(?:用|在)?微信(?:上|里)?(?:给|跟|和)\s*(?P<to>[^，,：:说]{1,20}?)\s*(?:发(?:个|条)?(?:消息|信息|微信)?|说)'
                  r'\s*[：:，,]?\s*(?P<text>.+)$|(?:给|跟)\s*(?P<to2>[^，,：:说]{1,20}?)\s*发(?:个|条)?微信\s*[：:，,]?\s*(?P<text2>.+)$')
+# 给路普方发消息: who, but not what
+NO_TEXT = re.compile(r'(?:给|跟|和)\s*(?P<to>[^，,：:说给]{1,20}?)\s*发(?:个|条|一条)?(?:微信|消息|信息)[。.!！]?$')
+TEXT_WAIT_S = 60
 CONFIRM = re.compile(r'^(确认|确定|发吧|发送|可以发|好的?发|对)[。.!！]?$')
 CANCEL = re.compile(r'^(取消|不发了|算了|别发)[。.!！]?$')
 _pending: dict = {}
@@ -114,11 +117,28 @@ def _count(lines: list[str], text: str) -> int:
     return sum(key in re.sub(r'\W', '', _norm(line)) for line in lines)
 
 
+def _check_allowed() -> None:
+    """Typing and reading the window need two permissions. Without them macOS only says "error 1002": name the switch, and
+    let the system show its own question."""
+    import ApplicationServices
+    import Quartz
+    missing = []
+    if not ApplicationServices.AXIsProcessTrustedWithOptions({ApplicationServices.kAXTrustedCheckOptionPrompt: True}):
+        missing.append('辅助功能')
+    if not Quartz.CGPreflightScreenCaptureAccess():
+        Quartz.CGRequestScreenCaptureAccess()
+        missing.append('屏幕录制')
+    if missing:
+        raise RuntimeError(f'请在“系统设置 › 隐私与安全性”的“{"”和“".join(missing)}”里打开 Kage，再跟我说一遍。'
+                           '如果已经是打开的，先关掉再打开。')
+
+
 def _front() -> None:
     """Bring WeChat's main window up and to the front. `open -a` also reopens a closed main window, which
     `activate` does not: with the window closed the search popup never appears and every name looked unknown
     (demo recording, 10-25)."""
     import Quartz
+    _check_allowed()
     subprocess.run(['open', '-a', 'WeChat'], check=False, timeout=10)
     for _ in range(20):
         time.sleep(0.25)
@@ -219,19 +239,24 @@ def _search(query: str) -> tuple[dict | None, list[dict]]:
 
 
 def _similar(to: str) -> list[str]:
-    """Names that look like `to` (a typo or a partial name): search shorter pieces of it, rank by similarity."""
-    import difflib
+    """Names that sound or look like `to` (misheard, a typo, a partial name). WeChat also finds a name by its pinyin."""
     words = to.split()
     queries = [words[0]] if len(words) > 1 and len(words[0]) >= 2 else []
-    if not to.isascii() and len(to) > 2:
-        queries.append(to[:2])
+    if not to.isascii():
+        queries = [people.sound(to), *queries, *([to[:2]] if len(to) > 2 else []), people.sound(to[0])]
     names: list[str] = []
-    for query in queries:
+    for query in dict.fromkeys(queries):
         _, rows = _search(query)
         names += [r['text'].strip() for r in rows]
+        if any(people.likeness(to, name) >= 0.85 for name in names):
+            break
     _close_search()
-    scored = {n: difflib.SequenceMatcher(None, _norm(to), _norm(n)).ratio() for n in names}
-    return [n for n, score in sorted(scored.items(), key=lambda kv: -kv[1]) if score >= 0.4][:3]
+    return _closest(to, names)
+
+
+def _closest(to: str, names: list[str]) -> list[str]:
+    scores = {name: people.likeness(to, name) for name in names}
+    return sorted((name for name in scores if scores[name]), key=lambda name: -scores[name])[:3]
 
 
 def lookup(to: str) -> tuple[bool, list[str]]:
@@ -246,15 +271,12 @@ def lookup(to: str) -> tuple[bool, list[str]]:
 
 
 def _lookup(to: str) -> tuple[bool, list[str]]:
-    import difflib
     _front()
     _, rows = _search(to)
     _close_search()
     if any(_norm(r['text']) == _norm(to) for r in rows):
         return True, []
-    names = [r['text'].strip() for r in rows
-             if difflib.SequenceMatcher(None, _norm(to), _norm(r['text'])).ratio() >= 0.4]
-    return False, names[:3] or _similar(to)
+    return False, _closest(to, [r['text'].strip() for r in rows]) or _similar(to)
 
 
 def _not_found(to: str, text: str, names: list[str]) -> str:
@@ -262,6 +284,8 @@ def _not_found(to: str, text: str, names: list[str]) -> str:
         return f'没有发送：微信里没有叫“{to}”的联系人或群，名字是不是说错了？'
     _pending.clear()
     _pending.update({'to': names[0], 'text': text, 'time': time.time(), 'others': names[1:]})
+    if not text:
+        return f'微信里没有叫“{to}”的人。你是不是想发给“{names[0]}”？是的话直接说要发什么，不是就说“取消”。'
     others = f'（其它相近的：{"、".join(names[1:])}，说“发给 名字”换人）' if len(names) > 1 else ''
     return f'微信里没有叫“{to}”的人。你是不是想发给“{names[0]}”？说“确认”就发：{text}{others}'
 
@@ -316,6 +340,7 @@ def _send(to: str, text: str) -> str:
     # or the newest bubble (bottom of the pane) is this text: with an identical older message scrolled off,
     # the count can stay the same (demo take 4)
     if _count(after, text) > _count(before, text) or _count(after[-3:], text):
+        people.remember(to)
         return f'已发给 {title}：{text}'
     return f'已在和 {title} 的聊天里按了发送，但截图里没认出这条消息，请看一眼微信确认。'
 
@@ -330,6 +355,9 @@ EXTRA = [
 
 def parse(text: str) -> tuple[str, str] | None:
     text = str(text or '').strip()
+    match = NO_TEXT.search(text)
+    if match and '微信' in text:
+        return match['to'].strip(), ''
     match = ASK.search(text)
     if match:
         to = (match.group('to') or match.group('to2') or '').strip()
@@ -344,7 +372,7 @@ def parse(text: str) -> tuple[str, str] | None:
 
 
 EXTRACT_PROMPT = ('从下面这句话里找出微信消息的收件人和要发送的内容。只输出 JSON：{"to": "收件人", "text": "内容"}。'
-                  '收件人必须原样出现在句子里；内容不要加引号或称呼。\n句子：')
+                  '收件人必须原样出现在句子里；内容不要加引号或称呼；没说要发什么时 text 写空字符串。\n句子：')
 
 
 def extract(model, text: str) -> tuple[str, str] | None:
@@ -358,15 +386,36 @@ def extract(model, text: str) -> tuple[str, str] | None:
     except Exception:
         return None
     to, body = str(data.get('to') or '').strip(), str(data.get('text') or '').strip().strip('“”"')
-    if not to or not body or _norm(to) not in _norm(text):
+    if not to or _norm(to) not in _norm(text):
         return None
     return to, body
+
+
+def has_draft() -> bool:
+    return bool(_pending) and time.time() - _pending['time'] < 300
+
+
+def wants_text() -> bool:
+    """Kage asked what to write: the next sentence is the message."""
+    return bool(_pending) and not _pending['text'] and time.time() - _pending['time'] < TEXT_WAIT_S
+
+
+def _ask_to_send(to: str, body: str) -> str:
+    _pending.clear()
+    _pending.update({'to': to, 'text': body, 'time': time.time()})
+    return f'要用微信发给“{to}”：{body}\n说“确认”发送，说“取消”不发。'
 
 
 def follow_up(text: str) -> str | None:
     """"确认" / "取消" / "发给 X" after a send prompt — handled before intent routing (they are not new requests)."""
     text = str(text or '').strip()
-    if _pending and time.time() - _pending['time'] < 300:
+    if wants_text() and not CANCEL.match(text):
+        _last_reply['time'] = time.time()
+        if CONFIRM.match(text):                     # "对": the name was right
+            _pending['time'] = time.time()
+            return f"好，要发什么给“{_pending['to']}”？"
+        return _ask_to_send(_pending['to'], re.sub(r'^(?:就说|内容是)\s*[：:，,]?\s*', '', text))
+    if has_draft() and (_pending['text'] or CANCEL.match(text)):
         _last_reply['time'] = time.time()
         if CONFIRM.match(text):
             pending = dict(_pending)
@@ -406,11 +455,13 @@ def request(to: str, body: str) -> str:
         return f'没能打开微信搜索：{exc}'
     if not exists:
         return _not_found(to, body, similar)
+    if not body:
+        _pending.clear()
+        _pending.update({'to': to, 'text': '', 'time': time.time()})
+        return f'要发什么给“{to}”？直接说内容，不发就说“取消”。'
     if _norm(to) in allowlist():
         return send(to, body)
-    _pending.clear()
-    _pending.update({'to': to, 'text': body, 'time': time.time()})
-    return f'要用微信发给“{to}”：{body}\n说“确认”发送，说“取消”不发。'
+    return _ask_to_send(to, body)
 
 
 def answer_routed(text: str, model) -> str:

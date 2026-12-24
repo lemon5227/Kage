@@ -1,7 +1,8 @@
 #!/bin/bash
 # Build Kage.app with the pages inside it, so it opens without the Vite server. It runs this checkout's Python backend.
 #   scripts/dev/build_test_app.sh OUT/Kage.app
-# macOS asks again for the microphone and folders after each build: the program is a new one to it.
+# Signed with the developer certificate when there is one: macOS then keeps the permissions (microphone, accessibility)
+# given to the app. Unsigned, every build is a new program to it, and all of them are asked for again.
 set -euo pipefail
 app=${1:?where to put Kage.app}
 cd "$(dirname "$0")/../../kage-avatar"
@@ -14,4 +15,5 @@ mkdir -p "$app/Contents/MacOS"
 cp "$target/debug/kage-avatar" "$app/Contents/MacOS/kage-avatar.new"
 mv "$app/Contents/MacOS/kage-avatar.new" "$app/Contents/MacOS/kage-avatar"
 [ -f "$app/Contents/Info.plist" ] || cp ../../scripts/dev/test-app-Info.plist "$app/Contents/Info.plist"
-codesign --force --sign - "$app"
+identity=$(security find-identity -v -p codesigning | awk '/Apple Development/ {print $2; exit}')
+codesign --force --sign "${identity:--}" "$app"

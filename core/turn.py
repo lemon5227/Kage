@@ -126,12 +126,12 @@ async def _handle(turn: Turn, app) -> Reply:
             return reply
         if answer_to_question(text) is False:
             return Reply('好，不找了。', 'video_followup_cancel')
-    if len(text) <= 20:
+    from core import wechat_sender
+    if len(text) <= 20 or wechat_sender.wants_text():
         from core.skills.desktop import follow_up
         reply = await asyncio.to_thread(follow_up, text, app)
         if reply:
             return reply
-    from core import wechat_sender
     wechat_sender.drop_draft()                    # another request: a later "对" must not send it
     if pending is None and re.fullmatch('(我?确认|确定)[了吧]?', text.strip(TRIM)):
         return Reply('现在没有等你确认的事。', 'nothing_pending')

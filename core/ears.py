@@ -16,6 +16,8 @@ import time
 
 import numpy as np
 
+from core import people
+
 logger = logging.getLogger(__name__)
 RATE, CHUNK = 16000, 1600                   # 100 ms
 MODEL = 'sherpa-onnx-x-asr-480ms-streaming-zipformer-transducer-zh-en-punct-int8-2026-06-05'
@@ -128,8 +130,23 @@ def load_recognizer(folder: Path):
         tokens=str(folder / 'tokens.txt'), encoder=str(folder / 'encoder.int8.onnx'),
         decoder=str(folder / 'decoder.onnx'), joiner=str(folder / 'joiner.int8.onnx'), num_threads=1,
         decoding_method='modified_beam_search', hotwords_file=str(names), hotwords_score=2.0,
-        modeling_unit='cjkchar+bpe', bpe_vocab=str(vocab), enable_endpoint_detection=True,
+        modeling_unit='bpe', bpe_vocab=str(vocab), enable_endpoint_detection=True,
         rule1_min_trailing_silence=10, rule2_min_trailing_silence=STEADY_NOISE_END_S, rule3_min_utterance_length=60)
+
+
+def known_characters(folder: Path) -> frozenset[str]:
+    try:
+        lines = (folder / 'tokens.txt').read_text().splitlines()
+    except OSError:
+        return frozenset()
+    return frozenset(line.split(' ')[0].removeprefix('▁') for line in lines)
+
+
+def as_hints(names: list[str], known) -> str:
+    """Names in the form the recognizer wants: 路普方 -> 路 普 方. One character it does not know would void them all."""
+    spaced = [re.sub(r'(?<=[\u4e00-\u9fff])(?=[\u4e00-\u9fff])', ' ', name.strip()) for name in names]
+    return '/'.join(name for name in spaced if len(name) > 1 and '/' not in name
+                    and all(char in known for char in re.findall(r'[\u4e00-\u9fff]', name)))
 
 
 class KageEars:
@@ -140,13 +157,15 @@ class KageEars:
         self._recognizer = recognizer or load_recognizer(SPEECH_FOLDER / MODEL)
         self._mic = microphone or Microphone()
         self._loud = Loudness()
+        self._known = known_characters(SPEECH_FOLDER / MODEL)
         self._lock = threading.Lock()           # speaking and listening overlap for a moment
         self.on_partial = lambda text: None     # the words so far, while Kage is awake
         self._finished = None                   # a sentence that ended while waiting for the name
         self._new_sentence()
 
     def _new_sentence(self) -> None:
-        self._stream = self._recognizer.create_stream()
+        hints = as_hints(people.names(), self._known)
+        self._stream = self._recognizer.create_stream(hints) if hints else self._recognizer.create_stream()
         self._text, self._spoke, self._quiet = '', False, 0
         self._before = deque(maxlen=5)          # held back while the room is silent, so idling costs nothing
         self._active = False

@@ -1,7 +1,14 @@
 import numpy as np
 import pytest
 
-from core.ears import KageEars, Loudness, after_name, tidy
+from core import people
+from core.ears import KageEars, Loudness, after_name, as_hints, tidy
+
+
+@pytest.fixture(autouse=True)
+def no_names(monkeypatch):
+    monkeypatch.setattr(people, '_names', [])
+
 
 VOICE, QUIET = np.full(1600, 0.012, np.float32), np.zeros(1600, np.float32) + 0.0002      # rms 390 and 7
 
@@ -137,3 +144,18 @@ def test_it_is_known_whether_her_name_was_said():
     assert (e.listen(), e.called) == ('对呀', False)
     e = ears(said('Hey Kage'), *PAUSE, said('对呀'), *PAUSE)               # the name, a pause, then the request
     assert (e.listen(), e.called) == ('对呀', True)
+
+
+def test_known_names_are_given_to_the_recognizer():
+    known = frozenset('路普方王')
+    assert as_hints(['路普方', '王龘', 'Wenbo yan', 'a/b'], known) == '路 普 方/Wenbo yan'
+    assert as_hints([], known) == ''
+
+
+def test_names_are_remembered_newest_first(monkeypatch, tmp_path):
+    monkeypatch.setattr(people, 'FILE', tmp_path / 'data/people.json')
+    monkeypatch.setattr(people, '_names', None)
+    for name in ('张三', '路普方', '张三'):
+        people.remember(name)
+    monkeypatch.setattr(people, '_names', None)
+    assert people.names() == ['张三', '路普方']

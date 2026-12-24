@@ -969,6 +969,7 @@ class KageServer:
                             self._waking = asyncio.create_task(asyncio.to_thread(_local_runtime.wake))
                             await self.send_state("LISTENING")
                             await self.send_message("expression", {"name": "f02", "duration": 1.5})  # surprised
+                            await self.send_message("hearing", {"text": "我在听，请说"})
                             await asyncio.to_thread(self.mouth.chime)
                             in_conversation = True
                     else:
@@ -1020,9 +1021,12 @@ class KageServer:
                     await asyncio.sleep(0.1)
 
     async def _said_to_kage(self, text: str) -> bool:
+        from core import wechat_sender
         from core.addressed import to_kage
+        if wechat_sender.wants_text():              # she asked what to write; nothing is sent without "确认"
+            return True
         return await asyncio.to_thread(to_kage, text, self.assistant.history(), self.assistant.private_model,
-                                       self.session.pending_action is not None)
+                                       self.session.pending_action is not None or wechat_sender.has_draft())
 
     async def _answer(self, text: str, emotion: str) -> None:
         """One request: decide and act (core.turn), then say, remember and log it, once."""

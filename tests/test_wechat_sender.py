@@ -1,3 +1,6 @@
+import pytest
+
+
 from core import activity_log, wechat_sender as ws
 
 
@@ -91,3 +94,47 @@ def test_focus_change_stops_before_return(monkeypatch, tmp_path):
     monkeypatch.setattr(ws.time, 'sleep', lambda s: None)
     reply = ws.send('张三', 'hi')
     assert reply.startswith('没有发送：前台变成了 访达') and 'key code 36' not in keys
+
+
+def test_who_without_what_asks_for_the_text(monkeypatch):
+    """"给路普方发消息" used to become a message that says "消息"."""
+    sent = []
+    monkeypatch.setattr(ws, 'send', lambda to, text: sent.append((to, text)) or f'已发给 {to}：{text}')
+    monkeypatch.setattr(ws, 'lookup', lambda to: (True, []))
+    ws._pending.clear()
+    assert ws.parse('打开微信给陆普方发消息') == ('陆普方', '') and ws.parse('给张三发微信') == ('张三', '')
+    assert ws.answer('打开微信给张三发消息').startswith('要发什么给“张三”') and ws.wants_text()
+    assert ws.answer('就说我晚点到') == '要用微信发给“张三”：我晚点到\n说“确认”发送，说“取消”不发。' and not sent
+    assert ws.answer('确认').startswith('已发给') and sent == [('张三', '我晚点到')]
+    ws.answer('微信给张三发消息')
+    assert ws.answer('取消') == '好，不发了。' and not ws.wants_text()
+    ws.answer('微信给文件传输助手发消息')                     # may be sent to without asking, but not a sentence just overheard
+    assert ws.answer('在干嘛').startswith('要用微信发给') and len(sent) == 1
+
+
+def test_a_misheard_name_is_found_by_its_sound(monkeypatch):
+    pytest.importorskip('Foundation')
+    searched = []
+
+    def search(query):
+        searched.append(query)
+        return None, [{'text': name} for name in (['路普方'] if query in ('lupufang', 'lu') else [])]
+    monkeypatch.setattr(ws, '_front', lambda: None)
+    monkeypatch.setattr(ws, '_close_search', lambda: None)
+    monkeypatch.setattr(ws, '_search', search)
+    assert ws._lookup('陆普方') == (False, ['路普方']) and searched == ['陆普方', 'lupufang']
+    assert ws._lookup('陆方') == (False, ['路普方'])            # a syllable was lost
+    assert ws._lookup('王芳') == (False, [])
+    monkeypatch.setattr(ws, 'lookup', ws._lookup)
+    ws._pending.clear()
+    assert '你是不是想发给“路普方”' in ws.answer('打开微信给陆普方发消息')
+    assert ws.answer('对') == '好，要发什么给“路普方”？'
+    assert ws.answer('明天见').startswith('要用微信发给“路普方”：明天见')
+
+
+def test_missing_permission_names_the_switch(monkeypatch):
+    services, quartz = pytest.importorskip('ApplicationServices'), pytest.importorskip('Quartz')
+    monkeypatch.setattr(services, 'AXIsProcessTrustedWithOptions', lambda options: False)
+    monkeypatch.setattr(quartz, 'CGPreflightScreenCaptureAccess', lambda: True)
+    with pytest.raises(RuntimeError, match='辅助功能”里打开 Kage'):
+        ws._check_allowed()
