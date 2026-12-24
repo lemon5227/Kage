@@ -132,6 +132,14 @@ class SystemControlResult:
         )
 
 
+def permission_name(kind: str) -> str:
+    """What this macOS calls the switch in 系统设置 › 隐私与安全性 for 'control' (other apps) and 'screen'."""
+    import platform
+    new = int((platform.mac_ver()[0] or '0').split('.')[0]) >= 27
+    return {'control': '系统与 App 保护覆盖' if new else '辅助功能',
+            'screen': '录屏与系统录音' if new else '屏幕录制'}[kind]
+
+
 MEDIA_KEYS = {"playpause": 16, "next": 17, "previous": 18}          # NX_KEYTYPE_PLAY / NEXT / PREVIOUS
 
 
@@ -144,7 +152,7 @@ def _press_media_key(key: int) -> tuple[bool, str]:
     except ImportError:
         return False, "播放键需要 pyobjc"
     if not AXIsProcessTrusted():
-        return False, "需要在“系统设置 › 隐私与安全性 › 辅助功能”里允许 Kage"
+        return False, f"需要在“系统设置 › 隐私与安全性 › {permission_name('control')}”里允许 Kage"
     for state in (0xA, 0xB):                                            # down, up
         event = NSEvent.otherEventWithType_location_modifierFlags_timestamp_windowNumber_context_subtype_data1_data2_(
             14, (0, 0), state << 8, 0, 0, None, 8, (key << 16) | (state << 8), -1)

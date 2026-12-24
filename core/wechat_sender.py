@@ -1,8 +1,8 @@
 """D4b: send a WeChat text message, confirm-first, verified by OCR.
 
 WeChat has no scripting interface and almost no accessibility tree (see wechat_reader), so sending goes through
-keyboard input: ⌘F search → paste the contact name → OCR the result popup and click the exact-name entry under
-a contact/group section (Return would open the web search 搜一搜) → the chat title is read back by OCR and must
+keyboard input: ⌘F search → paste the contact name → OCR the result popup, move the highlight to the exact-name
+entry under a contact/group section, press Return only when it is there (else it could open the web search 搜一搜) → the chat title is read back by OCR and must
 equal the requested name before anything is typed → paste the text → Return → OCR checks one more bubble with
 that text than before. Text goes through the clipboard (typing Chinese through key events
 depends on the input method); the user's clipboard is restored afterwards.
@@ -36,15 +36,29 @@ _pending: dict = {}
 _last_reply = {'time': 0.0}      # a bare "确认" right after a WeChat turn must not fall through to the model
 
 
-def _osa(script: str) -> str:
-    result = subprocess.run(['osascript', '-e', script], capture_output=True, text=True, timeout=20)
-    if result.returncode != 0:
-        raise RuntimeError((result.stderr or 'osascript failed').strip()[:200])
-    return result.stdout.strip()
+KEYS = {'cmd+a': 0, 'cmd+f': 3, 'cmd+v': 9, 'return': 36, 'escape': 53, 'delete': 51, 'down': 125}
 
 
-def _keys(*steps: str) -> None:
-    _osa('tell application "System Events" to tell process "WeChat"\n' + '\n'.join(steps) + '\nend tell')
+def _to_wechat(event) -> None:
+    """Handed to WeChat itself, so it cannot land in another app. macOS 27 also refuses anything else from an app that was
+    only allowed to control WeChat; AppleScript's `keystroke` reports success there while nothing arrives."""
+    import Quartz
+    from AppKit import NSRunningApplication
+    apps = NSRunningApplication.runningApplicationsWithBundleIdentifier_(WECHAT_BUNDLE)
+    if not apps:
+        raise RuntimeError('微信没有打开')
+    Quartz.CGEventPostToPid(apps[0].processIdentifier(), event)
+
+
+def _keys(*names: str) -> None:
+    import Quartz
+    for name in names:
+        for down in (True, False):
+            event = Quartz.CGEventCreateKeyboardEvent(None, KEYS[name], down)
+            Quartz.CGEventSetFlags(event, Quartz.kCGEventFlagMaskCommand if name.startswith('cmd+') else 0)
+            _to_wechat(event)
+            time.sleep(0.05)
+        time.sleep(0.4 if name.startswith('cmd+') else 0)
 
 
 WECHAT_BUNDLE = 'com.tencent.xinWeChat'
@@ -85,11 +99,25 @@ def _set_clipboard(text: str) -> None:
     board.setString_forType_(text, NSPasteboardTypeString)
 
 
+def _front_app() -> tuple[str, str]:
+    """(bundle id, name) of the app in front, from the window list: NSWorkspace only updates in a process with a run loop."""
+    import Quartz
+    from AppKit import NSRunningApplication
+    for w in Quartz.CGWindowListCopyWindowInfo(Quartz.kCGWindowListOptionOnScreenOnly
+                                               | Quartz.kCGWindowListExcludeDesktopElements, Quartz.kCGNullWindowID):
+        if w.get('kCGWindowLayer') == 0 and w.get('kCGWindowAlpha', 1) > 0:
+            app = NSRunningApplication.runningApplicationWithProcessIdentifier_(w['kCGWindowOwnerPID'])
+            return (str(app.bundleIdentifier()) if app else ''), str(w.get('kCGWindowOwnerName', '别的应用'))
+    return '', '别的应用'
+
+
+def _is_front() -> bool:
+    return _front_app()[0] == WECHAT_BUNDLE
+
+
 def _ensure_front() -> None:
-    from AppKit import NSWorkspace
-    front = NSWorkspace.sharedWorkspace().frontmostApplication()
-    if front is None or str(front.bundleIdentifier()) != WECHAT_BUNDLE:
-        raise FocusLost(f"前台变成了 {front.localizedName() if front else '别的应用'}")
+    if not _is_front():
+        raise FocusLost(f'前台变成了 {_front_app()[1]}')
 
 
 @contextmanager
@@ -122,15 +150,15 @@ def _check_allowed() -> None:
     let the system show its own question."""
     import ApplicationServices
     import Quartz
+    from core.system_control import permission_name
     missing = []
     if not ApplicationServices.AXIsProcessTrustedWithOptions({ApplicationServices.kAXTrustedCheckOptionPrompt: True}):
-        missing.append('辅助功能')
+        missing.append(permission_name('control'))
     if not Quartz.CGPreflightScreenCaptureAccess():
         Quartz.CGRequestScreenCaptureAccess()
-        missing.append('屏幕录制')
+        missing.append(permission_name('screen'))
     if missing:
-        raise RuntimeError(f'请在“系统设置 › 隐私与安全性”的“{"”和“".join(missing)}”里打开 Kage，再跟我说一遍。'
-                           '如果已经是打开的，先关掉再打开。')
+        raise RuntimeError(f'请在“系统设置 › 隐私与安全性”的“{"”和“".join(missing)}”里允许 Kage（没有就按“+”加上），再跟我说一遍。')
 
 
 def _front() -> None:
@@ -144,7 +172,7 @@ def _front() -> None:
         time.sleep(0.25)
         for w in Quartz.CGWindowListCopyWindowInfo(Quartz.kCGWindowListOptionOnScreenOnly, Quartz.kCGNullWindowID):
             if (w.get('kCGWindowOwnerName', '') in ('WeChat', '微信') and w.get('kCGWindowLayer') == 0
-                    and w.get('kCGWindowBounds', {}).get('Width', 0) >= 500):
+                    and w.get('kCGWindowBounds', {}).get('Width', 0) >= 500 and _is_front()):
                 time.sleep(0.3)
                 return
     raise RuntimeError('微信主窗口没有显示出来（可能还在登录页）')
@@ -153,7 +181,7 @@ def _front() -> None:
 def _close_search() -> None:
     """Escape only while the search popup is open: an extra Escape closes WeChat's main window."""
     if _popup() is not None:
-        _keys('key code 53')
+        _keys('escape')
 
 
 def _main_window() -> int:
@@ -163,14 +191,29 @@ def _main_window() -> int:
     return windows[0]['id']
 
 
+def _pane_left(path) -> float:
+    """Where the chat begins: the chat list beside it can be dragged to any width, so its edge is looked up in the empty
+    strip above the title, going left from the middle until the background changes."""
+    from PIL import Image
+    with Image.open(path) as opened:
+        image = opened.convert('RGB')
+    y, middle = int(image.height * 0.008), image.width // 2
+    pane = image.getpixel((middle, y))
+    for x in range(middle, 0, -1):
+        if max(abs(a - b) for a, b in zip(pane, image.getpixel((x, y)))) >= 5:
+            return x
+    return image.width * 0.3
+
+
 def _read_pane() -> tuple[str, list[str]]:
     """(chat title, message texts between the title bar and the input box) of the WeChat main window."""
     image = wechat_reader.capture(_main_window())
     try:
-        boxes, width, height = wechat_reader.ocr(image)
+        boxes, _width, height = wechat_reader.ocr(image)
+        left = _pane_left(image)
     finally:
         image.unlink(missing_ok=True)
-    pane = [b for b in boxes if b['x'] > width * 0.3]
+    pane = [b for b in boxes if b['x'] > left]
     top = [b for b in pane if b['y'] < height * 0.06]
     # single-glyph boxes are title-bar icons (a narrow window adds a back arrow, read as "く")
     # and the "•••" menu button is read as "•••" / "●••" / "..." (no letters at all)
@@ -215,8 +258,8 @@ def _search(query: str) -> tuple[dict | None, list[dict]]:
     re-renders with a delay, so it is polled and its capture retried (a fixed wait missed it during the demo)."""
     _set_clipboard(query)
     _ensure_front()
-    _keys('keystroke "f" using command down', 'delay 0.4', 'keystroke "a" using command down',
-          'keystroke "v" using command down', 'delay 1.2')
+    _keys('cmd+f', 'cmd+a', 'delete', 'cmd+v')       # emptied first: the same name pasted over itself shows no results
+    time.sleep(0.8)
     for _ in range(4):
         popup = _popup()
         if popup is None:
@@ -235,6 +278,8 @@ def _search(query: str) -> tuple[dict | None, list[dict]]:
             image.unlink(missing_ok=True)
         popup['scale'] = width / popup['w']
         return popup, _entries(boxes, width)
+    if popup is None:                         # not "nobody has this name": WeChat shows the popup for every query
+        raise RuntimeError('搜索没有出来。系统如果在问能不能让 Kage 控制微信，请你决定；允许后再跟我说一遍。')
     return None, []
 
 
@@ -290,12 +335,32 @@ def _not_found(to: str, text: str, names: list[str]) -> str:
     return f'微信里没有叫“{to}”的人。你是不是想发给“{names[0]}”？说“确认”就发：{text}{others}'
 
 
-def _click(x: float, y: float) -> None:
-    import Quartz
-    for kind in (Quartz.kCGEventLeftMouseDown, Quartz.kCGEventLeftMouseUp):
-        event = Quartz.CGEventCreateMouseEvent(None, kind, (x, y), Quartz.kCGMouseButtonLeft)
-        Quartz.CGEventPost(Quartz.kCGHIDEventTap, event)
-        time.sleep(0.05)
+def _lit(image, row: dict) -> bool:
+    """Whether the search result with this name is the highlighted one: its background differs from the popup's."""
+    background = max(image.getcolors(image.width * image.height))[1]
+    beside = image.getpixel((max(0, int(row['x']) - 6), int(row['y'] + row['h'] / 2)))
+    return max(abs(a - b) for a, b in zip(background, beside)) >= 5
+
+
+def _open_result(popup: dict, name: str) -> bool:
+    """Open the chat with exactly this name: move the highlight down to it, look, and only then press Return."""
+    from PIL import Image
+    for _ in range(12):
+        path = wechat_reader.capture(popup['id'])
+        try:
+            boxes, width, _height = wechat_reader.ocr(path)
+            with Image.open(path) as opened:
+                image = opened.convert('RGB')
+        finally:
+            path.unlink(missing_ok=True)
+        if any(_norm(row['text']) == _norm(name) and _lit(image, row) for row in _entries(boxes, width)):
+            _ensure_front()
+            _keys('return')
+            return True
+        _ensure_front()
+        _keys('down')
+        time.sleep(0.2)
+    return False
 
 
 def send(to: str, text: str) -> str:
@@ -319,10 +384,9 @@ def _send(to: str, text: str) -> str:
     if popup is None or not exact:
         _close_search()
         return f'没有发送：微信搜索里没找到名字正好是“{to}”的联系人或群。'
-    hit = exact[0]
-    _ensure_front()
-    _click(popup['x'] + (hit['x'] + hit['w'] / 2) / popup['scale'],
-           popup['y'] + (hit['y'] + hit['h'] / 2) / popup['scale'])
+    if not _open_result(popup, to):
+        _close_search()
+        return f'没有发送：在微信搜索里选不中“{to}”。'
     time.sleep(1.2)
     title, before = _read_pane()
     if _norm(title) != _norm(to):
@@ -331,9 +395,9 @@ def _send(to: str, text: str) -> str:
         return f'没有发送：搜索“{to}”打开的是“{shown}”，和收件人对不上。'
     _set_clipboard(text)
     _ensure_front()                                       # right before the paste …
-    _keys('keystroke "v" using command down', 'delay 0.4')
+    _keys('cmd+v')
     _ensure_front()                                       # … and before Return (the user may have clicked away)
-    _keys('key code 36')
+    _keys('return')
     time.sleep(1.5)
     _, after = _read_pane()
     # Sent = one more bubble with this text than before (a short chat shows new bubbles near the top).
@@ -410,11 +474,13 @@ def follow_up(text: str) -> str | None:
     """"确认" / "取消" / "发给 X" after a send prompt — handled before intent routing (they are not new requests)."""
     text = str(text or '').strip()
     if wants_text() and not CANCEL.match(text):
+        if '微信' in text and parse(text):           # the request said again, or another one: not the message
+            return None
         _last_reply['time'] = time.time()
         if CONFIRM.match(text):                     # "对": the name was right
             _pending['time'] = time.time()
             return f"好，要发什么给“{_pending['to']}”？"
-        return _ask_to_send(_pending['to'], re.sub(r'^(?:就说|内容是)\s*[：:，,]?\s*', '', text))
+        return _ask_to_send(_pending['to'], re.sub(r'^(?:(?:就说|内容是)\s*[：:，,]?\s*|发(?:送|一句|一条)?\s*[：:，,]\s*|发(?:一句)?(?=你好|您好|早安|早上好|晚安|晚上好|圣诞|新年|生日|谢谢))', '', text))
     if has_draft() and (_pending['text'] or CANCEL.match(text)):
         _last_reply['time'] = time.time()
         if CONFIRM.match(text):
@@ -449,6 +515,7 @@ def just_talked() -> bool:
 def request(to: str, body: str) -> str:
     """Check the recipient in WeChat, then send (pre-approved recipients) or ask for "确认"."""
     _last_reply['time'] = time.time()
+    _pending.clear()                                # if this one fails, a "确认" must not send the one before
     try:
         exists, similar = lookup(to)
     except Exception as exc:

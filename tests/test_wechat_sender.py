@@ -64,7 +64,7 @@ def test_unverified_send_claim_is_flagged():
 def test_title_ignores_icons(monkeypatch, tmp_path):
     from pathlib import Path
     image = tmp_path / 'x.png'
-    image.write_bytes(b'')
+    pytest.importorskip('PIL.Image').new('RGB', (2000, 1400)).save(image)
     boxes = [{'text': 'Wenbo yan', 'x': 700, 'y': 40, 'w': 150, 'h': 30}, {'text': '●••', 'x': 1900, 'y': 44, 'w': 30, 'h': 17},
              {'text': 'く', 'x': 640, 'y': 40, 'w': 20, 'h': 30}, {'text': '你好', 'x': 900, 'y': 600, 'w': 60, 'h': 30}]
     monkeypatch.setattr(ws, '_main_window', lambda: 1)
@@ -74,15 +74,15 @@ def test_title_ignores_icons(monkeypatch, tmp_path):
 
 
 def test_focus_change_stops_before_return(monkeypatch, tmp_path):
-    """Checks: before the click, before the paste, before Return — the third fails, so Return is never sent."""
-    keys, fronts = [], iter([None, None, ws.FocusLost('前台变成了 访达')])
+    """Checks: before the paste, before Return — the second fails, so Return is never sent."""
+    keys, fronts = [], iter([None, ws.FocusLost('前台变成了 访达')])
     monkeypatch.setattr(ws, 'Path', lambda p: tmp_path / 'lock')
     monkeypatch.setattr(ws, '_clipboard', lambda: [])
     monkeypatch.setattr(ws, '_restore_clipboard', lambda saved: None)
     monkeypatch.setattr(ws, '_set_clipboard', lambda text: None)
     monkeypatch.setattr(ws, '_front', lambda: None)
-    monkeypatch.setattr(ws, '_search', lambda q: ({'x': 0, 'y': 0, 'scale': 2}, [{'text': '张三', 'x': 0, 'y': 0, 'w': 2, 'h': 2}]))
-    monkeypatch.setattr(ws, '_click', lambda x, y: None)
+    monkeypatch.setattr(ws, '_search', lambda q: ({'id': 1, 'x': 0, 'y': 0, 'scale': 2}, [{'text': '张三', 'x': 0, 'y': 0, 'w': 2, 'h': 2}]))
+    monkeypatch.setattr(ws, '_open_result', lambda popup, name: True)
     monkeypatch.setattr(ws, '_read_pane', lambda: ('张三', []))
     monkeypatch.setattr(ws, '_keys', lambda *steps: keys.extend(steps))
 
@@ -93,7 +93,7 @@ def test_focus_change_stops_before_return(monkeypatch, tmp_path):
     monkeypatch.setattr(ws, '_ensure_front', front)
     monkeypatch.setattr(ws.time, 'sleep', lambda s: None)
     reply = ws.send('张三', 'hi')
-    assert reply.startswith('没有发送：前台变成了 访达') and 'key code 36' not in keys
+    assert reply.startswith('没有发送：前台变成了 访达') and 'return' not in keys
 
 
 def test_who_without_what_asks_for_the_text(monkeypatch):
@@ -136,5 +136,69 @@ def test_missing_permission_names_the_switch(monkeypatch):
     services, quartz = pytest.importorskip('ApplicationServices'), pytest.importorskip('Quartz')
     monkeypatch.setattr(services, 'AXIsProcessTrustedWithOptions', lambda options: False)
     monkeypatch.setattr(quartz, 'CGPreflightScreenCaptureAccess', lambda: True)
-    with pytest.raises(RuntimeError, match='辅助功能”里打开 Kage'):
-        ws._check_allowed()
+    for version, name in (('26.1', '辅助功能'), ('27.4', '系统与 App 保护覆盖')):
+        monkeypatch.setattr('platform.mac_ver', lambda version=version: (version, ('', '', ''), ''))
+        with pytest.raises(RuntimeError, match=f'{name}”里允许 Kage'):
+            ws._check_allowed()
+
+
+def test_return_is_pressed_only_on_the_highlighted_name(monkeypatch, tmp_path):
+    Image = pytest.importorskip('PIL.Image')
+    names, at, keys = ['路普方', '路普方的群'], [0], []
+
+    def capture(window):
+        image = Image.new('RGB', (400, 300), (30, 30, 30))
+        image.paste((42, 42, 42), (0, 60 + 100 * at[0], 400, 140 + 100 * at[0]))
+        image.save(tmp_path / 'popup.png')
+        return tmp_path / 'popup.png'
+
+    def press(*pressed):
+        keys.extend(pressed)
+        at[0] += pressed == ('down',)
+    boxes = [{'text': '联系人', 'x': 20, 'y': 10, 'w': 50, 'h': 20}] + [
+        {'text': name, 'x': 100, 'y': 90 + 100 * i, 'w': 80, 'h': 20} for i, name in enumerate(names)]
+    monkeypatch.setattr(ws.wechat_reader, 'capture', capture)
+    monkeypatch.setattr(ws.wechat_reader, 'ocr', lambda path: (boxes, 400, 300))
+    monkeypatch.setattr(ws, '_ensure_front', lambda: None)
+    monkeypatch.setattr(ws, '_keys', press)
+    monkeypatch.setattr(ws.time, 'sleep', lambda s: None)
+    assert ws._open_result({'id': 1}, '路普方的群') and keys == ['down', 'return']
+    keys.clear()
+    assert not ws._open_result({'id': 1}, '别人') and 'return' not in keys
+
+
+@pytest.mark.parametrize('list_width', [600, 900])
+def test_the_title_is_found_at_any_width_of_the_chat_list(monkeypatch, tmp_path, list_width):
+    Image = pytest.importorskip('PIL.Image')
+    path = tmp_path / 'window.png'
+    image = Image.new('RGB', (2358, 1400), (30, 30, 30))
+    image.paste((45, 45, 45), (0, 0, list_width, 1400))
+    image.save(path)
+    boxes = [{'text': '搜索', 'x': 157, 'y': 43, 'w': 60, 'h': 20},
+             {'text': '路普方', 'x': list_width + 27, 'y': 41, 'w': 90, 'h': 30}]
+    monkeypatch.setattr(ws, '_main_window', lambda: 1)
+    monkeypatch.setattr(ws.wechat_reader, 'capture', lambda window: path)
+    monkeypatch.setattr(ws.wechat_reader, 'ocr', lambda p: (boxes, 2358, 1400))
+    assert ws._read_pane()[0] == '路普方'
+
+
+def test_a_search_that_never_opened_is_not_reported_as_an_unknown_name(monkeypatch):
+    for name in ('_front', '_ensure_front', '_restore_clipboard'):
+        monkeypatch.setattr(ws, name, lambda *a: None)
+    monkeypatch.setattr(ws, '_clipboard', lambda: None)
+    monkeypatch.setattr(ws, '_set_clipboard', lambda text: None)
+    monkeypatch.setattr(ws, '_keys', lambda *names: None)
+    monkeypatch.setattr(ws, '_popup', lambda: None)
+    monkeypatch.setattr(ws.time, 'sleep', lambda s: None)
+    reply = ws.request('路普方', '你好')
+    assert '搜索没有出来' in reply and '没有叫' not in reply and not ws.has_draft()
+
+
+def test_the_request_said_again_is_not_taken_as_the_message():
+    ws._pending.clear()
+    ws._pending.update({'to': '路普方', 'text': '', 'time': ws.time.time()})
+    assert ws.follow_up('打开微信给陆普方发消息') is None
+    for said, meant in (('发你好', '你好'), ('发货了吗', '发货了吗'), ('晚上见', '晚上见')):
+        ws._pending.update({'to': '路普方', 'text': '', 'time': ws.time.time()})
+        assert f'发给“路普方”：{meant}\n' in ws.follow_up(said)
+    ws._pending.clear()
