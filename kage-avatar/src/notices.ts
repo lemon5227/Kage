@@ -31,7 +31,7 @@ function ensureStyles(): void {
   const style = document.createElement('style');
   style.id = 'kage-notice-style';
   style.textContent = `
-    .kage-notice { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%);
+    .kage-notice { position: fixed; left: 50%; bottom: 48px; transform: translateX(-50%);
       width: min(340px, calc(100vw - 24px)); box-sizing: border-box; padding: 12px 14px;
       border-radius: 14px; background: rgba(255,255,255,0.94); color: #1f2329;
       font: 13px/1.5 -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
@@ -43,7 +43,7 @@ function ensureStyles(): void {
     .kage-notice button { border: 0; border-radius: 8px; padding: 6px 10px; font: inherit; cursor: pointer;
       background: #eef0f3; color: #1f2329; }
     .kage-notice button.primary { background: #2563eb; color: white; }
-    .kage-toast { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); box-sizing: border-box;
+    .kage-toast { position: fixed; left: 50%; bottom: 48px; transform: translateX(-50%); box-sizing: border-box;
       width: max-content; max-width: calc(100vw - 16px); padding: 8px 12px;
       border-radius: 10px; background: rgba(31,35,41,0.9); color: white; font: 12px -apple-system, sans-serif;
       z-index: 9001; }
@@ -162,7 +162,7 @@ export function showTurnReview(turnId: string, ms = 30000): void {
   reviewEl?.remove();
   const el = document.createElement('div');
   el.className = 'kage-toast';
-  el.style.bottom = card ? '180px' : '18px';
+  el.style.bottom = card ? '210px' : '48px';
   el.setAttribute('role', 'group');
   el.setAttribute('aria-label', '这次做得对吗');
   const label = document.createElement('span');

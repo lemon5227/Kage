@@ -198,6 +198,7 @@ app.include_router(launch_router)
 
 class KageServer:
     _stuck_hearing: asyncio.Task | None = None          # a microphone call that does not return (see _hear)
+    _mic_level: int | None = None                       # what the window shows: 0-4, -1 = hears nothing, None = not opened
 
     def __init__(self, config: dict | None = None):
         logger.info("Initializing Kage Server (Heavy Load)...")
@@ -461,6 +462,7 @@ class KageServer:
         except Exception:
             pass
         logger.info("Client connected!")
+        await self.send_message("mic", {"level": self._mic_level})
         await self.send_state("IDLE")
 
     async def disconnect(self, websocket: WebSocket):
@@ -911,6 +913,12 @@ class KageServer:
             loop = asyncio.get_running_loop()
             self.ears.on_partial = lambda text: asyncio.run_coroutine_threadsafe(
                 self.send_message("hearing", {"text": text}), loop)
+
+            def level_changed(level: int) -> None:
+                if level != self._mic_level:
+                    self._mic_level = level
+                    asyncio.run_coroutine_threadsafe(self.send_message("mic", {"level": level}), loop)
+            self.ears.on_level = level_changed
         
         while self.is_running:
             try:
@@ -969,7 +977,6 @@ class KageServer:
                             self._waking = asyncio.create_task(asyncio.to_thread(_local_runtime.wake))
                             await self.send_state("LISTENING")
                             await self.send_message("expression", {"name": "f02", "duration": 1.5})  # surprised
-                            await self.send_message("hearing", {"text": "我在听，请说"})
                             await asyncio.to_thread(self.mouth.chime)
                             in_conversation = True
                     else:
@@ -1015,6 +1022,8 @@ class KageServer:
                     log("server", "listen.error", error=str(e))
                 heard_nothing_for = min(heard_nothing_for * 2 or 1, 30)
                 in_conversation = False
+                self._mic_level = -1
+                await self.send_message("mic", {"level": -1})
                 await self.send_state("IDLE")
                 retry = time.monotonic() + heard_nothing_for
                 while self.is_running and self._text_input_queue.empty() and time.monotonic() < retry:

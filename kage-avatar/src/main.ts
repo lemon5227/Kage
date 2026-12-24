@@ -2,6 +2,7 @@ import './style.css';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { AVATAR_STORAGE_KEY, DEFAULT_AVATAR, chosenAvatar, type AvatarView } from './avatar';
 import { caption, handleProactive, initNotices, showTurnReview } from './notices';
+import { showOffline, showStatus } from './status';
 import { SIZE_STORAGE_KEY, applySize } from './size';
 
 const canvas = document.createElement('canvas');
@@ -18,6 +19,7 @@ canvas.addEventListener('mousedown', () => {
 });
 canvas.addEventListener('pointerdown', () => canvas.focus());
 
+showOffline();
 const resize = () => applySize().catch((error) => console.error('cannot resize the window', error));
 resize();
 
@@ -100,6 +102,8 @@ function setupWebSocket(avatar: AvatarView) {
     try {
       const data = JSON.parse(event.data);
 
+      showStatus(data);
+
       // Handle Speaking State
       if (data.type === "state") {
         console.log("State:", data.state, data.dialog_phase || "", data.pending_kind || "");
@@ -175,6 +179,7 @@ function setupWebSocket(avatar: AvatarView) {
 
   socket.onclose = () => {
     console.log("Disconnected. Retrying in 3s...");
+    showOffline();
     if (reconnectTimer) {
       return;
     }

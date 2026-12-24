@@ -204,3 +204,11 @@ def test_it_starts_again_after_the_microphone_changed(tmp_path):
 def test_a_helper_that_cannot_work_is_reported(tmp_path):
     with pytest.raises(OSError):
         QuietMicrophone(helper(tmp_path, 'exit 1')).read()
+
+
+def test_the_microphone_level_follows_the_sound():
+    levels = []
+    e = ears(np.zeros(1600, np.float32), said('打开'), np.zeros(1600, np.float32))
+    e.on_level = levels.append
+    e.wait_for_wakeword(0.02)
+    assert levels[0] == 0 and max(levels) >= 2 and all(0 <= level <= 4 for level in levels)

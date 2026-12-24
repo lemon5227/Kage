@@ -216,6 +216,7 @@ class KageEars:
         self._known = known_characters(SPEECH_FOLDER / MODEL)
         self._lock = threading.Lock()           # speaking and listening overlap for a moment
         self.on_partial = lambda text: None     # the words so far, while Kage is awake
+        self.on_level = lambda level: None      # 0 (quiet) to 4 (loud), every 100 ms; -1: only digital silence arrives
         self._levels, self._last = deque([0.0] * 12, maxlen=12), deque(maxlen=4)         # loudness and sound just before now
         self._caller = 0.0                      # how loud the person was who called her: while awake, softer talk is not for her
         self._finished = None                   # a sentence that ended while waiting for the name
@@ -243,6 +244,8 @@ class KageEars:
         if chunk is None:
             return None
         level, strength = self._loud(chunk), self._loud.level
+        dead = getattr(self._mic, '_silent', 0) >= 50
+        self.on_level(-1 if dead else level if level < 2 else 2 + (strength > 300) + (strength > 1000))
         if level == 2 and self._active and NEARER * strength > sorted(self._levels)[-3]:
             self._new_sentence()                # somebody near begins to speak while a video or others go on
             self._before.extend(self._last)

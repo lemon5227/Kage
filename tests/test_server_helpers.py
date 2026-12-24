@@ -315,7 +315,11 @@ def test_without_a_microphone_she_stays_quiet_and_typing_works(monkeypatch):
     server.is_running, server._heartbeat_enabled, server._text_only_mode, server._ui_state = True, False, False, 'IDLE'
     server.ears, server._active_turn_id = Ears(), None
     server.audio_orchestrator = SimpleNamespace(should_wait_for_wakeword=lambda **k: True)
-    server.mouth_speak, server._answer, server.send_state, server.send_message = speak, answer, nothing, nothing
+    sent = []
+
+    async def send(kind, data):
+        sent.append((kind, data))
+    server.mouth_speak, server._answer, server.send_state, server.send_message = speak, answer, nothing, send
 
     async def go():
         server._text_input_queue = asyncio.Queue()
@@ -325,6 +329,7 @@ def test_without_a_microphone_she_stays_quiet_and_typing_works(monkeypatch):
         await asyncio.wait_for(loop, 3)
     asyncio.run(go())
     assert said == ['Kage 在这。'] and answered == ['你好'] and len(tries) <= 3
+    assert ('mic', {'level': -1}) in sent                # the window says that she cannot hear
 
 
 def test_typing_is_answered_while_the_microphone_waits_for_permission():
