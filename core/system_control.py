@@ -223,7 +223,7 @@ def system_control(target: str, action: str, value: str | None = None) -> str:
 
     # --- Volume: every script ends by reading the level back ---
     if t in ("volume", "sound"):
-        change = {"mute": "set volume with output muted true", "unmute": "set volume with output muted false",
+        change = {"mute": "set volume with output muted", "unmute": "set volume without output muted",
                   "up": f"set volume output volume (cur + {VOLUME_STEP})", "down": f"set volume output volume (cur - {VOLUME_STEP})"}.get(a)
         want = None
         if a == "set":
@@ -240,7 +240,7 @@ def system_control(target: str, action: str, value: str | None = None) -> str:
             f"{change}\nset s to (get volume settings)\n"
             'return ((output volume of s) as text) & "," & ((output muted of s) as text)')
         if code != 0:
-            return SystemControlResult(False, err.strip()[:120] or "系统没有响应").to_json()
+            return SystemControlResult(False, "系统没有执行这个调整", {"error": err.strip()[:120]}).to_json()
         level, _, muted = out.strip().partition(",")
         if not level.isdigit():
             return SystemControlResult(False, "现在用的音箱或耳机不能由电脑调音量").to_json()
