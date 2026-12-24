@@ -1,6 +1,8 @@
 # pyright: reportGeneralTypeIssues=false
 import asyncio
+from collections import deque
 from concurrent.futures import ThreadPoolExecutor
+import copy
 import json
 import logging
 import time
@@ -25,7 +27,7 @@ from core.local_model_runtime import LocalModelRuntime
 from core.model_broker import ModelBroker
 from core.speech_engine import Speech, mouth_speak as _mouth_speak_engine
 from core.trace import log
-from core.turn import Turn, handle_turn
+from core.turn import Reply, Turn, handle_turn
 from core import config as config_store
 from core.routes import models as model_routes
 
@@ -412,6 +414,8 @@ class KageServer:
         self.session = self.session_manager
         self.dialog_state = DialogStateMachine(self.session)
         self.background_lane = BackgroundLane()
+        self._background_done: deque = deque()          # (request, Reply, ms, asked by voice), told by the main loop
+        self._voice_jobs: set[str] = set()
         self.audio_orchestrator = AudioOrchestrator(
             wakeword_enabled_cfg=self._wakeword_enabled_cfg,
         )
@@ -618,16 +622,6 @@ class KageServer:
                         except Exception:
                             logger.warning("Could not record failure for evolution", exc_info=True)
                 await self._maybe_request_teaching(job)
-            return
-        notification = self._background_completion_notification(event, job)
-        if notification:
-            self._log_server_event(
-                "job.notification",
-                event=event,
-                job_id=str(job.get("job_id") or ""),
-                task_type=str(job.get("task_type") or ""),
-            )
-            await self.mouth_speak(notification, "neutral")
 
     async def _deliver_proactive_notifications(self, notifications: list[dict[str, Any]]) -> None:
         """Deliver heartbeat notifications: always as a UI event, spoken only when idle.
@@ -845,58 +839,32 @@ class KageServer:
                     await self.interrupt_speech(reason="voice_barge_in")
                 return
 
-    def _background_task_label(self, task_type: str) -> str:
-        task = str(task_type or "").strip()
-        labels = {
-            "multi_step_or_long_task": "后台任务",
-            "desktop_cleanup": "桌面整理",
-            "search": "搜索任务",
-            "cleanup": "整理任务",
-        }
-        return labels.get(task, "后台任务")
-
-    def _should_notify_background_completion(self, event: str, job: dict[str, Any]) -> bool:
-        allowed = ("completed", "failed", "stopped") if job.get('task_type') == 'browser_experiment' else ("completed", "failed")
-        if str(event or "") not in allowed:
-            return False
-        if not bool(job.get("notify_on_finish", True)):
-            return False
-        if self.active_websocket is None:
-            return False
-        return str(self._ui_state or "IDLE") == "IDLE"
-
-    def _background_completion_notification(self, event: str, job: dict[str, Any]) -> str:
-        if not self._should_notify_background_completion(event, job):
-            return ""
-        if job.get('task_type') == 'browser_experiment':
-            result = job.get('result') if isinstance(job.get('result'), dict) else {}
-            status = result.get('task_status') or job.get('status')
-            if status == 'failed':
-                if result.get('check_available') is True and result.get('check_passed') is False:
-                    return '浏览器实验未通过检查。'
-                return '浏览器实验执行失败，目标未确认。'
-            messages = {
-                'completed': '浏览器实验检查通过了。',
-                'unknown': '浏览器实验已结束，结果待确认。',
-                'stopped': '浏览器实验已停止。',
-            }
-            return messages.get(status, '浏览器实验已结束，结果待确认。')
-        label = self._background_task_label(str(job.get("task_type") or ""))
-        if str(event or "") == "completed":
-            done = (job.get("result") or {}).get("final_text") if isinstance(job.get("result"), dict) else ""
-            return str(done or f"{label}完成了。")
-        return f"{label}没做成，要我再试一次就直接说。"
-
     async def _process_background_job(self, job: dict[str, Any], context: Any = None) -> dict[str, Any]:
-        runner = context or getattr(self, "background_agentic_loop", self.agentic_loop)
-        loop_result = await runner.run(
-            user_input=str(job.get("input_text") or ""),
-            current_emotion="neutral",
-        )
-        return {
-            "final_text": str(loop_result.final_text or "").strip(),
-            "tool_calls_executed": len(loop_result.tool_calls_executed or []),
-        }
+        """The same steps and rules as a request in front, with a model loop of its own. `_tell_finished` says the result."""
+        from core.skills import task
+        job_id, request, started = str(job.get("job_id") or ""), str(job.get("input_text") or ""), time.monotonic()
+        behind = copy.copy(self.assistant)
+        behind.loop = context or self.background_agentic_loop
+        behind.trajectories = behind.direct = None               # these follow one request at a time: the one in front
+        reply = Reply("没做成，出了点问题。要我再试一次就直接说。", "background_failed")
+        try:
+            reply = await task.run(Turn(request, id=job_id), behind)
+        finally:
+            self._background_done.append((request, reply, int((time.monotonic() - started) * 1000), job_id in self._voice_jobs))
+            self._voice_jobs.discard(job_id)
+        return {"final_text": reply.text, "tool_calls_executed": len(reply.tools)}
+
+    async def _tell_finished(self) -> bool:
+        """Say how one background task ended. True when it asks something and the user was talking, not typing."""
+        request, reply, elapsed_ms, by_voice = self._background_done.popleft()
+        self._active_turn_id = f"job-{uuid4().hex[:8]}"
+        if reply.pending is not None:
+            self.session.pending_action = reply.pending
+        text = f"后台那件事：{reply.text}"
+        await self.mouth_speak(text)
+        self.session.add_turn("assistant", text, private=reply.private, tools=kept(reply.tools))
+        self._log_turn(request, reply, elapsed_ms)
+        return by_voice and reply.pending is not None
 
     async def _hear(self, listen, *args, **kwargs):
         """What the microphone gives, or None when something was typed and the microphone does not let go.
@@ -966,6 +934,10 @@ class KageServer:
                     self._active_turn_id = turn_id or f"ws-{uuid4().hex[:8]}"
                     print(f"👤 [Text] Master: {user_input}")
                     await self.send_message("transcription", {"text": user_input})
+                elif self._background_done and self.active_websocket is not None:
+                    in_conversation = await self._tell_finished()
+                    listen_until = time.monotonic() + REQUEST_WAIT_S
+                    continue
                 else:
                     if self._text_only_mode:
                         # Benchmark/CLI mode: no mic capture, text-only loop.
@@ -1062,6 +1034,8 @@ class KageServer:
         self.session.pending_action = reply.pending
         if reply.background:
             job = self.background_lane.submit(task_type=reply.background, input_text=text, notify_on_finish=True)
+            if str(self._active_turn_id or "").startswith("voice-"):
+                self._voice_jobs.add(job["job_id"])
             await self._notify_job_event("created", job)
         if reply.review is not None:                 # one click tells whether the task was done right
             await self.send_message("turn_review", {"turn_id": reply.review["id"],
@@ -1075,6 +1049,9 @@ class KageServer:
         self.session.add_turn("assistant", reply.text, private=reply.private, tools=kept(reply.tools))
         if reply.path in ("agentic_loop", "chat_direct") and not reply.private:
             self.facts.note(text, reply.text)
+        self._log_turn(text, reply, elapsed_ms)
+
+    def _log_turn(self, text: str, reply, elapsed_ms: int) -> None:
         self._log_server_event("turn.done", path=reply.path, elapsed_ms=elapsed_ms, **reply.timings)
         try:
             self.activity_log.record(request=text, reply=reply.text, path=reply.path, tools=reply.tools,

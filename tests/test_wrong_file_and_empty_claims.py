@@ -20,7 +20,6 @@ def home(tmp_path, monkeypatch):
         (tmp_path / folder).mkdir()
     yield tmp_path
     file_ops.set_doc_scope(None)
-    file_ops.set_asked_for('', [])
 
 
 def attempt(home, request, name, arguments):

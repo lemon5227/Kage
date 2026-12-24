@@ -211,7 +211,9 @@ npm run dev
 - ✅ <strong>R · 巩固：</strong>带指导重做 → LoRA（A100）；回放与补写推理五组消融（R3–R3e）。
 - ✅ <strong>G0 · macOS 原生应用：</strong>辅助功能驱动、带检查器的桌面任务、让规则落到本题、现场演示。
 - ✅ <strong>论文 v0.8</strong>（[PDF](docs/paper/v0.8/paper.pdf)）：预注册确认实验、第二个学生、LoRA 结果三个训练 seed（提升和遗忘三次都复现）。
-- ⏳ <strong>D · 日常桌面助手</strong>（[任务卡](docs/plans/cards/D-desktop.md)）：打开软件 ✅、打开的文档 ✅、日程早报 ✅、邮件 ✅、OpenCLI 网站 ✅（B站；知乎/小红书待登录）、微信截图 + 本地文字识别（进行中）、现场演示视频 ✅、arXiv。
+- ✅ <strong>R4 · 第二轮学习：</strong>新题型 19% → 60%，第一轮学过的没有显著下降（[报告](evidence/reports/r4/README.md)）。
+- ⏳ <strong>现在 · 谁都能装的桌面伙伴：</strong>会动的角色 ✅、控制台 ✅、为速度和内存重写 ✅、流式语音 ✅；接下来：真机全天使用、安装包。见[路线图](roadmap.md)。
+- <strong>D · 日常桌面助手</strong>（[任务卡](docs/plans/cards/D-desktop.md)）：打开软件 ✅、打开的文档 ✅、日程早报 ✅、邮件 ✅、OpenCLI 网站 ✅（B站；知乎/小红书待登录）、微信截图 + 本地文字识别 ✅、现场演示视频 ✅。
 
 <strong>这个项目是怎么做的：</strong>Claude Code 负责规划实验、写任务卡、审查每一处改动和结果；定义清楚的实现工作交给作为独立 Claude Code 进程运行的 DeepSeek-V4.1-Flash 执行器（[deepseek-agent](https://github.com/lemon5227/deepseek-agent)）；实验跑在 Kaggle 免费 T4 上，老师花费走 $4 总账本。每一步都记录在[工作日志](docs/worklog/2026-10-claude.md)。
 

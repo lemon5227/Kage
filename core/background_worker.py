@@ -60,11 +60,7 @@ class BackgroundWorker:
         job_id = str(job.get("job_id") or "")
         try:
             if self._context_factory is not None:
-                ctx = self._context_factory()
-                try:
-                    result = await self._processor(job, context=ctx)
-                except TypeError:
-                    result = await self._processor(job)
+                result = await self._processor(job, context=self._context_factory())
             else:
                 result = await self._processor(job)
         except Exception as exc:

@@ -73,3 +73,14 @@ def test_cancelled_job_cannot_be_overwritten_by_late_processor_return():
         assert lane.get(job['job_id'])['result'] is None
         assert events == ['started']
     asyncio.run(scenario())
+
+
+def test_a_type_error_inside_the_work_does_not_run_it_twice():
+    lane, runs = BackgroundLane(), []
+    lane.submit(task_type='x', input_text='移动文件')
+
+    async def work(job, context=None):
+        runs.append(1)
+        raise TypeError('halfway')
+    asyncio.run(BackgroundWorker(lane=lane, processor=work, context_factory=object).process_next())
+    assert len(runs) == 1

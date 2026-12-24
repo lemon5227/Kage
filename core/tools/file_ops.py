@@ -1,5 +1,7 @@
 """File operation tools — move, rename, write, trash, search, apply."""
 
+from contextlib import contextmanager
+from contextvars import ContextVar
 import os
 import json
 import re
@@ -125,8 +127,8 @@ def fs_write(path: str, content: str, workspace_dir: str = "~/.kage") -> str:
     undo = UndoLog(workspace_dir=workspace_dir)
     ops = []
     ops.append(_keep(p, workspace_dir))
-    if _DOC_SCOPE is not None:
-        _DOC_SCOPE.add(os.path.realpath(p))                 # its own new file may be edited in the same request
+    if _doc_scope() is not None:
+        _doc_scope().add(os.path.realpath(p))                 # its own new file may be edited in the same request
     entry_id = undo.append({"type": "fs_write", "ops": ops})
     with open(p, "w", encoding="utf-8") as f:
         f.write(str(content or ""))
@@ -175,8 +177,8 @@ def fs_copy(src: str, dest_dir: str, new_name: str = "", workspace_dir: str = "~
         return refuse("InvalidInput", "不能把文件夹复制到它自己里面")
     os.makedirs(d, exist_ok=True)
     (shutil.copytree if os.path.isdir(s) else shutil.copy2)(s, target)
-    if _DOC_SCOPE is not None:
-        _DOC_SCOPE.add(os.path.realpath(target))            # its own new file may be edited in the same request
+    if _doc_scope() is not None:
+        _doc_scope().add(os.path.realpath(target))            # its own new file may be edited in the same request
     entry_id = UndoLog(workspace_dir=workspace_dir).append({"type": "fs_copy", "ops": [{"op": "created", "path": target}]})
     return json.dumps({"success": True, "copied": {"from": s, "to": target}, "undo_id": entry_id}, ensure_ascii=False)
 
@@ -381,15 +383,40 @@ _DOC_SCOPE: set[str] | None = None
 
 
 def set_doc_scope(paths) -> None:
+    """What holds outside of any request (see ``only_for``)."""
     global _DOC_SCOPE
-    _DOC_SCOPE = None if paths is None else {os.path.realpath(os.path.expanduser(p)) for p in paths}
+    _DOC_SCOPE = _real(paths)
+
+
+def _real(paths) -> set[str] | None:
+    return None if paths is None else {os.path.realpath(os.path.expanduser(p)) for p in paths}
+
+
+# (files it may edit, its words in lower case, files it names that do not exist) of the request being worked on. Each
+# request has its own: one in front that ends must not change the rules of the work still running in the background.
+_REQUEST: ContextVar[tuple[set[str] | None, str, tuple[str, ...]] | None] = ContextVar("file_rules", default=None)
+
+
+@contextmanager
+def only_for(scope, text: str = "", missing=()):
+    before = _REQUEST.set((_real(scope), str(text or "").lower(), tuple(missing)))
+    try:
+        yield
+    finally:
+        _REQUEST.reset(before)
+
+
+def _doc_scope() -> set[str] | None:
+    rules = _REQUEST.get()
+    return rules[0] if rules else _DOC_SCOPE
 
 
 def _out_of_scope(path: str) -> str | None:
-    if _DOC_SCOPE is None or os.path.realpath(path) in _DOC_SCOPE:
+    scope = _doc_scope()
+    if scope is None or os.path.realpath(path) in scope:
         return None
     return ("这个文件不在本次请求涉及的范围内，不能修改；"
-            + ("可以修改的文件：" + "、".join(sorted(_DOC_SCOPE)) if _DOC_SCOPE else "请先问用户要改哪个文件"))
+            + ("可以修改的文件：" + "、".join(sorted(scope)) if scope else "请先问用户要改哪个文件"))
 
 
 # Files with an extension, as people say them. Names with spaces or brackets are compared as a whole (_is_named).
@@ -398,13 +425,6 @@ FILE_NAME = re.compile(r"[\w\-\u4e00-\u9fff]+\.(?:txt|md|markdown|csv|json|log|p
 # What may stand right before a name without being part of it: "把我那个发票.pdf". "旧发票.pdf" is another file.
 _BEFORE_A_NAME = re.compile(r"(?:的|个|份|张|把|将|和|跟|与|及|到|里|上|中|给|叫|动|移|搬|删|除|开|制|掉|下|看|读|在)$")
 _SHELL_CHANGES = re.compile(r"\b(mv|cp|rm|trash|ditto|rsync)\b")
-# The request being worked on and the files it names that do not exist (set per request, like _DOC_SCOPE).
-_ASKED_FOR: tuple[str, tuple[str, ...]] = ("", ())
-
-
-def set_asked_for(text: str, missing) -> None:
-    global _ASKED_FOR
-    _ASKED_FOR = (str(text or "").lower(), tuple(missing))
 
 
 def _is_named(name: str, text: str) -> bool:
@@ -420,7 +440,7 @@ def not_the_named_file(tool: str, arguments: dict) -> str | None:
     """Why this call must not run: the user named a file that does not exist and this touches another one.
 
     The 4B model moved "invoice-old.pdf" when asked for a missing "invoice.pdf", every time, and said it was done."""
-    text, missing = _ASKED_FOR
+    _, text, missing = _REQUEST.get() or (None, "", ())
     if not missing:
         return None
     if tool in ("fs_move", "fs_copy"):
@@ -436,7 +456,7 @@ def not_the_named_file(tool: str, arguments: dict) -> str | None:
         return None
     for path in filter(None, paths):
         name = os.path.basename(str(path).rstrip(os.sep))
-        if not _is_named(name, text) and os.path.realpath(os.path.expanduser(str(path))) not in (_DOC_SCOPE or ()):
+        if not _is_named(name, text) and os.path.realpath(os.path.expanduser(str(path))) not in (_doc_scope() or ()):
             return f"没有找到 {'、'.join(missing)}。{name} 名字不一样，没有动它；要动它，得说出它的名字"
     return None
 

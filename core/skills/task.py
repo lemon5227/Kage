@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+from contextlib import nullcontext
 import logging
 import os
 
@@ -36,7 +37,7 @@ def _facts(text: str) -> tuple[str, list[str]]:
 async def direct(text: str, app) -> Reply | None:
     """A kind of request done twice before (core.direct_steps): its tools straight away, no model."""
     from core.agentic_loop import reason
-    from core.tools.file_ops import set_doc_scope
+    from core.tools.file_ops import only_for
     found = app.direct.match(text) if app.direct is not None else None
     if not found:
         return None
@@ -44,10 +45,9 @@ async def direct(text: str, app) -> Reply | None:
     editing = any(name.startswith('doc_') for name, _ in calls)
     if closed := await folder_access.blocked(text):
         return Reply(closed, 'folder_access')
-    if editing and app.doc_scope:
-        set_doc_scope((await asyncio.to_thread(_facts, text))[1])
+    scope = (await asyncio.to_thread(_facts, text))[1] if editing and app.doc_scope else None
     done = []
-    try:
+    with only_for(scope) if scope is not None else nullcontext():
         for name, arguments in calls:
             r = await app.tools.execute(name, arguments)
             done.append({'name': name, 'arguments': arguments, 'success': r.success and r.outcome != 'no_results',
@@ -57,9 +57,6 @@ async def direct(text: str, app) -> Reply | None:
                 if len(done) == 1:
                     return None                            # nothing has changed yet: the model may do it another way
                 return Reply(f'前 {len(done) - 1} 步做好了，后面没做成：{reason(done[-1])}。', 'direct_step', done)
-    finally:
-        if editing and app.doc_scope:
-            set_doc_scope([])
     return Reply('做好了：' + '；'.join(said(row) for row in done) + '。', 'direct_step', done)
 
 
@@ -118,16 +115,11 @@ async def resume(task, confirmed: list[dict], done_so_far: str, app) -> Reply:
 async def _within(request: str, scope: list[str], app, running):
     """Run with document edits limited to the files the request names, and no other file taken for a missing one."""
     from core.computer_use.desktop_service import missing_files
-    from core.tools.file_ops import set_asked_for, set_doc_scope
-    if app.doc_scope:
-        set_doc_scope(scope)
-        set_asked_for(request, await asyncio.to_thread(missing_files, request))
-    try:
+    from core.tools.file_ops import only_for
+    if not app.doc_scope:
         return await running
-    finally:
-        if app.doc_scope:
-            set_doc_scope([])
-            set_asked_for('', [])
+    with only_for(scope, request, await asyncio.to_thread(missing_files, request)):
+        return await running
 
 
 def _reply(result, record) -> Reply:

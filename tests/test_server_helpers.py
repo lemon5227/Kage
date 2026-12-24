@@ -1,5 +1,4 @@
 import asyncio
-import pytest
 
 from core.dialog_state_machine import DialogStateSnapshot
 from core.config import with_config_defaults
@@ -113,62 +112,6 @@ def test_audio_event_payload_includes_dialog_snapshot():
     }
 
 
-def test_background_completion_notification_only_when_idle():
-    server = object.__new__(KageServer)
-    server.active_websocket = object()
-    server._ui_state = "IDLE"
-
-    text = server._background_completion_notification(
-        "completed",
-        {"task_type": "multi_step_or_long_task", "notify_on_finish": True},
-    )
-
-    assert "完成了" in text
-
-    server._ui_state = "SPEAKING"
-    text_busy = server._background_completion_notification(
-        "completed",
-        {"task_type": "multi_step_or_long_task", "notify_on_finish": True},
-    )
-
-    assert text_busy == ""
-
-
-def test_background_completion_notification_handles_failure():
-    server = object.__new__(KageServer)
-    server.active_websocket = object()
-    server._ui_state = "IDLE"
-
-    text = server._background_completion_notification(
-        "failed",
-        {"task_type": "cleanup", "notify_on_finish": True},
-    )
-
-    assert "没做成" in text
-
-
-@pytest.mark.parametrize('task_status,check_available,check_passed,expected', [
-    ('completed', True, True, '通过'),
-    ('failed', True, False, '未通过检查'),
-    ('failed', True, None, '执行失败，目标未确认'),
-    ('failed', False, None, '执行失败，目标未确认'),
-    ('unknown', False, None, '待确认'),
-    ('stopped', True, None, '已停止'),
-])
-def test_browser_notification_uses_checked_task_status(task_status, check_available, check_passed, expected):
-    server = object.__new__(KageServer)
-    server.active_websocket = object()
-    server._ui_state = 'IDLE'
-    text = server._background_completion_notification('completed', {
-        'task_type': 'browser_experiment', 'status': task_status,
-        'result': {'task_status': task_status, 'check_available': check_available,
-                   'check_passed': check_passed}, 'notify_on_finish': True,
-    })
-    assert expected in text
-    if task_status != 'completed':
-        assert '完成了' not in text
-
-
 def test_browser_job_event_updates_panel_without_starting_speech():
     server = object.__new__(KageServer)
     server.active_websocket = object()
@@ -206,9 +149,7 @@ def test_browser_job_event_updates_panel_without_starting_speech():
     ordinary = {'task_type': 'cleanup', 'job_id': 'ordinary-1', 'status': 'completed'}
     asyncio.run(server._notify_job_event('completed', ordinary))
     assert sent[-1] == ('job', {'event': 'completed', 'job': ordinary})
-    assert len(spoken) == 1 and '完成了' in spoken[0]
-    assert server._speech_revision == 8
-    assert server._ui_state == 'SPEAKING'
+    assert spoken == []                                  # the main loop tells it (tests/test_background_tasks.py)
 
 
 def test_interrupt_speech_updates_state_when_playing():
@@ -370,6 +311,7 @@ def test_without_a_microphone_she_stays_quiet_and_typing_works(monkeypatch):
     async def answer(text, emotion):
         answered.append(text)
         server.is_running = False
+    server._background_done = ()
     server.is_running, server._heartbeat_enabled, server._text_only_mode, server._ui_state = True, False, False, 'IDLE'
     server.ears, server._active_turn_id = Ears(), None
     server.audio_orchestrator = SimpleNamespace(should_wait_for_wakeword=lambda **k: True)
@@ -406,6 +348,7 @@ def test_typing_is_answered_while_the_microphone_waits_for_permission():
     async def answer(text, emotion):
         answered.append(text)
         server.is_running = len(answered) < 2
+    server._background_done = ()
     server.is_running, server._heartbeat_enabled, server._text_only_mode, server._ui_state = True, False, False, 'IDLE'
     server.ears, server._active_turn_id = Ears(), None
     server.audio_orchestrator = SimpleNamespace(should_wait_for_wakeword=lambda **k: True)

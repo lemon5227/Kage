@@ -221,7 +221,9 @@ See [configuration details](docs/project-guide.en.md#models-and-cloud-configurat
 - ✅ <strong>R · Consolidation:</strong> guided re-execution → LoRA (A100); five ablations of replay and rationalization (R3–R3e).
 - ✅ <strong>G0 · macOS apps:</strong> accessibility driver, desktop-v1 tasks with trusted checkers, grounded lessons, live demo.
 - ✅ <strong>Paper v0.8</strong> ([PDF](docs/paper/v0.8/paper.pdf)): pre-registered desktop confirmation, a second student, and three training seeds for the LoRA result (gain and forgetting reproduce in all three).
-- ⏳ <strong>D · Daily desktop assistant</strong> ([task card](docs/plans/cards/D-desktop.md)): open apps ✅, open documents ✅, schedule brief ✅, mail ✅, websites via OpenCLI ✅ (Bilibili; Zhihu/Xiaohongshu after login), WeChat by screenshot + on-device OCR (in progress), live demo video ✅, arXiv.
+- ✅ <strong>R4 · Second learning round:</strong> new task families 19% → 60%, no significant drop on the first round ([report](evidence/reports/r4/README.md)).
+- ⏳ <strong>Now · a desktop companion anyone can install:</strong> animated characters ✅, launch console ✅, rewrite for speed and memory ✅, streaming speech ✅; next: all-day use on a real Mac, an installer. See the [roadmap](roadmap.md).
+- <strong>D · Daily desktop assistant</strong> ([task card](docs/plans/cards/D-desktop.md)): open apps ✅, open documents ✅, schedule brief ✅, mail ✅, websites via OpenCLI ✅ (Bilibili; Zhihu/Xiaohongshu after login), WeChat by screenshot + on-device OCR ✅, live demo video ✅.
 
 <strong>How this project is built:</strong> Claude Code plans experiments, writes task cards and reviews every diff and result; well-specified implementation is delegated to a DeepSeek-V4.1-Flash executor running as an isolated Claude Code process ([deepseek-agent](https://github.com/lemon5227/deepseek-agent)); experiments ran on Kaggle's free T4 GPUs and a Colab A100 under a US$4 teacher ledger (US$1.78 spent). Every step is in the [work log](docs/worklog/2026-10-claude.md).
 
