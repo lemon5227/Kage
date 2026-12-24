@@ -237,6 +237,12 @@ class OpenAICompatibleProvider(ModelProvider):
                 usage=extract_usage(body.get("usage")),
             )
         except urllib.error.URLError as exc:
+            detail = ""
+            if isinstance(exc, urllib.error.HTTPError) and exc.code == 400:
+                detail = exc.read(2000).decode("utf-8", "replace")
+            if "exceed_context_size" in detail or "context size" in detail:
+                logger.error("Request too long for the model: %s", detail[:300])
+                return ModelResponse(text="", emotion="sad", error=f"ContextTooLong: {detail[:200]}")
             logger.error("OpenAI API call failed: %s", exc)
             return ModelResponse(
                 text=f"云端模型调用失败: {exc}",

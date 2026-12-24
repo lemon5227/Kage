@@ -27,6 +27,9 @@ READ_ONLY = frozenset({'fs_list', 'fs_search', 'doc_read', 'open_documents', 'se
 RESULT_CHARS = 4000                 # about 1500 tokens of mixed text
 CLAIM = re.compile(r'(已经?|都)[^，。！？]{0,14}(好|完|了|成功)|搞定|完成了|成功[^，。]{0,8}了')
 ADMITS = re.compile(r'没能|没有(找到|成功|这个|权限|移|改|写|执行|做|打开)|没找|没移|没改|没写|没做|未能|未找|失败|不存在|无法|找不到|打不开|没成|出错')
+# Any change told as past, however far the words are apart: "已找到……，并移动到归档文件夹". Asked only when nothing was changed.
+CHANGED = re.compile(r'已[^。！？\n]*(移|搬|挪|放[到进入]|复制|拷|删|清空|改[名成为好]|修改|写[入进好到]|保存|存[到入进]|新建|创建|建好|打开|关[闭掉]|'
+                     r'调[高低大小到]|发[送给出]|添加|加[到入上进]|合并|整理|撤销|设置|下载)')
 FOR_YOU = re.compile(r'已经?(为|帮|给|替)(你|您)')               # said of work, whatever words the wish was put in
 SPOKEN_CALL = re.compile(r'<tool_call>|<function=|"name"\s*:\s*"\w+"\s*,\s*"arguments"')
 UNREADABLE = '（系统：上一次的工具调用格式不对，没有执行。请重新调用，参数写成完整的 JSON。）'
@@ -134,10 +137,23 @@ class AgenticLoop:
                     error = getattr(response, 'error', None)
                     unreadable = str(error or '').startswith('InvalidToolArguments') \
                         or not response.tool_calls and bool(SPOKEN_CALL.search(response.text or ''))
+                    too_long = str(error or '').startswith('ContextTooLong')
+                    if too_long and task.start > 1:                # the talk before this request makes room for it
+                        del messages[1:task.start]
+                        task.start = 1
+                        continue
+                    if too_long:
+                        text, stop = '这件事要看的内容太多，我一次装不下，还没做完。分成几步跟我说吧。', 'model_error'
+                        break
                     if error and not unreadable:
                         text, stop = '模型这会儿没有回应，这件事还没做完。', 'model_error'
                         break
                     if unreadable or not response.tool_calls and self._claims(task, text):
+                        if task.corrected and not done and task.start > 1:
+                            # Old talk shows work as words only ("移好了") and gets copied: this request alone, afresh.
+                            messages[:] = [messages[0], messages[task.start]]
+                            task.start = 1
+                            continue
                         if task.corrected:
                             text = '' if self._unresolved(done) else '这件事我没做成：没能正确调用工具。'     # '': say why it failed
                             stop = 'no_valid_call'
@@ -176,7 +192,7 @@ class AgenticLoop:
         worked = [r['name'] for r in task.done if r['success']]
         if FOR_YOU.search(text) and not worked:
             return True
-        return bool(CLAIM.search(text)) and self._asks_for_action(task.request) and all(name in READ_ONLY for name in worked)
+        return bool(CLAIM.search(text) or CHANGED.search(text) and not ADMITS.search(text)) and self._asks_for_action(task.request) and all(name in READ_ONLY for name in worked)
 
     @staticmethod
     def _asks_for_action(request: str) -> bool:

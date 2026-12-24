@@ -5,6 +5,7 @@ import asyncio
 import logging
 import os
 
+from core import folder_access
 from core.activity_log import FAILURE_FOLLOW_UP, classify
 from core.interaction_state import make_pending_confirm_tool
 from core.turn import Reply
@@ -41,6 +42,8 @@ async def direct(text: str, app) -> Reply | None:
         return None
     step, calls = found
     editing = any(name.startswith('doc_') for name, _ in calls)
+    if closed := await folder_access.blocked(text):
+        return Reply(closed, 'folder_access')
     if editing and app.doc_scope:
         set_doc_scope((await asyncio.to_thread(_facts, text))[1])
     done = []
@@ -77,6 +80,8 @@ def said(call: dict) -> str:
 
 
 async def run(turn, app) -> Reply:
+    if closed := await folder_access.blocked(turn.text):
+        return Reply(closed, 'folder_access')
     recorder = None if app.saw_private() else app.trajectories       # a run that saw mail or WeChat is never kept
     if recorder is not None:
         recorder.begin(turn.id, turn.text)

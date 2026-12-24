@@ -84,8 +84,14 @@ NAMED_FILE = re.compile(r'(~?/[^\s，。,]+|[\w\-\u4e00-\u9fff]+\.(?:txt|md|mark
 FOLDER_WORDS = {'桌面': 'Desktop', '下载': 'Downloads', '文稿': 'Documents', '文档': 'Documents'}
 BEFORE_NAME = re.compile(r'^(请|帮我|麻烦)*(把|将|读一下|读|看看|看一下|看|打开|总结一下|总结|删掉|删除|在|往|给)?(我)?(的)?'
                          r'((桌面|下载|文稿|文档)(文件夹)?(上|里)?(面)?(的)?)?')
+AFTER_FOLDER = re.compile(r'^.*(?:[里上中内](?:面|边)?的|文件夹[里中内](?:面|边)?)(?=[^.])')      # "试用文件夹里的纪要.txt"
 NEW_FILE = re.compile(r'新建|创建|建一?个|写一?个')
 TO_WRITE = re.compile(r'(?:写|存|记|导出|汇总|合并|整理)[^，。；？！]{0,12}?(?:进|到|成|为|在|入)[^，。；？！]*$|(?:叫|名为|命名为)[^，。；？！]*$')
+
+
+def _readings(name: str) -> list[str]:
+    """The file names that words written together can mean: as they stand first, without the folder before them last."""
+    return list(dict.fromkeys((name, BEFORE_NAME.sub('', name), AFTER_FOLDER.sub('', name))))
 
 
 def _to_be_written(name: str, text: str) -> bool:
@@ -113,7 +119,7 @@ def _find_named(text: str) -> dict[str, list[str]]:
             path = Path(name).expanduser()
             found[name] = [str(path)] if path.is_file() else []
             continue
-        for one in dict.fromkeys((name, BEFORE_NAME.sub('', name))):       # "把桌面的a.txt" said without spaces
+        for one in _readings(name):                                        # "把桌面的a.txt" said without spaces
             hits = [d['path'] for d in documents if Path(d['path']).name.lower() == one.lower()] or _on_disk(one, text)
             if hits:
                 break
@@ -139,11 +145,11 @@ def missing_files(text: str) -> list[str]:
     text = str(text or '')
     roots, missing = [str(Path.home() / place) for place in PLACES], []
     for m in FILE_NAME.finditer(text):
-        name, said = m[0], BEFORE_NAME.sub('', m[0])
+        name, said = m[0], _readings(m[0])[-1]
         before = text[:m.start()] + m[0][:len(m[0]) - len(said)]
         if (RESULT_NAME.search(before) or _to_be_written(name, text)) and not ACTED_ON.match(text[m.end():]):
             continue
-        names = {name.lower(), said.lower()}
+        names = {one.lower() for one in _readings(name)}
         if not any(Path(p).name.lower() in names for p in _walk(roots, [said.lower()])):
             missing.append(said)
     return missing

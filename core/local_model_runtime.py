@@ -269,6 +269,7 @@ class LocalModelRuntime:
             cache_type_v,
             "-np",
             str(SLOTS),
+            "--kv-unified",               # both slots share -c; without it each gets only half
             "--cache-ram",
             str(int(payload.get("prompt_cache_mb") or PROMPT_CACHE_MB)),
             "--slot-save-path",
