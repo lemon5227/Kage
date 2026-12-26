@@ -104,7 +104,7 @@ def test_background_work_goes_through_the_same_steps_as_in_front(monkeypatch):
     result = process(server, front, 'its own')
     assert seen == [(ASKED, 'its own', None, True)] and front.loop == 'front'
     assert result['final_text'] == QUESTION.text
-    (request, reply, _, voice), = server._background_done
+    (request, reply, _, voice, _job), = server._background_done
     assert (request, reply, voice) == (ASKED, QUESTION, False)
 
 
@@ -149,3 +149,42 @@ def test_each_request_keeps_its_own_file_rules(tmp_path):
         file_ops.set_doc_scope(None)
     assert checks[0] is None and '没有找到' in checks[1]
     assert checks[2] is not None                         # after the request nothing may be edited again
+
+
+def test_what_was_left_when_kage_closed_is_told_once_and_not_done_again(tmp_path):
+    from core.job_notes import JobNotes
+    notes = JobNotes(tmp_path / 'background.json')
+    notes.note('a', ASKED)
+    notes.note('b', '整理下载', '整理好了 5 个。')
+    server = make_server()
+    server.job_notes = notes
+    run_for(server)
+    assert '还没做完' in server.said[0] and ASKED in server.said[0] and '整理好了 5 个。' in server.said[1]
+    assert notes.all() == {} and (tmp_path / 'background.json').stat().st_mode & 0o077 == 0
+    server = make_server()
+    server.job_notes = notes
+    run_for(server)
+    assert server.said == []
+
+
+def test_a_result_stays_noted_until_it_is_told(tmp_path):
+    from core.job_notes import JobNotes
+    notes = JobNotes(tmp_path / 'background.json')
+    notes.note('a', ASKED, '搬好了。')
+    server = make_server()
+    server.job_notes, server.active_websocket = notes, None                    # no window: nobody to tell
+    run_for(server)
+    assert list(notes.all()) == ['a']
+
+
+def test_a_question_nobody_answered_is_not_asked_again_after_a_restart(monkeypatch, tmp_path):
+    from core.job_notes import JobNotes, left_over
+
+    async def run(turn, app):
+        return QUESTION
+    monkeypatch.setattr('core.skills.task.run', run)
+    server = make_server()
+    server.job_notes = JobNotes(tmp_path / 'background.json')
+    process(server, SimpleNamespace(loop='front', trajectories=None, direct=None, can_run_in_background=True), 'its own')
+    (note,) = server.job_notes.all().values()
+    assert '还没做完' in left_over(note) and '确认' not in left_over(note)

@@ -85,7 +85,8 @@ class Speech:
         text = sanitize_for_speech_text(text)
         if not text:
             return True
-        if self.stopped:
+        if self.stopped:                                     # interrupted: it can still be read
+            await self.server.send_message('speech', {'text': text, 'emotion': self.emotion})
             await self._end()
             return False
         if self._revision is not None and not _same_start(self.heard_text, text):

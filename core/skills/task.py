@@ -143,4 +143,7 @@ def describe(calls: list[dict]) -> str:
         return f"要把 {a.get('src')} 移到废纸篓。"
     if name == 'exec':
         return f"要运行这条命令：{a.get('command')}\n"
+    if name == 'shortcuts_run':
+        given = f"，给它的内容是：{a['input_text']}" if a.get('input_text') else ''
+        return f"要运行快捷指令“{a.get('name')}”{given}。"
     return f"要运行 {name}：{', '.join(f'{k}={v}' for k, v in a.items())}。"

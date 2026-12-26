@@ -55,7 +55,8 @@ on run argv
 	end tell
 end run
 '''
-ASK = re.compile(r'(有|看看|查看|看一下|读一下|总结一下).{0,6}(新|未读)?(的)?(邮件|邮箱|email|mail)|(新|未读)(邮件|email)'
+LETTER = r'(谁|有没有人|有人|有谁)(最近|今天|昨天)?(给我)?(写|寄|来|发)(过|了)?(信|邮件)|收件箱.{0,4}(新|未读)|(有没有|有)(新|未读)?(的)?(信|来信)(吗|没有)?$'
+ASK = re.compile(LETTER + r'|(有|看看|查看|看一下|读一下|总结一下).{0,6}(新|未读)?(的)?(邮件|邮箱|email|mail)|(新|未读)(邮件|email)'
                  r'|(check|any|read)\b.{0,12}\b(new|unread)?\s*(e-?mails?|mails?)\b', re.I)
 
 

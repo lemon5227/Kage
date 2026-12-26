@@ -579,8 +579,8 @@ class ToolExecutor:
         return self.registry.get_security_level(tool_name)
 
     def _requires_confirmation(self, name: str, arguments: dict) -> bool:
-        """Deleting, and any shell command that does more than look."""
-        if name == "fs_trash":
+        """Deleting, any shell command that does more than look, and shortcuts: they can do anything, sending included."""
+        if name in ("fs_trash", "shortcuts_run"):
             return True
         if name == "fs_apply":
             ops = (arguments or {}).get("ops")

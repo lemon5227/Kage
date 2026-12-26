@@ -1,5 +1,6 @@
 import './style.css';
 import { getCurrentWindow } from '@tauri-apps/api/window';
+import { showAnswer } from './answer';
 import { AVATAR_STORAGE_KEY, DEFAULT_AVATAR, chosenAvatar, type AvatarView } from './avatar';
 import { caption, handleProactive, initNotices, showTurnReview } from './notices';
 import { showOffline, showStatus } from './status';
@@ -103,6 +104,7 @@ function setupWebSocket(avatar: AvatarView) {
       const data = JSON.parse(event.data);
 
       showStatus(data);
+      showAnswer(data);
 
       // Handle Speaking State
       if (data.type === "state") {
@@ -123,11 +125,6 @@ function setupWebSocket(avatar: AvatarView) {
       // What Kage hears, word by word, so a wrong word is seen at once
       if (data.type === "hearing") caption(String(data.text || ''));
       if (data.type === "transcription") caption(String(data.text || ''), 2500);
-
-      // Handle Speech Text
-      if (data.type === "speech") {
-        console.log("Kage Says: " + data.text);
-      }
 
       if (data.type === "proactive") {
         handleProactive(data);

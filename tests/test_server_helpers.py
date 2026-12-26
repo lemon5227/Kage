@@ -1,3 +1,4 @@
+from collections import deque
 import asyncio
 
 from core.dialog_state_machine import DialogStateSnapshot
@@ -311,7 +312,7 @@ def test_without_a_microphone_she_stays_quiet_and_typing_works(monkeypatch):
     async def answer(text, emotion):
         answered.append(text)
         server.is_running = False
-    server._background_done = ()
+    server._background_done = deque()
     server.is_running, server._heartbeat_enabled, server._text_only_mode, server._ui_state = True, False, False, 'IDLE'
     server.ears, server._active_turn_id = Ears(), None
     server.audio_orchestrator = SimpleNamespace(should_wait_for_wakeword=lambda **k: True)
@@ -353,7 +354,7 @@ def test_typing_is_answered_while_the_microphone_waits_for_permission():
     async def answer(text, emotion):
         answered.append(text)
         server.is_running = len(answered) < 2
-    server._background_done = ()
+    server._background_done = deque()
     server.is_running, server._heartbeat_enabled, server._text_only_mode, server._ui_state = True, False, False, 'IDLE'
     server.ears, server._active_turn_id = Ears(), None
     server.audio_orchestrator = SimpleNamespace(should_wait_for_wakeword=lambda **k: True)
@@ -362,7 +363,10 @@ def test_typing_is_answered_while_the_microphone_waits_for_permission():
     async def go():
         server._text_input_queue = asyncio.Queue()
         loop = asyncio.create_task(server.run_loop())
-        await asyncio.sleep(0.2)
+        for _ in range(100):                                       # typed once the microphone is being opened
+            if opened:
+                break
+            await asyncio.sleep(0.05)
         for text in ('你好', '在吗'):
             await server._text_input_queue.put(('t', text))
             await asyncio.sleep(1.5)

@@ -20,6 +20,7 @@ from core.agentic_loop import kept
 from core.avatar_animation import AvatarAnimation
 from core.audio_orchestrator import AudioOrchestrator
 from core.background_lane import BackgroundLane
+from core.job_notes import JobNotes, left_over
 from core.background_worker import BackgroundWorker
 from core.dialog_state_machine import DialogStateMachine
 from core.ears import REQUEST_WAIT_S
@@ -198,6 +199,7 @@ app.include_router(launch_router)
 
 class KageServer:
     _stuck_hearing: asyncio.Task | None = None          # a microphone call that does not return (see _hear)
+    job_notes = JobNotes()
     _mic_level: int | None = None                       # what the window shows: 0-4, -1 = hears nothing, None = not opened
 
     def __init__(self, config: dict | None = None):
@@ -852,18 +854,23 @@ class KageServer:
         try:
             reply = await task.run(Turn(request, id=job_id), behind)
         finally:
-            self._background_done.append((request, reply, int((time.monotonic() - started) * 1000), job_id in self._voice_jobs))
+            self._background_done.append((request, reply, int((time.monotonic() - started) * 1000), job_id in self._voice_jobs, job_id))
             self._voice_jobs.discard(job_id)
+            # A question is not kept: after a restart nothing waits for its "确认" any more.
+            self.job_notes.note(job_id, request, "" if reply.pending is not None else
+                                "做完了，内容不留在文件里，要看就再问我一次。" if reply.private else reply.text)
         return {"final_text": reply.text, "tool_calls_executed": len(reply.tools)}
 
     async def _tell_finished(self) -> bool:
         """Say how one background task ended. True when it asks something and the user was talking, not typing."""
-        request, reply, elapsed_ms, by_voice = self._background_done.popleft()
+        request, reply, elapsed_ms, by_voice, *job_id = self._background_done.popleft()
         self._active_turn_id = f"job-{uuid4().hex[:8]}"
         if reply.pending is not None:
             self.session.pending_action = reply.pending
         text = f"后台那件事：{reply.text}"
         await self.mouth_speak(text)
+        for told in job_id:
+            self.job_notes.told(told)
         self.session.add_turn("assistant", text, private=reply.private, tools=kept(reply.tools))
         self._log_turn(request, reply, elapsed_ms)
         return by_voice and reply.pending is not None
@@ -904,6 +911,9 @@ class KageServer:
         greeting = "Kage 在这。"
         if not self._text_only_mode:
             await self.mouth_speak(greeting)
+
+        self._background_done.extend((note["request"], Reply(left_over(note), "background_left"), 0, False, job_id)
+                                     for job_id, note in self.job_notes.all().items())
 
         # 会话状态
         in_conversation = False  # 刚用声音说完一轮：不喊名字也可以接着说
@@ -1049,6 +1059,7 @@ class KageServer:
             job = self.background_lane.submit(task_type=reply.background, input_text=text, notify_on_finish=True)
             if str(self._active_turn_id or "").startswith("voice-"):
                 self._voice_jobs.add(job["job_id"])
+            self.job_notes.note(job["job_id"], text)
             await self._notify_job_event("created", job)
         if reply.review is not None:                 # one click tells whether the task was done right
             await self.send_message("turn_review", {"turn_id": reply.review["id"],

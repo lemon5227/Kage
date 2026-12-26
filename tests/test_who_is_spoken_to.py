@@ -1,4 +1,5 @@
 """After an answer the microphone hears everybody in the room: only what is said to Kage gets an answer."""
+from collections import deque
 import asyncio
 from types import SimpleNamespace
 
@@ -76,7 +77,7 @@ def converse(script, letters='', typed=None, wakeword=True):
     async def send(kind, data):
         shown.append((kind, data.get('text')))
     model = SimpleNamespace(generate=lambda **k: SimpleNamespace(text=next(judged), error=None))
-    server._background_done = ()
+    server._background_done = deque()
     server.is_running, server._heartbeat_enabled, server._text_only_mode, server._ui_state = True, False, False, 'IDLE'
     server.ears, server._active_turn_id, server._stuck_hearing = Ears(), None, None
     server.session = SessionState()

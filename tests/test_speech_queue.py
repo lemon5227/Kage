@@ -140,3 +140,14 @@ def test_playing_waits_instead_of_spinning_and_deletes_its_file(monkeypatch, tmp
     started = time.monotonic()
     assert m.KageMouth().play_audio_file(str(path)) is True
     assert time.monotonic() - started > 0.1 and not path.exists()
+
+
+def test_an_interrupted_answer_can_still_be_read(server):
+    async def run():
+        speech = Speech(server)
+        speech.feed(A)
+        await asyncio.sleep(0.05)
+        server._speech_revision += 1                            # she is interrupted while the model still writes
+        return await speech.finish(A + B)
+    assert asyncio.run(run()) is False
+    assert [d['text'] for kind, d in server.sent if kind == 'speech'] == [A + B]
