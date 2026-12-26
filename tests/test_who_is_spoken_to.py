@@ -5,6 +5,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from core.typed_text import TypedText
 from core import addressed
 from core.audio_orchestrator import AudioOrchestrator
 from core.server import KageServer
@@ -87,7 +88,7 @@ def converse(script, letters='', typed=None, wakeword=True):
     server.mouth_speak, server._answer, server.send_state, server.send_message = nothing, answer, nothing, send
 
     async def go():
-        server._text_input_queue = asyncio.Queue()
+        server._text_input_queue = TypedText()
         if typed:
             await server._text_input_queue.put(('t', typed))
         await asyncio.wait_for(server.run_loop(), 5)

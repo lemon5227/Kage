@@ -1,7 +1,7 @@
 """One request, start to finish: a fixed order of checks, each of which may answer.
 
     waiting for a yes -> continuing the last answer -> correction -> undo -> clock, sums, volume and friends ->
-    done twice before -> kind of request -> its skill -> the model loop
+    a file request that says everything -> done twice before -> kind of request -> its skill -> the model loop
 
 ``handle_turn`` only decides and acts. Speaking, showing and logging happen once, in the server, from the Reply.
 """
@@ -167,7 +167,7 @@ async def _handle(turn: Turn, app) -> Reply:
 
     more = continued(text, app)
     app.topic = None
-    reply = None if more else await skills.task.direct(text, app)
+    reply = None if more else await skills.files.run(text, app) or await skills.task.direct(text, app)
     if reply:
         return reply
     started = time.monotonic()

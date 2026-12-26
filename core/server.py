@@ -30,6 +30,7 @@ from core.model_broker import ModelBroker
 from core.speech_engine import Speech, mouth_speak as _mouth_speak_engine
 from core.trace import log
 from core.turn import Reply, Turn, handle_turn
+from core.typed_text import TypedText
 from core import config as config_store
 from core.routes import models as model_routes
 
@@ -440,7 +441,7 @@ class KageServer:
         # Live2D animation config (extracted to independent module)
         self.avatar_animation = AvatarAnimation()
         self._last_motion_time = 0.0  # kept for backward compat during transition
-        self._text_input_queue: asyncio.Queue = asyncio.Queue()
+        self._text_input_queue: asyncio.Queue = TypedText()
         self._active_turn_id: str | None = None
         logger.info("Kage Server Ready!")
 
@@ -873,7 +874,7 @@ class KageServer:
         return by_voice and reply.pending is not None
 
     async def _hear(self, listen, *args, **kwargs):
-        """What the microphone gives, or None when something was typed and the microphone does not let go.
+        """What the microphone gives, or None as soon as something is typed.
 
         Opening it blocks for as long as the system's permission question stays open. Until that call returns it is
         not opened again."""
@@ -881,14 +882,14 @@ class KageServer:
             hearing = asyncio.create_task(asyncio.to_thread(listen, *args, **kwargs))
         else:
             hearing, listen = self._stuck_hearing, None
-        typed_at = None
-        while not hearing.done():
-            await asyncio.wait({hearing}, timeout=0.1)
-            if not self._text_input_queue.empty():
-                typed_at = typed_at or time.monotonic()
-                if time.monotonic() - typed_at > (0.5 if listen else 0):
-                    self._stuck_hearing = hearing
-                    return None
+        typed = asyncio.create_task(self._text_input_queue.arrived.wait())
+        try:
+            await asyncio.wait({hearing, typed}, return_when=asyncio.FIRST_COMPLETED)
+        finally:
+            typed.cancel()
+        if not hearing.done():                               # typed: it is answered now, the microphone ends by itself
+            self._stuck_hearing = hearing
+            return None
         self._stuck_hearing = None
         return hearing.result() if listen else None          # what an abandoned call heard is out of date
 
@@ -956,7 +957,10 @@ class KageServer:
                 else:
                     if self._text_only_mode:
                         # Benchmark/CLI mode: no mic capture, text-only loop.
-                        await asyncio.sleep(0.05)
+                        try:                              # wakes now and then to tell of finished background work
+                            await asyncio.wait_for(self._text_input_queue.arrived.wait(), 0.25)
+                        except asyncio.TimeoutError:
+                            pass
                         continue
 
                     ears = self.ears

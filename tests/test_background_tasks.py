@@ -3,6 +3,7 @@ import asyncio
 from collections import deque
 from types import SimpleNamespace
 
+from core.typed_text import TypedText
 from core.agentic_loop import LoopResult
 from core.server import KageServer
 from core.session_state import SessionState
@@ -36,7 +37,7 @@ def make_server(pending_said=()):
 
 def run_for(server, seconds=0.3, typed=()):
     async def go():
-        server._text_input_queue = asyncio.Queue()
+        server._text_input_queue = TypedText()
         for text in typed:
             await server._text_input_queue.put(('t', text))
         loop = asyncio.create_task(server.run_loop())

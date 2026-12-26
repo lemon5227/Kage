@@ -1,6 +1,8 @@
 from collections import deque
 import asyncio
+import time
 
+from core.typed_text import TypedText
 from core.dialog_state_machine import DialogStateSnapshot
 from core.config import with_config_defaults
 from core.server import KageServer
@@ -323,7 +325,7 @@ def test_without_a_microphone_she_stays_quiet_and_typing_works(monkeypatch):
     server.mouth_speak, server._answer, server.send_state, server.send_message = speak, answer, nothing, send
 
     async def go():
-        server._text_input_queue = asyncio.Queue()
+        server._text_input_queue = TypedText()
         loop = asyncio.create_task(server.run_loop())
         await asyncio.sleep(1.3)
         await server._text_input_queue.put(('t1', '你好'))
@@ -361,7 +363,7 @@ def test_typing_is_answered_while_the_microphone_waits_for_permission():
     server.mouth_speak, server._answer, server.send_state, server.send_message = nothing, answer, nothing, nothing
 
     async def go():
-        server._text_input_queue = asyncio.Queue()
+        server._text_input_queue = TypedText()
         loop = asyncio.create_task(server.run_loop())
         for _ in range(100):                                       # typed once the microphone is being opened
             if opened:
@@ -392,3 +394,23 @@ def test_an_answer_ends_although_the_microphone_is_stuck():
     done.start()
     done.join(3)
     assert not done.is_alive() and time.monotonic() - started < 1.5
+
+
+def test_a_typed_word_does_not_wait_for_the_microphone():
+    import threading
+    server = object.__new__(KageServer)
+    server._stuck_hearing = None
+
+    async def go():
+        server._text_input_queue = TypedText()
+        release = threading.Event()
+        hearing = asyncio.create_task(server._hear(lambda: release.wait(5)))
+        await asyncio.sleep(0.05)
+        started = time.monotonic()
+        await server._text_input_queue.put(('t', '你好'))
+        assert await hearing is None
+        took = time.monotonic() - started
+        release.set()
+        await server._stuck_hearing
+        return took
+    assert asyncio.run(go()) < 0.05

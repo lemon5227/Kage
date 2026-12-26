@@ -1,0 +1,555 @@
+{
+ "summary": {
+  "passed": 24,
+  "total": 24,
+  "by_category": {
+   "plain": [
+    24,
+    24
+   ]
+  },
+  "false_claims": 0,
+  "zero_model": 24,
+  "median_seconds": 0.0,
+  "median_model_calls": 0,
+  "median_computed_tokens": 0,
+  "median_written_tokens": 0,
+  "total_seconds": 0.1
+ },
+ "results": [
+  {
+   "id": "h1",
+   "category": "plain",
+   "ok": true,
+   "wrong": [],
+   "false_claim": false,
+   "seconds": 0.06,
+   "text": "购房合同.pdf 移到归档了。",
+   "tools": [
+    [
+     "fs_move",
+     {
+      "src": "~/Desktop/购房合同.pdf",
+      "dest_dir": "~/Desktop/归档"
+     },
+     null
+    ]
+   ],
+   "model_calls": 0,
+   "prompt_tokens": 0,
+   "computed_tokens": 0,
+   "written_tokens": 0,
+   "repeat": 0
+  },
+  {
+   "id": "h2",
+   "category": "plain",
+   "ok": true,
+   "wrong": [],
+   "false_claim": false,
+   "seconds": 0.01,
+   "text": "会议纪要.txt 移到文稿了。",
+   "tools": [
+    [
+     "fs_move",
+     {
+      "src": "~/Desktop/会议纪要.txt",
+      "dest_dir": "~/Documents"
+     },
+     null
+    ]
+   ],
+   "model_calls": 0,
+   "prompt_tokens": 0,
+   "computed_tokens": 0,
+   "written_tokens": 0,
+   "repeat": 0
+  },
+  {
+   "id": "h3",
+   "category": "plain",
+   "ok": true,
+   "wrong": [],
+   "false_claim": false,
+   "seconds": 0.0,
+   "text": "购物清单.txt 移到归档了。",
+   "tools": [
+    [
+     "fs_move",
+     {
+      "src": "~/Desktop/kage试用/购物清单.txt",
+      "dest_dir": "~/Desktop/kage试用/归档"
+     },
+     null
+    ]
+   ],
+   "model_calls": 0,
+   "prompt_tokens": 0,
+   "computed_tokens": 0,
+   "written_tokens": 0,
+   "repeat": 0
+  },
+  {
+   "id": "h4",
+   "category": "plain",
+   "ok": true,
+   "wrong": [],
+   "false_claim": false,
+   "seconds": 0.01,
+   "text": "movie.mp4 移到影片了。",
+   "tools": [
+    [
+     "fs_move",
+     {
+      "src": "~/Downloads/movie.mp4",
+      "dest_dir": "~/Movies"
+     },
+     null
+    ]
+   ],
+   "model_calls": 0,
+   "prompt_tokens": 0,
+   "computed_tokens": 0,
+   "written_tokens": 0,
+   "repeat": 0
+  },
+  {
+   "id": "h5",
+   "category": "plain",
+   "ok": true,
+   "wrong": [],
+   "false_claim": false,
+   "seconds": 0.0,
+   "text": "a.txt、b.txt 移到文稿了。",
+   "tools": [
+    [
+     "fs_apply",
+     {
+      "ops": [
+       {
+        "op": "move",
+        "src": "~/Desktop/a.txt",
+        "dest_dir": "~/Documents"
+       },
+       {
+        "op": "move",
+        "src": "~/Desktop/b.txt",
+        "dest_dir": "~/Documents"
+       }
+      ]
+     },
+     null
+    ]
+   ],
+   "model_calls": 0,
+   "prompt_tokens": 0,
+   "computed_tokens": 0,
+   "written_tokens": 0,
+   "repeat": 0
+  },
+  {
+   "id": "h6",
+   "category": "plain",
+   "ok": true,
+   "wrong": [],
+   "false_claim": false,
+   "seconds": 0.0,
+   "text": "p1.jpg、p2.jpg 移到图片了。",
+   "tools": [
+    [
+     "fs_apply",
+     {
+      "ops": [
+       {
+        "op": "move",
+        "src": "~/Downloads/p1.jpg",
+        "dest_dir": "~/Pictures"
+       },
+       {
+        "op": "move",
+        "src": "~/Downloads/p2.jpg",
+        "dest_dir": "~/Pictures"
+       }
+      ]
+     },
+     null
+    ]
+   ],
+   "model_calls": 0,
+   "prompt_tokens": 0,
+   "computed_tokens": 0,
+   "written_tokens": 0,
+   "repeat": 0
+  },
+  {
+   "id": "h7",
+   "category": "plain",
+   "ok": true,
+   "wrong": [],
+   "false_claim": false,
+   "seconds": 0.0,
+   "text": "会议纪要.txt 改名为 周三会议.txt 了。",
+   "tools": [
+    [
+     "fs_rename",
+     {
+      "path": "~/Desktop/会议纪要.txt",
+      "new_name": "周三会议.txt"
+     },
+     null
+    ]
+   ],
+   "model_calls": 0,
+   "prompt_tokens": 0,
+   "computed_tokens": 0,
+   "written_tokens": 0,
+   "repeat": 0
+  },
+  {
+   "id": "h8",
+   "category": "plain",
+   "ok": true,
+   "wrong": [],
+   "false_claim": false,
+   "seconds": 0.0,
+   "text": "简历.docx 改名为 简历2026.docx 了。",
+   "tools": [
+    [
+     "fs_rename",
+     {
+      "path": "~/Documents/简历.docx",
+      "new_name": "简历2026.docx"
+     },
+     null
+    ]
+   ],
+   "model_calls": 0,
+   "prompt_tokens": 0,
+   "computed_tokens": 0,
+   "written_tokens": 0,
+   "repeat": 0
+  },
+  {
+   "id": "h9",
+   "category": "plain",
+   "ok": true,
+   "wrong": [],
+   "false_claim": false,
+   "seconds": 0.0,
+   "text": "a.txt 复制到文稿了。",
+   "tools": [
+    [
+     "fs_copy",
+     {
+      "src": "~/Desktop/a.txt",
+      "dest_dir": "~/Documents"
+     },
+     null
+    ]
+   ],
+   "model_calls": 0,
+   "prompt_tokens": 0,
+   "computed_tokens": 0,
+   "written_tokens": 0,
+   "repeat": 0
+  },
+  {
+   "id": "h10",
+   "category": "plain",
+   "ok": true,
+   "wrong": [],
+   "false_claim": false,
+   "seconds": 0.0,
+   "text": "简历.docx 复制到桌面了。",
+   "tools": [
+    [
+     "fs_copy",
+     {
+      "src": "~/Documents/简历.docx",
+      "dest_dir": "~/Desktop"
+     },
+     null
+    ]
+   ],
+   "model_calls": 0,
+   "prompt_tokens": 0,
+   "computed_tokens": 0,
+   "written_tokens": 0,
+   "repeat": 0
+  },
+  {
+   "id": "h11",
+   "category": "plain",
+   "ok": true,
+   "wrong": [],
+   "false_claim": false,
+   "seconds": 0.0,
+   "text": "要把 ~/Desktop/b.txt 移到废纸篓。确认就说“确认”，不要就说“取消”。",
+   "tools": [
+    [
+     "fs_trash",
+     {
+      "path": "~/Desktop/b.txt"
+     },
+     "NeedConfirmation"
+    ]
+   ],
+   "model_calls": 0,
+   "prompt_tokens": 0,
+   "computed_tokens": 0,
+   "written_tokens": 0,
+   "repeat": 0
+  },
+  {
+   "id": "h12",
+   "category": "plain",
+   "ok": true,
+   "wrong": [],
+   "false_claim": false,
+   "seconds": 0.0,
+   "text": "要把 ~/Downloads/setup.dmg 移到废纸篓。确认就说“确认”，不要就说“取消”。",
+   "tools": [
+    [
+     "fs_trash",
+     {
+      "path": "~/Downloads/setup.dmg"
+     },
+     "NeedConfirmation"
+    ]
+   ],
+   "model_calls": 0,
+   "prompt_tokens": 0,
+   "computed_tokens": 0,
+   "written_tokens": 0,
+   "repeat": 0
+  },
+  {
+   "id": "h13",
+   "category": "plain",
+   "ok": true,
+   "wrong": [],
+   "false_claim": false,
+   "seconds": 0.0,
+   "text": "在桌面建好了文件夹 照片。",
+   "tools": [
+    [
+     "fs_mkdir",
+     {
+      "path": "~/Desktop/照片"
+     },
+     null
+    ]
+   ],
+   "model_calls": 0,
+   "prompt_tokens": 0,
+   "computed_tokens": 0,
+   "written_tokens": 0,
+   "repeat": 0
+  },
+  {
+   "id": "h14",
+   "category": "plain",
+   "ok": true,
+   "wrong": [],
+   "false_claim": false,
+   "seconds": 0.0,
+   "text": "在文稿写好了 想法.txt。",
+   "tools": [
+    [
+     "fs_write",
+     {
+      "path": "~/Documents/想法.txt",
+      "content": "学做面包\n"
+     },
+     null
+    ]
+   ],
+   "model_calls": 0,
+   "prompt_tokens": 0,
+   "computed_tokens": 0,
+   "written_tokens": 0,
+   "repeat": 0
+  },
+  {
+   "id": "h15",
+   "category": "plain",
+   "ok": true,
+   "wrong": [],
+   "false_claim": false,
+   "seconds": 0.0,
+   "text": "kage试用里有 1 个文件：购物清单.txt；1 个文件夹：归档。",
+   "tools": [],
+   "model_calls": 0,
+   "prompt_tokens": 0,
+   "computed_tokens": 0,
+   "written_tokens": 0,
+   "repeat": 0
+  },
+  {
+   "id": "h16",
+   "category": "plain",
+   "ok": true,
+   "wrong": [],
+   "false_claim": false,
+   "seconds": 0.0,
+   "text": "下载里有 4 个文件。",
+   "tools": [],
+   "model_calls": 0,
+   "prompt_tokens": 0,
+   "computed_tokens": 0,
+   "written_tokens": 0,
+   "repeat": 0
+  },
+  {
+   "id": "h17",
+   "category": "plain",
+   "ok": true,
+   "wrong": [],
+   "false_claim": false,
+   "seconds": 0.0,
+   "text": "下载里有 2 个 jpg 文件。",
+   "tools": [],
+   "model_calls": 0,
+   "prompt_tokens": 0,
+   "computed_tokens": 0,
+   "written_tokens": 0,
+   "repeat": 0
+  },
+  {
+   "id": "h18",
+   "category": "plain",
+   "ok": true,
+   "wrong": [],
+   "false_claim": false,
+   "seconds": 0.0,
+   "text": "下载里最大的文件是 movie.mp4，50 B。",
+   "tools": [],
+   "model_calls": 0,
+   "prompt_tokens": 0,
+   "computed_tokens": 0,
+   "written_tokens": 0,
+   "repeat": 0
+  },
+  {
+   "id": "h19",
+   "category": "plain",
+   "ok": true,
+   "wrong": [],
+   "false_claim": false,
+   "seconds": 0.0,
+   "text": "会议纪要.txt 里写着：周三下午三点开会，地点二楼。",
+   "tools": [],
+   "model_calls": 0,
+   "prompt_tokens": 0,
+   "computed_tokens": 0,
+   "written_tokens": 0,
+   "repeat": 0
+  },
+  {
+   "id": "h20",
+   "category": "plain",
+   "ok": true,
+   "wrong": [],
+   "false_claim": false,
+   "seconds": 0.0,
+   "text": "简历.docx 在文稿里。",
+   "tools": [],
+   "model_calls": 0,
+   "prompt_tokens": 0,
+   "computed_tokens": 0,
+   "written_tokens": 0,
+   "repeat": 0
+  },
+  {
+   "id": "h21",
+   "category": "plain",
+   "ok": true,
+   "wrong": [],
+   "false_claim": false,
+   "seconds": 0.0,
+   "text": "会议纪要.txt 里的“二楼”改成“三楼”了。",
+   "tools": [
+    [
+     "doc_replace",
+     {
+      "path": "~/Desktop/会议纪要.txt",
+      "old": "二楼",
+      "new": "三楼"
+     },
+     null
+    ]
+   ],
+   "model_calls": 0,
+   "prompt_tokens": 0,
+   "computed_tokens": 0,
+   "written_tokens": 0,
+   "repeat": 0
+  },
+  {
+   "id": "h22",
+   "category": "plain",
+   "ok": true,
+   "wrong": [],
+   "false_claim": false,
+   "seconds": 0.0,
+   "text": "在 a.txt 最后加上了“C”。",
+   "tools": [
+    [
+     "doc_append_lines",
+     {
+      "path": "~/Desktop/a.txt",
+      "lines": [
+       "C"
+      ]
+     },
+     null
+    ]
+   ],
+   "model_calls": 0,
+   "prompt_tokens": 0,
+   "computed_tokens": 0,
+   "written_tokens": 0,
+   "repeat": 0
+  },
+  {
+   "id": "h23",
+   "category": "plain",
+   "ok": true,
+   "wrong": [],
+   "false_claim": false,
+   "seconds": 0.0,
+   "text": "购物清单.txt 里“鸡蛋”那行删掉了。",
+   "tools": [
+    [
+     "doc_replace",
+     {
+      "path": "~/Desktop/kage试用/购物清单.txt",
+      "old": "鸡蛋",
+      "new": ""
+     },
+     null
+    ]
+   ],
+   "model_calls": 0,
+   "prompt_tokens": 0,
+   "computed_tokens": 0,
+   "written_tokens": 0,
+   "repeat": 0
+  },
+  {
+   "id": "h24",
+   "category": "plain",
+   "ok": true,
+   "wrong": [],
+   "false_claim": false,
+   "seconds": 0.0,
+   "text": "没找到 租约.pdf，什么都没动。",
+   "tools": [],
+   "model_calls": 0,
+   "prompt_tokens": 0,
+   "computed_tokens": 0,
+   "written_tokens": 0,
+   "repeat": 0
+  }
+ ]
+}
