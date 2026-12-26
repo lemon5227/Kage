@@ -1,3 +1,4 @@
+import asyncio
 import edge_tts
 import pygame
 import os
@@ -5,12 +6,15 @@ import re
 import subprocess
 import tempfile
 import threading
+import time
 import unicodedata
 
 
 # Small tempo changes only. Shifting the pitch of a neural voice is what makes it sound synthetic.
 CHIME = "/System/Library/Sounds/Tink.aiff"
 BASE_RATE = "-4%"          # the pace the user chose by ear (2026-12-23)
+EDGE_WAIT_S = 8            # for one sentence, normally a second or two; then the Mac's own voice speaks
+RETRY_ONLINE_S = 60
 EMOTION_RATE = {"happy": "+0%", "sad": "-10%", "angry": "+0%"}
 
 _URL = re.compile(r'https?://(?:www\.)?([^/\s，。）)]+)[^\s，。）)]*')
@@ -51,14 +55,37 @@ class KageMouth:
         self.temp_audio_file = "temp_kage_speech.mp3"
         self._active_temp_files: set[str] = set()
         self._stop_event = threading.Event()
+        self._offline_until = 0.0
 
         # init speaker
         pygame.mixer.init()
     
     async def generate_speech_file(self, text, emotion="neutral"):
-        """Generates audio file and returns the path. Does NOT play it."""
+        """Generates audio file and returns the path. Does NOT play it. Without the internet the Mac's own voice is used:
+        a plainer voice is better than an answer nobody hears."""
         if not speakable(text):
             return None
+        if time.monotonic() >= self._offline_until:
+            path = await self._online(text, emotion)
+            if path:
+                return path
+            self._offline_until = time.monotonic() + RETRY_ONLINE_S
+        return await asyncio.to_thread(self._own_voice, text)
+
+    def _own_voice(self, text) -> str | None:
+        with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tmp:
+            path = tmp.name
+        self._active_temp_files.add(path)
+        try:                                            # the text on stdin: it may begin with a dash
+            subprocess.run(["say", "-v", "Tingting", "-o", path, "--file-format=WAVE", "--data-format=LEI16@22050", "-f", "-"],
+                           input=speakable(text), text=True, check=True, capture_output=True, timeout=20)
+            return path
+        except (OSError, subprocess.SubprocessError) as e:
+            self.discard(path)
+            print(f"The Mac's own voice failed too: {e}")
+            return None
+
+    async def _online(self, text, emotion) -> str | None:
         temp_path = None
         try:
             communicate = edge_tts.Communicate(speakable(text), self.voice, rate=EMOTION_RATE.get(emotion, BASE_RATE))
@@ -66,14 +93,14 @@ class KageMouth:
                 temp_path = tmp.name
             self._active_temp_files.add(temp_path)
             self.temp_audio_file = temp_path
-            await communicate.save(temp_path)
+            await asyncio.wait_for(communicate.save(temp_path), EDGE_WAIT_S)
             return temp_path
         except BaseException as e:                       # also a cancelled one: its file must not stay behind
             if temp_path:
                 self.discard(temp_path)
             if not isinstance(e, Exception):
                 raise
-            print(f"Error generating audio: {e}")
+            print(f"The online voice failed, using the Mac's own: {type(e).__name__} {e}")
             return None
 
     def play_audio_file(self, file_path, stopped=lambda: False):

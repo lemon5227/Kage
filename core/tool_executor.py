@@ -21,6 +21,7 @@ import asyncio
 from dataclasses import dataclass
 from typing import Optional, Callable, Awaitable, TYPE_CHECKING
 
+from core import network
 from core.trace import log
 
 if TYPE_CHECKING:
@@ -729,6 +730,9 @@ class ToolExecutor:
                 elapsed_ms=elapsed,
                 outcome="error",
             )
+
+        if not result.success and await asyncio.to_thread(network.is_offline, result.error_message):
+            result.error_type, result.error_message = 'Offline', network.OFFLINE
 
         # Log execution
         self.log_execution(result, arguments)

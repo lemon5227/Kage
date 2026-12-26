@@ -4,7 +4,7 @@ from __future__ import annotations
 import asyncio
 import logging
 
-from core import weather_service
+from core import network, weather_service
 from core.turn import Reply
 from core.weather_text import city_of, day_name, day_offset_of, format_wttr
 
@@ -34,6 +34,8 @@ async def forecast(city: str, day: int, cache) -> str:
     if said:
         cache.set(key, said)
         return said
+    if not await asyncio.to_thread(network.online):
+        return network.OFFLINE
     return f'这会儿没查到{city}的天气，过一会儿再问我。'
 
 

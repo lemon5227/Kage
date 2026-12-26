@@ -35,9 +35,10 @@ def _single_instance():
     return handle            # keep a reference: the lock lives as long as the file stays open
 
 
-def _quit(*_):
+def _quit(*why):
     """Asked to end: the model server is a process of its own and would stay in memory."""
     try:
+        print("── ended:", "the window is gone" if why == ("window",) else "asked to end", flush=True)
         from core.local_model_runtime import LocalModelRuntime
         LocalModelRuntime(os.path.expanduser("~/.kage"), lambda _: None).stop_orphan()
     except Exception:
@@ -53,7 +54,7 @@ def _keep_running():
     app = int(os.environ.get("KAGE_APP_PID") or 0)
     while not app or os.getppid() == app:
         time.sleep(1)
-    _quit()
+    _quit("window")
 
 
 def main():
@@ -121,6 +122,8 @@ if __name__ == "__main__":
     # Fix for PyInstaller multiprocessing on macOS/Windows
     import multiprocessing
     multiprocessing.freeze_support()
+    from core import run_log
+    run_log.start()
 
     print("🦖 Kage Bootloader: Importing Core Server...", flush=True)
     # Move import here so it doesn't run in child processes before freeze_support

@@ -1,4 +1,5 @@
 """The desktop app starts the backend with Python 3.11; newer-only syntax makes every message fail there."""
+import os
 import shutil
 import subprocess
 from pathlib import Path
@@ -6,7 +7,8 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-CANDIDATES = [Path.home() / 'miniconda3/envs/Kage/bin/python', Path.home() / 'anaconda3/envs/Kage/bin/python']
+HOME = Path(os.environ['KAGE_TEST_REAL_HOME'])            # conftest points HOME at an empty folder
+CANDIDATES = [HOME / 'miniconda3/envs/Kage/bin/python', HOME / 'anaconda3/envs/Kage/bin/python']
 CHECK = """
 import sys
 for f in sys.argv[1:]:

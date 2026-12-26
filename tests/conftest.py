@@ -2,6 +2,7 @@ import os
 import shlex
 import subprocess
 import sys
+import tempfile
 
 import asyncio
 import pytest
@@ -103,6 +104,11 @@ def _guard(call_name: str, original, attempts: list[str]):
 
 
 def pytest_configure(config):
+    # Kage's data lives in ~/.kage: 207 of the 348 entries in the user's real tool log had come from tests.
+    global _home
+    _home = tempfile.TemporaryDirectory(prefix='kage-test-home-')
+    os.environ.setdefault('KAGE_TEST_REAL_HOME', os.path.expanduser('~'))
+    os.environ['HOME'] = _home.name
     # Ensure repository root is on sys.path so `import core...` works.
     repo_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     if repo_root not in sys.path:
@@ -147,6 +153,13 @@ def _no_cloud_decision_model(monkeypatch):
     """The hosted decision model (Clef) costs ledger money and needs the network: never call it from tests."""
     from core import decision_model
     monkeypatch.setattr(decision_model, "available", lambda: False)
+
+
+@pytest.fixture(autouse=True)
+def _online(monkeypatch):
+    """Whether the test machine has internet must not change a result."""
+    from core import network
+    monkeypatch.setattr(network, "online", lambda: True)
 
 
 @pytest.fixture(autouse=True)

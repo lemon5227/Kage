@@ -129,7 +129,7 @@ def _reply(result, record) -> Reply:
         first, *others = [(t['name'], t['arguments']) for t in asked]
         return Reply(f"{describe(asked)}确认就说“确认”，不要就说“取消”。", 'need_confirmation', tools,
                      pending=make_pending_confirm_tool(*first, others=others, task=result.paused))
-    if classify('agentic_loop', text, tools)[0] == 'failed':
+    if result.stop_reason != 'offline' and classify('agentic_loop', text, tools)[0] == 'failed':
         text = f'{text}\n{FAILURE_FOLLOW_UP}'
     return Reply(text, 'agentic_loop', tools, review=record if record and record.get('kind') == 'task' else None)
 

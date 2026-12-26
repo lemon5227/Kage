@@ -17,6 +17,7 @@ import zlib
 
 from core import tool_catalog
 from core.model_provider import ModelCallLimitExceeded
+from core.network import OFFLINE
 from core.response_sanitizer import sanitize_for_speech_text, strip_reasoning_artifacts
 from core.tool_executor import render_history_line
 from core.trace import Span, log
@@ -186,6 +187,8 @@ class AgenticLoop:
                     break
                 done += rows
                 messages += self._exchange(said, rows)
+                if all(r['error_type'] == 'Offline' for r in done):
+                    stop_now = 'offline'                           # nothing the model tries next can help
                 if stop_now:
                     text, stop = '', stop_now
                     break
@@ -275,6 +278,8 @@ class AgenticLoop:
         failed = self._unresolved(done)
         if stop == 'needs_confirmation':
             return str(failed.get('error_message') or '这个操作需要你确认。')
+        if stop == 'offline':
+            return OFFLINE
         worked = any(r['success'] and r['name'] not in READ_ONLY for r in done)
         if failed and (not ADMITS.search(text) or CLAIM.search(text) and not worked):
             return f'这件事没做成：{reason(failed)}。'.replace('。。', '。')

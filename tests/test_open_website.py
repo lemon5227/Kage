@@ -49,6 +49,9 @@ def test_open_app_launches_resolved_bundle(monkeypatch):
     from types import SimpleNamespace
     from core.tools import app_index
     recorded: list[list[str]] = []
+    monkeypatch.setattr(app_index, "load_index", lambda refresh=False: [
+        {"path": "/System/Applications/Calculator.app", "name": "Calculator", "display": "计算器",
+         "bundle_id": "com.apple.calculator", "names": ["calculator", "计算器"]}])
     monkeypatch.setattr(app_index.subprocess, "run",
                         lambda cmd, **kw: recorded.append(list(cmd)) or SimpleNamespace(returncode=0, stderr=""))
     out = json.loads(web_ops.open_app("Calculator"))
