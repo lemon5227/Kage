@@ -99,6 +99,11 @@ class LocalModelRuntime:
             os.kill(pid, signal.SIGTERM)
             for _ in range(50):
                 time.sleep(0.1)
+                try:
+                    if os.waitpid(pid, os.WNOHANG)[0]:      # started by this process: ended, but still listed
+                        return
+                except ChildProcessError:
+                    pass
                 os.kill(pid, 0)
             os.kill(pid, signal.SIGKILL)
         except ProcessLookupError:

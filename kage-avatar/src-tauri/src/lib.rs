@@ -229,6 +229,18 @@ fn get_backend_path(app: &AppHandle) -> Option<std::path::PathBuf> {
     None
 }
 
+/// What every backend started by this window is told, packaged or not.
+fn for_this_window(command: &mut Command) -> &mut Command {
+    let beside = |name: &str| env::current_exe().unwrap_or_default().with_file_name(name);
+    command
+        .env("KAGE_NO_TRAY", "1")
+        .env("KAGE_MODE", "control") // wait for the launcher: a new Mac has no model yet
+        .env("KAGE_MIC", beside("kage-mic"))
+        .env("KAGE_CALENDAR", beside("../Helpers/KageCalendar.app"))
+        .env("KAGE_APP_PID", std::process::id().to_string())
+        .env("PYTHONUNBUFFERED", "1")
+}
+
 fn start_bundled_backend(app: &AppHandle) -> Result<Child, String> {
     let backend_path = match get_backend_path(app) {
         Some(path) => path,
@@ -253,11 +265,10 @@ fn start_bundled_backend(app: &AppHandle) -> Result<Child, String> {
         show_notification(app, "Kage Error", "后端依赖目录未找到");
     }
 
-    Command::new(&backend_path)
+    for_this_window(&mut Command::new(&backend_path))
         .current_dir(work_dir)
         .env("PYTHONHOME", "") // Clear to prevent conflicts
         .env("PYTHONPATH", "") // Clear to prevent conflicts
-        .env("KAGE_APP_PID", std::process::id().to_string())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
@@ -293,15 +304,10 @@ fn start_dev_backend(_app: &AppHandle) -> Result<Child, String> {
         let python = expand_tilde(candidate);
         if python.exists() {
             println!("🐍 Starting dev backend via python: {:?}", python);
-            return Command::new(python)
+            return for_this_window(&mut Command::new(python))
                 .arg("-u")
                 .arg(main_py)
                 .current_dir(work_dir)
-                .env("KAGE_NO_TRAY", "1")
-                .env("KAGE_MIC", env::current_exe().unwrap_or_default().with_file_name("kage-mic"))
-                .env("KAGE_APP_PID", std::process::id().to_string())
-                .env("KAGE_MODE", "control")
-                .env("PYTHONUNBUFFERED", "1")
                 .stdout(Stdio::piped())
                 .stderr(Stdio::piped())
                 .spawn()
@@ -326,7 +332,7 @@ fn start_dev_backend(_app: &AppHandle) -> Result<Child, String> {
         conda_path.ok_or_else(|| "conda not found; expected ~/miniconda3/bin/conda".to_string())?;
 
     println!("🧪 Falling back to conda: {:?}", conda);
-    Command::new(conda)
+    for_this_window(&mut Command::new(conda))
         .arg("run")
         .arg("-n")
         .arg("Kage")
@@ -334,9 +340,6 @@ fn start_dev_backend(_app: &AppHandle) -> Result<Child, String> {
         .arg("-u")
         .arg(main_py)
         .current_dir(work_dir)
-        .env("KAGE_NO_TRAY", "1")
-        .env("KAGE_MODE", "control")
-        .env("PYTHONUNBUFFERED", "1")
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()

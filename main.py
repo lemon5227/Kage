@@ -14,6 +14,9 @@ import asyncio
 current_dir = os.path.dirname(os.path.abspath(__file__))
 sys.path.append(os.path.join(current_dir, "core"))
 
+CLOSING_S = 8
+
+
 def _single_instance():
     """Hold an exclusive lock for the life of the process; a second Kage server exits at once instead of
     loading models and writing the same logs (two ran side by side on 10-25, one stuck downloading for hours)."""
@@ -22,9 +25,14 @@ def _single_instance():
     os.makedirs(lock_dir, exist_ok=True)
     os.chmod(os.path.dirname(lock_dir), 0o700)       # memories, usage log, conversations: this user only
     handle = open(os.path.join(lock_dir, "server.lock"), "a+")
-    try:
-        fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
-    except BlockingIOError:
+    import time
+    for _ in range(CLOSING_S * 10):                 # reopened at once: the last one is still closing
+        try:
+            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            break
+        except BlockingIOError:
+            time.sleep(0.1)
+    else:
         handle.seek(0)
         owner = handle.read().strip() or "?"
         print(f"❌ Kage is already running (pid {owner}); not starting a second server.", flush=True)

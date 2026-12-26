@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import datetime
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -19,14 +20,19 @@ import tempfile
 import time
 import uuid
 
-HELPER = Path('~/.kage/bin/KageCalendar.app').expanduser()
+HELPER = Path('~/.kage/bin/KageCalendar.app').expanduser()                # built by hand; else the one in the app
+if not HELPER.exists() and os.environ.get('KAGE_CALENDAR'):
+    HELPER = Path(os.environ['KAGE_CALENDAR'])
 WEEKDAYS = '一二三四五六日'
 ASK = re.compile(r'(今天|明天|今日|明日)(的)?(都)?(有)?(什么|哪些|啥)?(的)?(日程|安排|会议|会|行程)')
 
 
+NOT_ALLOWED = '请在“系统设置 › 隐私与安全性”的“日历”和“提醒事项”里允许 Kage Calendar，再问我一次。'
+
+
 def run_helper(*args: str, timeout: float = 30) -> dict:
     if not HELPER.exists():
-        raise RuntimeError('calendar helper is not built (tools/kage-calendar/build.sh)')
+        raise RuntimeError('读日历的小程序没装上（tools/kage-calendar/build.sh）')
     out = Path(tempfile.gettempdir()) / f'kage-calendar-{uuid.uuid4().hex}.json'
     try:
         for attempt in range(3):
@@ -38,10 +44,13 @@ def run_helper(*args: str, timeout: float = 30) -> dict:
                 if text:
                     result = json.loads(text.splitlines()[-1])
                     if not result.get('ok'):
-                        raise RuntimeError(result.get('error') or 'calendar helper failed')
+                        error = str(result.get('error') or '')
+                        raise RuntimeError(NOT_ALLOWED if 'not granted' in error else error or '日历出错了')
                     return result
                 time.sleep(.1)
-        raise RuntimeError('calendar helper produced no output')
+        raise RuntimeError('日历没有回应，再问我一次。')
+    except subprocess.TimeoutExpired:                 # the system's question is still open
+        raise RuntimeError(NOT_ALLOWED) from None
     finally:
         out.unlink(missing_ok=True)
 
