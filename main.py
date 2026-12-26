@@ -20,6 +20,7 @@ def _single_instance():
     import fcntl
     lock_dir = os.path.expanduser("~/.kage/run")
     os.makedirs(lock_dir, exist_ok=True)
+    os.chmod(os.path.dirname(lock_dir), 0o700)       # memories, usage log, conversations: this user only
     handle = open(os.path.join(lock_dir, "server.lock"), "a+")
     try:
         fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)

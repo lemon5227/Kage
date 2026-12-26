@@ -7,7 +7,7 @@ from core.local_model_runtime import LocalModelRuntime
 
 
 class DummyProc:
-    def __init__(self, cmd, stdout=None, stderr=None, start_new_session=None):
+    def __init__(self, cmd, stdout=None, stderr=None, start_new_session=None, env=None):
         self.cmd = list(cmd)
         self.stdout = stdout
         self.stderr = stderr
@@ -53,9 +53,9 @@ def test_start_builds_runtime_state_and_command(tmp_path):
     model_path.write_text("x", encoding="utf-8")
     created: dict[str, DummyProc] = {}
 
-    def fake_popen(cmd, stdout=None, stderr=None, start_new_session=None):
+    def fake_popen(cmd, stdout=None, stderr=None, start_new_session=None, env=None):
         proc = DummyProc(cmd, stdout=stdout, stderr=stderr, start_new_session=start_new_session)
-        created["proc"] = proc
+        created["proc"], created["env"] = proc, env
         return proc
 
     runtime = LocalModelRuntime(
@@ -78,6 +78,7 @@ def test_start_builds_runtime_state_and_command(tmp_path):
     assert "--reasoning" in result.payload["cmd"]
     assert "off" in result.payload["cmd"]
     assert created["proc"].start_new_session is True
+    assert created["env"]["LLAMA_ARG_CORS_ORIGINS"] == "localhost" and "PATH" in created["env"]      # web pages are refused
 
 
 def test_start_requires_force_restart_when_runtime_busy(tmp_path):
@@ -88,7 +89,7 @@ def test_start_requires_force_restart_when_runtime_busy(tmp_path):
 
     created: list[DummyProc] = []
 
-    def fake_popen(cmd, stdout=None, stderr=None, start_new_session=None):
+    def fake_popen(cmd, stdout=None, stderr=None, start_new_session=None, env=None):
         proc = DummyProc(cmd, stdout=stdout, stderr=stderr, start_new_session=start_new_session)
         created.append(proc)
         return proc
@@ -114,7 +115,7 @@ def test_stop_terminates_running_process(tmp_path):
     model_path.write_text("x", encoding="utf-8")
     holder: dict[str, DummyProc] = {}
 
-    def fake_popen(cmd, stdout=None, stderr=None, start_new_session=None):
+    def fake_popen(cmd, stdout=None, stderr=None, start_new_session=None, env=None):
         proc = DummyProc(cmd, stdout=stdout, stderr=stderr, start_new_session=start_new_session)
         holder["proc"] = proc
         return proc

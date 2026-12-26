@@ -335,6 +335,9 @@ class LocalModelRuntime:
                     stdout=self._log_handle,
                     stderr=subprocess.STDOUT,
                     start_new_session=True,
+                    # Refuses web pages: its default answers any site. In the environment, not as an option,
+                    # because an older llama-server would not start with an option it does not know.
+                    env={**os.environ, "LLAMA_ARG_CORS_ORIGINS": "localhost"},
                 )
                 with open(self._pid_path, "w", encoding="utf-8") as handle:
                     handle.write(str(self._proc.pid))

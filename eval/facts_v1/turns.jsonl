@@ -1,0 +1,32 @@
+{"user": "我对花生过敏，以后推荐吃的注意一下", "reply": "好的，记住了。", "fact": "花生"}
+{"user": "把桌面的发票.pdf 移到报销文件夹", "reply": "移好了。", "fact": null}
+{"user": "我女朋友叫林晓，下个月十号过生日", "reply": "记下了。", "fact": "林晓"}
+{"user": "打开微信", "reply": "已打开微信。", "fact": null}
+{"user": "知乎热榜前三是什么", "reply": "1. … 2. … 3. …", "fact": null}
+{"user": "我一般晚上十二点以后才睡", "reply": "早点休息。", "fact": "睡"}
+{"user": "todo.txt 里今天有哪些待办？", "reply": "回复 Ann，约牙医。", "fact": null}
+{"user": "明天会下雨吗", "reply": "明天有小雨。", "fact": null}
+{"user": "我在布达佩斯读计算机硕士", "reply": "加油。", "fact": "布达佩斯"}
+{"user": "把会议纪要里的 3pm 改成 4pm", "reply": "改好了。", "fact": null}
+{"user": "声音调到三十", "reply": "调好了。", "fact": null}
+{"user": "以后回答我都简短一点，我不喜欢长篇大论", "reply": "好。", "fact": "简短|长篇|短"}
+{"user": "列表和元组有什么区别", "reply": "列表可变，元组不可变。", "fact": null}
+{"user": "帮我把 letter.txt 末尾加上署名 Wenbo", "reply": "加好了。", "fact": null}
+{"user": "我不吃香菜", "reply": "好的。", "fact": "香菜"}
+{"user": "给路人甲发微信说我晚点到", "reply": "已发。", "fact": null}
+{"user": "桌面的截图文件夹里现在有什么", "reply": "有 3 张图片。", "fact": null}
+{"user": "我周三和周五晚上固定去打羽毛球", "reply": "真好。", "fact": "羽毛球"}
+{"user": "一加一等于几", "reply": "等于 2。", "fact": null}
+{"user": "我六月要答辩，最近都在写论文", "reply": "祝顺利。", "fact": "答辩|论文"}
+{"user": "查一下去维也纳的火车", "reply": "最早一班 6:40。", "fact": null}
+{"user": "把读书笔记改名为笔记", "reply": "改好了。", "fact": null}
+{"user": "我妈妈住在南京，每周日我会给她打电话", "reply": "记下了。", "fact": "南京|妈妈|母亲"}
+{"user": "放一首周杰伦的歌", "reply": "正在播放。", "fact": null}
+{"user": "我平时写代码主要用 Python", "reply": "好的。", "fact": "Python"}
+{"user": "刚才那个再说一遍", "reply": "好。", "fact": null}
+{"user": "哎这游戏血量九百六了", "reply": "嗯。", "fact": null}
+{"user": "我养了一只叫团子的猫", "reply": "真可爱。", "fact": "团子"}
+{"user": "屏幕暗一点", "reply": "调好了。", "fact": null}
+{"user": "别叫我用户，叫我阿文就行", "reply": "好的，阿文。", "fact": "阿文"}
+{"user": "总结一下第二封邮件", "reply": "是缴费通知。", "fact": null}
+{"user": "提醒我八点吃药", "reply": "好。", "fact": null}

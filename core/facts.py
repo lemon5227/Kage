@@ -20,6 +20,13 @@ PROMPT = '''下面是用户和助手的几段对话。找出关于用户本人�
 不要记：一次性的请求（查天气、移文件、开应用）、助手说的话、寒暄、别人的事。没有就输出 []。
 只输出 JSON 数组，每项 {"content": "用户……（一句完整的话）", "category": "preference|habit|relationship|location|event|other", "importance": 1到5}
 '''
+# Asked about each sentence alone: from a batch that holds nothing but errands the model still picks a few.
+KIND = '''判断这句话是哪一类，只回答一个字母。
+A 用户在说自己的情况：喜好、习惯、忌口、身体、家人朋友、住处、学业工作、计划、重要日期、希望助手以后怎样称呼或回答他
+B 让助手现在做一件事：打开、移动、改名、调声音、查询、总结、发消息、定闹钟或提醒
+C 提问
+D 其它：感叹、寒暄、附和、文件或会议的内容、助手说的话'''
+ERRAND = re.compile(r'\[系统：|\.(txt|md|pdf|docx?|xlsx?|pptx?|csv|py|json|png|jpe?g)\b|[?？]\s*$', re.I)
 CATEGORIES = {'preference', 'habit', 'relationship', 'location', 'event', 'other'}
 CITIES = re.compile('北京|上海|广州|深圳|杭州|成都|南京|武汉|重庆|西安')
 PERSON = re.compile(r'(朋友|同事|同学|老板|下属|妻子|丈夫|老婆|老公|男友|女友|男朋友|女朋友|哥哥|姐姐|弟弟|妹妹|儿子|女儿)(?:叫|是)([\u4e00-\u9fff]{2,4})')
@@ -54,7 +61,7 @@ class FactQueue:
             return len(self._read())
 
     def drain(self, model) -> int:
-        """Read one batch with the model. Returns facts stored; the batch stays queued if the model fails."""
+        """Read one batch with the model. Returns facts found; the batch stays queued if the model fails."""
         with self._lock:
             turns = self._read()
         if not turns:
@@ -68,6 +75,11 @@ class FactQueue:
         for fact in facts:
             if self.memory.knows(fact['content']):
                 continue
+            lasting = self._lasting(fact['content'], model)
+            if lasting is None:
+                return 0
+            if not lasting:
+                continue
             self.memory.add_fact(content=fact['content'], category=fact['category'], importance=fact['importance'])
             self._to_profile(fact)
         with self._lock:
@@ -76,6 +88,17 @@ class FactQueue:
             draft.write_text(''.join(json.dumps(t, ensure_ascii=False) + '\n' for t in left), 'utf-8')
             os.replace(draft, self.path)
         return len(facts)
+
+    @staticmethod
+    def _lasting(content: str, model) -> bool | None:
+        """None: the model did not answer."""
+        if ERRAND.search(content):
+            return False
+        answer = model.generate(messages=[{'role': 'system', 'content': KIND}, {'role': 'user', 'content': content}],
+                                max_tokens=3, temperature=0.0)
+        if getattr(answer, 'error', None):
+            return None
+        return str(answer.text or '').strip()[:1].upper() == 'A'
 
     @staticmethod
     def _parse(text: str) -> list[dict]:

@@ -156,6 +156,13 @@ def _no_cloud_decision_model(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _test_client_is_local(monkeypatch):
+    """fastapi's TestClient calls itself "testserver"."""
+    from core import own_window
+    monkeypatch.setattr(own_window, "HOSTS", own_window.HOSTS | {"testserver"})
+
+
+@pytest.fixture(autouse=True)
 def _online(monkeypatch):
     """Whether the test machine has internet must not change a result."""
     from core import network

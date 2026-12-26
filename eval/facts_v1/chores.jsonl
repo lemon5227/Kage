@@ -1,0 +1,16 @@
+{"user": "桌面的 试用 文件夹里现在有什么", "reply": "有购房合同.pdf、会议纪要.txt、购物清单.txt、读书笔记.txt 和归档文件夹。", "fact": null}
+{"user": "把桌面 试用 文件夹里的购房合同.pdf 移到归档文件夹", "reply": "已移到归档文件夹。", "fact": null}
+{"user": "把桌面 试用 里的读书笔记.txt 改名为 笔记.txt", "reply": "已改名为 笔记.txt。", "fact": null}
+{"user": "把桌面 试用 里的购物清单.txt 改名为 清单.txt", "reply": "已改名为 清单.txt。", "fact": null}
+{"user": "桌面 试用 里的笔记.txt 写了什么", "reply": "写了三条读书笔记。", "fact": null}
+{"user": "把桌面 试用 里的笔记.txt 移到里面的归档文件夹", "reply": "已移到归档文件夹。", "fact": null}
+{"user": "桌面 试用 里的会议纪要.txt 写了什么", "reply": "周五下午三点开会。", "fact": null}
+{"user": "桌面的 试用 文件夹里现在有什么", "reply": "只剩归档文件夹和会议纪要.txt。", "fact": null}
+{"user": "打开微信", "reply": "已打开微信。", "fact": null}
+{"user": "明天天气怎么样", "reply": "明天有雨，2到5度。", "fact": null}
+{"user": "声音调到三十", "reply": "调好了。", "fact": null}
+{"user": "帮我查一下去维也纳的火车", "reply": "最早一班 6:40。", "fact": null}
+{"user": "知乎热榜前三是什么", "reply": "1. … 2. … 3. …", "fact": null}
+{"user": "提醒我八点吃药", "reply": "好，八点提醒你。", "fact": null}
+{"user": "给路人甲发微信说我晚点到", "reply": "已发给 路人甲。", "fact": null}
+{"user": "我打开的 todo.txt 里今天有哪些待办？", "reply": "回复 Ann，约牙医。", "fact": null}

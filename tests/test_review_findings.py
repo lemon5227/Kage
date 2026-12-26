@@ -117,7 +117,7 @@ def test_learning_never_deletes_what_was_known(home):
                        {'content': '用户的生日是3月5日', 'category': 'event', 'importance': 3}], ensure_ascii=False)
     queue = FactQueue(memory)
     queue.note('我生日是3月6日，之前说错了')
-    queue.drain(Model(said))
+    queue.drain(Model(said, 'A', 'A'))
     kept = [e['content'] for e in memory.get_entries()[0]]
     assert sorted(kept) == ['用户的生日是3月5日', '用户的生日是3月6日']
 

@@ -196,5 +196,5 @@ def test_facts_wait_for_the_model_and_survive_a_restart(tmp_path):
     queue.note('我对花生过敏', '记住了')
     assert queue.drain(Model(ModelResponse(text='', error='URLError'))) == 0 and queue.waiting() == 1
     again = FactQueue(memory, path=tmp_path / 'q.jsonl')
-    assert again.drain(Model(say('[{"content": "用户对花生过敏", "category": "preference", "importance": 5}]'))) == 1
+    assert again.drain(Model(say('[{"content": "用户对花生过敏", "category": "preference", "importance": 5}]'), say('A'))) == 1
     assert again.waiting() == 0 and memory.recall('花生')[0]['content'] == '用户对花生过敏'

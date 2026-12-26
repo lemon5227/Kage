@@ -20,6 +20,7 @@ from core.agentic_loop import kept
 from core.avatar_animation import AvatarAnimation
 from core.audio_orchestrator import AudioOrchestrator
 from core.background_lane import BackgroundLane
+from core.own_window import ORIGINS, OwnWindowOnly
 from core.job_notes import JobNotes, left_over
 from core.background_worker import BackgroundWorker
 from core.dialog_state_machine import DialogStateMachine
@@ -153,19 +154,15 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(lifespan=lifespan)
 
-# Enable CORS — restrict to Tauri and local dev origins
+# Our window may read the answers; nobody else gets in at all (added last = asked first)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:1420",   # Tauri dev
-        "http://localhost:5173",   # Vite dev
-        "http://localhost:5174",   # Vite dev (alternate)
-        "tauri://localhost",       # Tauri production
-    ],
+    allow_origins=list(ORIGINS),
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
+app.add_middleware(OwnWindowOnly)
 
 _local_runtime = LocalModelRuntime(
     user_dir=config_store.user_dir(),
