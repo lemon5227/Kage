@@ -163,6 +163,15 @@ def _test_client_is_local(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _no_job_left_by_another_test():
+    """Kage tells at its next start what was left in the background; the tests share one home folder."""
+    yield
+    left = os.path.join(_home.name, '.kage/data/background.json')
+    if os.path.exists(left):
+        os.unlink(left)
+
+
+@pytest.fixture(autouse=True)
 def _online(monkeypatch):
     """Whether the test machine has internet must not change a result."""
     from core import network
